@@ -19,23 +19,24 @@ import { audiences } from "@/lib/audiences";
   It is deliberately above everything else on the page and deliberately
   short: five rows, each an anchor to its own block further down. Nothing
   here is a claim, so nothing here needs evidence.
+
+  **No reveal on any of it, which is the hero's own rule applied one
+  section down.** A reveal fires on intersection with a line 12% up from
+  the bottom of the viewport, so at 1440x900 the fourth and fifth rows
+  opened the page as two blank bands directly under the thing they are
+  meant to be read in one sweep with. This is above the fold: it is
+  simply there.
 */
 export default function StageChooser() {
   return (
     <section className="chooser" id="who" aria-label="Who this is for">
       <div className="wrap">
-        <p className="eyebrow ch-lead" data-reveal="">
+        <p className="eyebrow ch-lead">
           <span className="tick">●</span> Find yourself here
         </p>
         <div className="ch-list">
-          {audiences.map((a, i) => (
-            <a
-              key={a.id}
-              className="ch-row"
-              href={`#aud-${a.id}`}
-              data-reveal=""
-              style={{ "--d": `${0.04 + i * 0.05}s` } as React.CSSProperties}
-            >
+          {audiences.map((a) => (
+            <a key={a.id} className="ch-row" href={`#aud-${a.id}`}>
               <span className="ch-kick">{a.kicker}</span>
               <span className="ch-head">
                 {a.header}

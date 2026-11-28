@@ -4156,12 +4156,12 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 }
 @media (min-width: 860px) {
   .stage .hero.slim {
-    min-height: min(60svh, 560px);
-    padding-block: calc(var(--bar-h) + 92px) clamp(44px, 6vh, 76px);
+    min-height: min(40svh, 364px);
+    padding-block: calc(var(--bar-h) + 34px) clamp(24px, 3vh, 36px);
   }
 }
 .stage .hero.slim h1 {
-  font-size: clamp(2.2rem, 4.6vw, 3.5rem);
+  font-size: clamp(2.05rem, 3.9vw, 3.05rem);
 }
 .stage .hero.slim .hero-inner {
   max-width: min(760px, 100%);
@@ -4180,7 +4180,7 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 
 /* ── the index of five ──────────────────────────────────── */
 .stage .chooser {
-  padding-block: clamp(26px, 3.4vh, 40px) clamp(40px, 6vh, 72px);
+  padding-block: clamp(18px, 2vh, 24px) clamp(40px, 6vh, 72px);
 }
 .stage .ch-lead {
   margin-bottom: 18px;
@@ -4191,7 +4191,7 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 .stage .ch-row {
   display: grid;
   gap: 4px;
-  padding: clamp(16px, 2.2vh, 22px) 0;
+  padding: clamp(12px, 1.7vh, 17px) 0;
   border-bottom: 1px solid var(--line-soft);
   transition: transform 0.25s var(--ease);
 }
@@ -4206,7 +4206,7 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
   color: var(--fg-3);
 }
 .stage .ch-head {
-  font-size: clamp(1.8rem, 1.1rem + 3.4vw, 3.1rem);
+  font-size: clamp(1.7rem, 1.05rem + 2.9vw, 2.55rem);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.02;
