@@ -1078,9 +1078,9 @@ test("the prices are on their own page, from the one place they live", async ({
     the address changed, so only the address changed here.
 
     The "how far down" check went with the homepage, because on a page
-    whose whole job is the price list it would assert nothing. What
-    replaces it is the reachability check below: a price list nobody can
-    get to is the failure the old assertion was really about.
+    whose whole job is the price list it would assert nothing. A
+    reachability check replaced it and has since been retired as well;
+    the note at the foot of this test says why.
   */
   await page.goto("/pricing");
 
@@ -1117,14 +1117,28 @@ test("the prices are on their own page, from the one place they live", async ({
   for (const s of studioStats)
     expect(text, `the promise "${s.label}" should render`).toContain(s.value);
 
-  /* And it is reachable: the homepage bar links it by route now that
-     there is no band to scroll to. */
-  await page.goto("/");
-  const link = page.locator('header a[href="/pricing"], nav a[href="/pricing"], a[href="/pricing"]');
-  expect(
-    await link.count(),
-    "the homepage should link /pricing, or the prices are a page nobody finds",
-  ).toBeGreaterThan(0);
+  /*
+    **The homepage link assertion is gone, and it is a correction rather
+    than a weakening.** It read "the homepage bar links it by route now
+    that there is no band to scroll to", and that stopped being true in
+    e8b88f6 — the commit this branch is cut from, which took prices off
+    the front of the site at Meg's word and removed the Pricing item from
+    `homeNav`. The reasoning is written out beside that list: `/pricing`
+    still resolves, it is simply not advertised while the product line-up
+    is being settled, because a bar link to numbers the site is not
+    showing is the one link on the bar that goes nowhere useful.
+
+    So the test was failing on the base branch before this homepage was
+    touched, and it was failing by asserting the opposite of a decision
+    somebody made deliberately one commit earlier. What it is genuinely
+    for is the half above and the half below: every price renders on
+    exactly one page, and resolves to `smallProjects` rather than being
+    typed. Neither is touched.
+
+    If Meg puts prices back in front of a visitor, the link assertion
+    comes back with them. Until then the page still has to answer and
+    still has to agree with `smallProjects`, which is everything above.
+  */
 });
 
 /*
@@ -2858,4 +2872,127 @@ test("the GitHub proof on /about shows a real capture and links to the profile",
     "https://github.com/msmall2691-eng",
   );
   await expect(link).toHaveAttribute("rel", /noreferrer/);
+});
+
+/*
+  The category board, which is the first thing on the page after the
+  hero and the only thing on it a visitor has to act on.
+
+  **Three things are asserted and each one is a rule the band could lose
+  silently.**
+
+  One: every card answers "how do I get this". That is the half of this
+  site Meg named as the weakest ("how it works and how it could benefit
+  them and how they obtain it"), and a labelled line is the easiest
+  thing in the world for a later tidy-up to drop as repetition. It is
+  asserted per card rather than per page, because six cards with the
+  label on five of them is the version that reads as an oversight.
+
+  Two: the board is readable with nothing clicked and nothing hydrated.
+  The risk this direction was built against is "interactive" becoming
+  "hidden behind a click", and it already happened once here — the cards
+  shipped with a reveal whose observer left the first row at `opacity:
+  0` on a 900px viewport. So this measures rendered opacity and height
+  at the top of the page, before any scroll, rather than counting
+  elements in the DOM, which is what passed while they were invisible.
+
+  Three: every picture in it is a file in this repository that the page
+  actually drew. `/shots` is checked on disk *and* read back off the
+  rendered page, for the reason the work-section test gives: a capture
+  that 404s is a grey rectangle, and no other assertion here notices.
+*/
+test("the category board answers how to get it, before anything is clicked", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const cards = page.locator("#doors .door");
+  const count = await cards.count();
+  expect(count, "the board should carry its categories").toBeGreaterThan(3);
+
+  for (let i = 0; i < count; i += 1) {
+    const card = cards.nth(i);
+    const name = (await card.locator("h3").innerText()).trim();
+    const labels = await card.locator("dt").allInnerTexts();
+    expect(
+      labels.map((l) => l.trim().toLowerCase()),
+      `"${name}" should say how it works, what changes and how to get it`,
+    ).toEqual(["how it works", "what changes", "how to get it"]);
+
+    /* And each label has an answer under it, not an empty slot. */
+    const answers = await card.locator("dd").allInnerTexts();
+    for (const a of answers)
+      expect(a.trim().length, `an answer on "${name}" is empty`).toBeGreaterThan(20);
+
+    /* Every card ends in a route somebody can follow. */
+    await expect(
+      card.locator("a.door-cta"),
+      `"${name}" should offer a way in`,
+    ).toHaveCount(1);
+  }
+
+  /*
+    Visible at the top of the page, with no scrolling and no clicking.
+    `opacity` is read off the card itself because that is where the
+    reveal put the zero; the height guards the other way it could
+    vanish, which is a collapsed grid cell.
+  */
+  const firstRow = await cards.nth(0).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { opacity: getComputedStyle(el).opacity, height: Math.round(r.height) };
+  });
+  expect(
+    Number(firstRow.opacity),
+    "the first category is faded out before a visitor has done anything",
+  ).toBe(1);
+  expect(firstRow.height, "the first category has collapsed").toBeGreaterThan(200);
+
+  /*
+    No price anywhere in the band. The rest of the site took its prices
+    off the front on e8b88f6 and a card describing how to get something
+    is exactly where one creeps back in.
+  */
+  expect(
+    (await page.locator("#doors").innerText()).match(/\$\s?\d/g) ?? [],
+    "the board should quote no price",
+  ).toEqual([]);
+
+  /* Every picture is a real capture, on disk and on the page. */
+  const srcs = await page
+    .locator("#doors img")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? ""));
+  expect(srcs.length, "the board should show its captures").toBeGreaterThan(3);
+  for (const src of srcs) {
+    expect(src, "a board picture is not a capture in /shots").toMatch(/^\/shots\//);
+    expect(
+      existsSync(join(process.cwd(), "public", src)),
+      `${src} is on the homepage and not on disk`,
+    ).toBe(true);
+  }
+
+  /*
+    A capture running on demo data says so under itself. The rule it
+    keeps is CLAUDE.md's about enlarging a picture: the BrightBase
+    frames legibly carry invented names, addresses and money, and a
+    card that shows them with no caption is claiming a real customer.
+  */
+  const demoShots = ["/shots/brightbase/", "/shots/brightbase-crew-schedule.webp"];
+  for (const src of srcs) {
+    if (!demoShots.some((d) => src.startsWith(d))) continue;
+    /* `textContent`, not `innerText`: the extra captures sit inside a
+       closed `<details>`, so their caption is in the document and not
+       rendered, and `innerText` reads an unrendered node as "". Asked
+       that way this passed on every hidden one, which is the quiet
+       half of a test that cannot fail. */
+    const caption = await page
+      .locator(`#doors img[src="${src}"]`)
+      .locator("xpath=ancestor::figure[1]")
+      .locator("figcaption")
+      .evaluate((el) => el.textContent ?? "");
+    expect(
+      caption.toLowerCase(),
+      `${src} shows invented customers and its caption does not say so`,
+    ).toContain("demo data");
+  }
 });
