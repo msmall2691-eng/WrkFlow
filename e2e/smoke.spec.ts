@@ -1117,14 +1117,38 @@ test("the prices are on their own page, from the one place they live", async ({
   for (const s of studioStats)
     expect(text, `the promise "${s.label}" should render`).toContain(s.value);
 
-  /* And it is reachable: the homepage bar links it by route now that
-     there is no band to scroll to. */
+  /*
+    **And it is deliberately not advertised, which reverses what this
+    asserted a day ago.** It read "the homepage should link /pricing, or
+    the prices are a page nobody finds", written when the bar still
+    carried a Pricing item. Meg took that item off on Nov 28 2026 —
+    "leave pricing off for now till we figure out the set up of the
+    site" — so the assertion was failing on `main`'s own head before any
+    redesign touched it, which is the shape a claim takes when it has
+    expired rather than broken.
+
+    What is worth guarding is the other half, and both directions of it.
+    The page must keep resolving, because it is linked from ⌘K and from
+    whatever Meg has already sent people, and an orphan that 404s is the
+    real failure here. And the homepage must keep *not* linking it,
+    because the quiet regression is somebody restoring the nav item
+    while the decision stands. The load-bearing half of this test — four
+    prices, one source, the quoted-to-scope sentence, the four promises
+    — is above and is untouched.
+  */
   await page.goto("/");
-  const link = page.locator('header a[href="/pricing"], nav a[href="/pricing"], a[href="/pricing"]');
   expect(
-    await link.count(),
-    "the homepage should link /pricing, or the prices are a page nobody finds",
-  ).toBeGreaterThan(0);
+    await page.locator('a[href="/pricing"], a[href^="/pricing?"]').count(),
+    "the homepage is advertising /pricing again; prices are off the front " +
+      "of the site until Meg says otherwise",
+  ).toBe(0);
+
+  const reached = await page.goto("/pricing");
+  expect(
+    reached?.status(),
+    "/pricing is linked from the command palette and from whatever has " +
+      "already been sent out, so it has to keep answering",
+  ).toBe(200);
 });
 
 /*
@@ -2634,6 +2658,89 @@ test("the homepage names all four services, and a phone can reach each one", asy
       `the services band is showing "${member.creature}". The art may carry ` +
         "a creature; the four rows name the service",
     ).not.toContain(member.creature.toLowerCase());
+  }
+});
+
+/*
+  The chooser hides nothing a static page would have shown.
+
+  **This is the one risk the design runs.** An interaction that puts
+  content behind a click can leave a skimmer with less than the page it
+  replaced, and the page it replaced listed all four categories outright.
+  So the contract is: every word of all four answers is server-rendered,
+  all four categories are named before anything is pressed, and the first
+  answer is already open.
+
+  It is asserted on the HTML the server sent rather than on the rendered
+  page, because that is what a crawler and a visitor with no JavaScript
+  receive — and because the interaction is CSS, so a DOM query would pass
+  on markup no browser ever showed anybody.
+*/
+test("every answer is in the page before anybody clicks anything", async ({
+  request,
+}) => {
+  /* Entity-decoded, because React escapes `&` and `\'` on the way out
+     and `services[]` is full of both ("Quotes & booking", "Meg's"). */
+  const html = (await (await request.get("/")).text())
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+
+  for (const service of services) {
+    expect(html, `"${service.ask}" should be a question on the homepage`).toContain(
+      service.ask,
+    );
+    expect(
+      html,
+      `the category "${service.short}" should be named whether or not it is picked`,
+    ).toContain(service.short);
+    /* The answer itself: what changes, and the way in. */
+    expect(html, `${service.id}'s outcome should be server-rendered`).toContain(
+      service.outcome,
+    );
+    expect(html, `${service.id}'s way in should be server-rendered`).toContain(
+      `/services#${service.id}`,
+    );
+  }
+
+  /* And one of them is open on arrival, so the page answers itself. */
+  expect(html, "an option should be selected before anybody picks one").toMatch(
+    /id="ask-websites"[^>]*checked/,
+  );
+});
+
+/*
+  And pressing one changes the screen.
+
+  **Measured on what is visible, not on what is checked.** CLAUDE.md:
+  "for anything visual, prefer a test that asks whether the screen
+  changed over one that asks whether the code ran" — written after a
+  canvas that instrumented perfectly and painted behind the page. A
+  `:checked` assertion here would pass with the `:has()` rules deleted,
+  which is exactly the regression worth catching.
+*/
+test("picking a different question swaps the answer on screen", async ({ page }) => {
+  await page.goto("/");
+
+  const open = () =>
+    page
+      .locator("[data-ask-panel]:visible")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("data-ask-panel")));
+
+  expect(await open(), "exactly one answer should be open on arrival").toEqual([
+    "websites",
+  ]);
+
+  for (const service of services.slice(1)) {
+    await page.locator(`label[for="ask-${service.id}"]`).click();
+    expect(
+      await open(),
+      `picking "${service.ask}" should open the ${service.id} answer and close the others`,
+    ).toEqual([service.id]);
+    /* The proof, not just the heading: a capture has to be on screen. */
+    await expect(
+      page.locator(`[data-ask-panel="${service.id}"] .frame img`),
+    ).toBeVisible();
   }
 });
 

@@ -120,8 +120,18 @@ export function StageAsk() {
             can sit where the visitor is looking without the markup
             having to put the answer inside the hero.
           */}
-          <fieldset className="ask">
-            <legend className="ask-q">{homeBands.ask.question}</legend>
+          {/*
+            `role="radiogroup"` on a div rather than a fieldset and a
+            legend. The semantics are the same and the layout is not: a
+            legend is positioned against the fieldset's border box, so
+            the question hung outside the card it belongs to. The inputs
+            are still real radios, so the arrow keys, the roving tab stop
+            and the group are the browser's own.
+          */}
+          <div className="ask" role="radiogroup" aria-labelledby="ask-q">
+            <p className="ask-q" id="ask-q">
+              {homeBands.ask.question}
+            </p>
             <div className="ask-opts">
               {services.map((service, i) => (
                 <div className="ask-opt-wrap" key={service.id}>
@@ -143,7 +153,7 @@ export function StageAsk() {
               ))}
             </div>
             <p className="ask-hint">{homeBands.ask.hint}</p>
-          </fieldset>
+          </div>
         </div>
       </div>
       <div className="scrollcue" aria-hidden="true" />
