@@ -1,6 +1,5 @@
 import StageTopBar from "@/components/stage/StageTopBar";
-import StageHero from "@/components/stage/StageHero";
-import StageServices from "@/components/stage/StageServices";
+import { StageAnswer, StageAsk } from "@/components/stage/StageAsk";
 import StageTry from "@/components/stage/StageTry";
 import StageConnects from "@/components/stage/StageConnects";
 import StageIndustries from "@/components/stage/StageIndustries";
@@ -27,13 +26,20 @@ import CommandPalette from "@/components/CommandPalette";
   page — "No prices, no founder photo, and no cleaning-company numbers
   on the homepage" — and gave them a route of their own at /pricing. The
   band wrapper `StagePricing` is orphaned by that and left in place
-  rather than deleted inside the move.
+  rather than deleted inside the move. `StageHero` and `StageServices`
+  joined it on Nov 28 2026, when the ask replaced both; they are left
+  in place for the same reason, and deleting any of the three is its
+  own change with `seam-check-before-removal` applied to each.
 
-    StageHero      one screen. The reef clip, the headline, and three
-                   doors: rental host, service business, site or app.
-                   `id="top"`
-    StageServices  id="services" — the four things for sale, as four
-                   rows, straight from `services[]`
+    StageAsk       one screen. The reef clip, the headline, and the
+                   page's one question: four sentences somebody arrives
+                   saying, as radio options. `id="top"`
+    StageAnswer    id="services" — the answer to whichever one is
+                   picked: what changes, a real capture of a system that
+                   did it, every project that is proof of the same
+                   thing, and the way in. All four answers are in the
+                   markup; `:has()` picks which one is open, so this
+                   works with no JavaScript and reads whole to a crawler
     StageWork      id="work" — one project opened up, three beside it,
                    and the way into the rest. Every picture is a real
                    capture of a running system
@@ -82,8 +88,8 @@ export default function Home() {
       <StageTopBar spy />
 
       <main id="main">
-        <StageHero />
-        <StageServices />
+        <StageAsk />
+        <StageAnswer />
         {/* Free, real and usable, above the work: the answer to "id like
             them to see them sooner". The demos sit inside this band
             rather than above the work — see StageTry. */}

@@ -4126,3 +4126,341 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 :root[data-theme="light"] .cp-inner .founder-round {
   display: none;
 }
+
+/* ============================================================
+   THE ASK — one question, answered immediately
+   (homepage, Nov 28 2026)
+
+   The hero holds four radio inputs; the answers are a band further
+   down the document. Which answer is open is decided by `:has()` on
+   `.stage`, which is what lets the control sit where the visitor is
+   looking while the answer sits where there is room for it. No
+   JavaScript is involved at any point.
+
+   **The whole block is written so that losing it loses nothing.**
+   Wrapped in `@supports selector(:has(*))`, the hiding is the only
+   conditional part: a browser without `:has()` paints all four
+   answers stacked, which is the long static version of this page
+   rather than a broken one. Same posture as the reveal's
+   `html[data-js]` gate.
+
+   Values are the stage's own tokens throughout. The only motion is a
+   `transform` on the selected option's tick and on two arrows, one
+   curve, with the reduced-motion branch at the foot showing the end
+   state.
+   ============================================================ */
+
+/* ── the hero, carrying the question ─────────────────────── */
+/*
+  Shorter than the hero it replaces, and that is the point of the
+  section. `100svh` with the content on the floor of it put the
+  categories below the fold at 1440x900, which is the one thing this
+  design has to get right. It still fills a desktop screen; on a phone
+  it is as tall as it needs to be, so the answer immediately below is
+  the next thing a thumb reaches.
+*/
+.stage .hero-ask {
+  min-height: auto;
+  align-items: center;
+  padding-block: calc(var(--bar-h) + 44px) clamp(48px, 7vh, 80px);
+}
+@media (min-width: 1040px) {
+  .stage .hero-ask {
+    min-height: min(100svh, 940px);
+  }
+}
+.stage .hero-ask-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: clamp(30px, 4vh, 44px);
+}
+@media (min-width: 1040px) {
+  .stage .hero-ask-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+    gap: 56px;
+    align-items: center;
+  }
+}
+.stage .hero-ask .hero-inner {
+  max-width: 100%;
+}
+/*
+  A step down from the page's `h1`, which is sized for a headline with
+  an empty right-hand side. Here it shares the screen with the
+  question, and at the full 4.9rem it ran to four lines in a column
+  600px wide and pushed the options off a 900px viewport.
+*/
+.stage .hero-ask h1 {
+  font-size: clamp(2.2rem, 1.5rem + 2.6vw, 3.55rem);
+}
+.stage .hero-ask .hero-sub {
+  margin-top: 18px;
+  font-size: clamp(1rem, 0.96rem + 0.3vw, 1.12rem);
+}
+
+/* ── the question ────────────────────────────────────────── */
+.stage .ask {
+  /* `border: 0` with the ring in `box-shadow` instead: a bordered
+     fieldset notches its border around the legend, and a notch is not
+     a thing this design has anywhere else. */
+  border: 0;
+  margin: 0;
+  padding: clamp(16px, 2vw, 22px);
+  /* The fieldset's own min-content floor, which otherwise refuses to
+     let the card narrow below its widest option on a phone. */
+  min-inline-size: 0;
+  border-radius: 14px;
+  background: rgba(10, 9, 15, 0.66);
+  box-shadow: inset 0 0 0 1px var(--line);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.stage .ask-q {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.stage .ask-opts {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+}
+.stage .ask-opt-wrap {
+  position: relative;
+}
+/* The input stays focusable and operable; only its box is taken away,
+   so the browser's own radio keyboard and screen-reader behaviour is
+   what runs, rather than a `role="tab"` reimplementation. */
+.stage .ask-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+.stage .ask-opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 48px;
+  justify-content: center;
+  padding: 10px 14px 10px 20px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+/* The tick: a bar that grows out of nothing on selection. `transform`
+   only, one curve, and it is the one moving thing in the band. */
+.stage .ask-opt::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 3px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 2px;
+  background: var(--acc);
+  transform: scaleY(0);
+  transition: transform 0.15s var(--ease);
+}
+.stage .ask-opt-q {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--fg-2);
+  letter-spacing: -0.01em;
+}
+.stage .ask-opt-cat {
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.stage .ask-opt:hover {
+  background: var(--fill);
+}
+.stage .ask-radio:checked + .ask-opt {
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.stage .ask-radio:checked + .ask-opt::before {
+  transform: scaleY(1);
+}
+.stage .ask-radio:checked + .ask-opt .ask-opt-q {
+  color: var(--fg);
+}
+.stage .ask-radio:checked + .ask-opt .ask-opt-cat {
+  color: var(--acc);
+}
+.stage .ask-radio:focus-visible + .ask-opt {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.stage .ask-hint {
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--fg-3);
+}
+
+/* ── the answer ──────────────────────────────────────────── */
+.stage .ask-panels {
+  margin-top: clamp(40px, 6vh, 72px);
+  display: grid;
+  gap: clamp(60px, 9vh, 104px);
+}
+.stage .ask-panel {
+  display: grid;
+  gap: 30px;
+  align-items: start;
+}
+@media (min-width: 1040px) {
+  .stage .ask-panel {
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: 56px;
+  }
+}
+@supports selector(:has(*)) {
+  .stage .ask-panel {
+    display: none;
+  }
+  .stage:has(#ask-websites:checked) [data-ask-panel="websites"],
+  .stage:has(#ask-leads:checked) [data-ask-panel="leads"],
+  .stage:has(#ask-software:checked) [data-ask-panel="software"],
+  .stage:has(#ask-integrations:checked) [data-ask-panel="integrations"] {
+    display: grid;
+  }
+}
+.stage .ask-say h3 {
+  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.15rem);
+  margin-top: 14px;
+  text-wrap: balance;
+}
+.stage .ask-pain {
+  margin-top: 16px;
+  color: var(--fg-3);
+  max-width: 38em;
+}
+.stage .ask-in {
+  display: block;
+  margin-top: 28px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+.stage .ask-in:hover {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.stage .ask-in-cat {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.stage .ask-in-tag {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.94rem;
+  color: var(--fg-2);
+}
+/* `.kinds` is shared with the service rows, where it is a named grid
+   area. Here it is a plain flex row inside the link. */
+.stage .ask-in .kinds {
+  grid-area: auto;
+  margin-top: 16px;
+}
+.stage .ask-in-go {
+  display: block;
+  margin-top: 18px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--acc);
+}
+.stage .ask-in .arw {
+  display: inline-block;
+  transition: transform 0.25s var(--ease);
+}
+.stage .ask-in:hover .arw {
+  transform: translateX(4px);
+}
+
+.stage .ask-cap {
+  margin-top: 18px;
+  font-size: 0.9rem;
+  color: var(--fg-3);
+}
+.stage .ask-cap-cat {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.stage .ask-count {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.95rem;
+  color: var(--fg-2);
+}
+.stage .ask-built {
+  margin-top: 4px;
+}
+.stage .ask-built-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 46px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.stage .ask-built-name {
+  font-size: 1rem;
+  color: var(--fg);
+}
+.stage .ask-built-tag {
+  flex: 1;
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--fg-3);
+}
+.stage .ask-built-to .arw {
+  display: inline-block;
+  flex: none;
+  color: var(--fg-3);
+  transition: transform 0.25s var(--ease);
+}
+.stage .ask-built-to:hover .ask-built-name {
+  color: var(--acc);
+}
+.stage .ask-built-to:hover .arw {
+  color: var(--acc);
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .ask-opt::before,
+  .stage .ask-in .arw,
+  .stage .ask-built-to .arw {
+    transition: none;
+  }
+  /* The end state, which for the tick is the one the selection puts it
+     in: a reduced-motion visitor sees the selected option ticked, it
+     simply does not grow. */
+  .stage .ask-radio:checked + .ask-opt::before {
+    transform: scaleY(1);
+  }
+}

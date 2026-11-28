@@ -202,6 +202,27 @@ export type Service = {
     SHOALS", which fit and said nothing.
   */
   short: string;
+  /*
+    The same category said the way the person arriving says it, in their
+    own voice, for the homepage's question.
+
+    **It is a field here rather than written into the component**, for the
+    reason `short` is: `services[]` is the single definition of what the
+    studio sells, and a second list of names for the same four things is
+    how one gets renamed and the other does not.
+
+    **Each one is `pain` compressed, never a new claim.** The pain lines
+    were already written as the complaint somebody turns up with; a
+    chooser needs them at four or five words so four of them fit on a
+    phone without becoming paragraphs.
+
+    **The reader's "I" and "my" are deliberate and are not the "I" the
+    voice rule bans.** CLAUDE.md's rule is about the maker writing as
+    herself; this is the visitor's own sentence, which is the pattern
+    `homeHero.doors` already ships with Meg's sign-off ("I'm a rental
+    host"). Nothing here speaks for the studio.
+  */
+  ask: string;
   /** One-line essence shown under the title. */
   tagline: string;
   /** Concrete kinds we build in this discipline — shown as chips. */
@@ -240,6 +261,7 @@ export const services: Service[] = [
     "index": "01",
     "title": "Websites that bring work in",
     "short": "Websites",
+    "ask": "My site brings in nothing",
     "tagline": "A site somebody can hire you from, not just read about you on.",
     "kinds": [
       "Business websites",
@@ -260,6 +282,7 @@ export const services: Service[] = [
     "index": "02",
     "title": "Turning visitors into booked work",
     "short": "Quotes & booking",
+    "ask": "Quoting eats my evenings",
     "tagline": "The quote, the estimate and the booking step people actually finish.",
     "kinds": [
       "Instant quotes",
@@ -280,6 +303,7 @@ export const services: Service[] = [
     "index": "03",
     "title": "Custom software",
     "short": "Custom software",
+    "ask": "It all runs on a spreadsheet",
     "tagline": "The app a business runs on, when nothing off the shelf fits it.",
     "kinds": [
       "Custom CRMs",
@@ -299,6 +323,7 @@ export const services: Service[] = [
     "index": "04",
     "title": "Getting your tools to talk",
     "short": "Integrations",
+    "ask": "I type everything in twice",
     "tagline": "Connect what you already use, so nothing gets typed in twice.",
     "kinds": [
       "API connections",
@@ -1479,6 +1504,31 @@ export const homeBands = {
     */
     eyebrow: "Common issues",
     heading: "Most people arrive with one of these.",
+  },
+  /*
+    The homepage's one question, and the labels around its answer.
+
+    **Nov 28 2026: the hero asks instead of telling.** Meg, on the live
+    site: "idk if im even in the right place", and "this landing page
+    should show the different categories for people and so they
+    immediately see what theyve come here for". The three doors and the
+    four service rows were the same question asked twice in two
+    vocabularies, which is the thing `linx`'s landing page cut a whole
+    demo over. The question is here and the categories answer it.
+
+    Nothing in this block is a claim. Every one of them is a label on
+    something `services[]` and `work[]` already say.
+  */
+  ask: {
+    question: "Which of these sounds like you?",
+    hint: "Pick one and the answer is right below, with the work behind it.",
+    /* The label over the panel's own heading, which is `service.outcome`. */
+    changes: "What changes",
+    go: "See what this covers",
+    /* Said two ways because "1 projects" is how a computed count tells on
+       itself. Both halves are read from `work`, never typed. */
+    oneProof: "One project on this site is proof of it.",
+    someProof: "projects on this site are proof of it.",
   },
   /*
     Three bands added Nov 27 2026, at Meg's word: "id like them to see

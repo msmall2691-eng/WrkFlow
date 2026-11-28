@@ -4,11 +4,13 @@ import {
   homeBands,
   homeCards,
   homeFeature,
-  services,
   work,
   type WorkItem,
 } from "@/lib/content";
 import { delay } from "./reveal";
+/* The frame, the chrome label and "what is this proof of" live in one
+   place now, because the ask band above needs all three. See WorkFrame. */
+import { Frame, proofOf } from "./WorkFrame";
 
 /*
   03 — the work: one project opened up, three beside it, and the way into
@@ -26,70 +28,6 @@ import { delay } from "./reveal";
   test that each one still resolves — a renamed project would otherwise
   silently render one card fewer.
 */
-
-/** What the browser chrome reads: the real host, or what the thing is. */
-function chromeLabel(item: WorkItem) {
-  if (item.displayDomain) return item.displayDomain;
-  if (item.url) {
-    try {
-      return new URL(item.url).host.replace(/^www\./, "");
-    } catch {
-      /* A malformed URL in the data should not take the page down. */
-    }
-  }
-  /* A private system has no host to show, so it says what it is instead.
-     `status` is the field that already means that ("In use every day",
-     "In use, nothing sends unapproved"). */
-  return item.status ?? item.tag;
-}
-
-/** True when `hostOf` fell back to prose, so the chrome should not set it in
-    the address-bar monospace. */
-function hasRealHost(item: WorkItem) {
-  if (!item.displayDomain && !item.url) return false;
-  if (item.displayDomain) return true;
-  try {
-    new URL(item.url as string);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** The service this is proof of, which is what `category` is for. */
-function proofOf(item: WorkItem) {
-  const service = services.find((s) => s.id === item.category);
-  const label = service?.short ?? item.tag;
-  return item.client ? `${label} · client work` : label;
-}
-
-function Frame({ item, eager = false }: { item: WorkItem; eager?: boolean }) {
-  const study = item.caseStudy
-    ? caseStudies.find((c) => c.slug === item.caseStudy)
-    : undefined;
-  const shot = study?.hero.src ?? item.shot;
-  if (!shot) return null;
-
-  return (
-    <figure className="frame">
-      <div className="chrome" aria-hidden="true">
-        <span className="dot" />
-        <span className="dot" />
-        <span className="dot" />
-        <span className={hasRealHost(item) ? "host" : "host host-note"}>{chromeLabel(item)}</span>
-      </div>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={shot}
-        /* The case study's own description where there is one; otherwise
-           the shape `TakeReel` already uses for a capture of real work. */
-        alt={study?.hero.alt ?? `${item.title}, as it runs today`}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-      />
-    </figure>
-  );
-}
 
 export default function StageWork() {
   const feature = work.find((w) => w.title === homeFeature);
