@@ -1534,6 +1534,64 @@ test("a busy calendar's emailed schedule still fits what the endpoint accepts", 
   ).toBeLessThan(1000);
 });
 
+test("every control in the free tools is thumb-sized on a phone", async ({ browser }) => {
+  /*
+    **A CSS rule keyed on a section id stops protecting anything the day
+    that section is split, and nothing notices.** `@media (pointer:
+    coarse) { #tools button { min-height: 44px } }` was written when one
+    section held both the tool directory and the running tool. This
+    redesign moved the running tool into `#open`, so the rule quietly
+    stopped matching the segmented controls inside it and they went back
+    to 28px on a phone. No build, type check or test failed; it is only
+    visible to a thumb.
+
+    **It needs a real touch context, not a narrow window.** The first
+    version of this just set a 390px viewport, and reported eight
+    failures that were not real: a desktop Chromium at phone width still
+    reports `pointer: fine`, so the media query never applied and the
+    test was measuring the unprotected sizes either way. `hasTouch` is
+    what makes the query match, and without it this would have failed
+    identically whether the fix was present or not.
+
+    Asserted on rendered boxes rather than on the stylesheet, so it is
+    about what a finger can hit rather than which selector happens to be
+    written.
+  */
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await ctx.newPage();
+  await page.goto("/tools");
+
+  /* Guard the guard: if the media query is not actually matching, every
+     measurement below is meaningless. */
+  const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  expect(coarse, "the context must report a coarse pointer or this test proves nothing").toBe(true);
+
+  const small: string[] = [];
+  for (const section of ["#tools", "#open"]) {
+    const buttons = page.locator(`${section} button:visible`);
+    const n = await buttons.count();
+    expect(n, `${section} should have controls to check`).toBeGreaterThan(0);
+    for (let i = 0; i < n; i += 1) {
+      const b = buttons.nth(i);
+      const box = await b.boundingBox();
+      if (box && box.height < 44) {
+        small.push(`${section} "${(await b.innerText()).trim().slice(0, 24)}" ${Math.round(box.height)}px`);
+      }
+    }
+  }
+  await ctx.close();
+
+  expect(
+    small,
+    `${small.length} control(s) under 44px tall on a phone: ${small.join("; ")}. ` +
+      "The coarse-pointer rule in app/globals.css has to cover every section the tools live in.",
+  ).toEqual([]);
+});
+
 test("tapping the tool that is already open still brings it into view", async ({ page }) => {
   /*
     **The card most likely to be tapped first was the one that did
