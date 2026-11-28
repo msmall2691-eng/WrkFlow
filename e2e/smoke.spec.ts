@@ -607,8 +607,23 @@ test("the homepage's work section is unique, resolves, and shows real captures",
     page saying it; case-insensitive, because the same project is
     legitimately spelled two ways across the repo.
   */
+  /*
+    **The address bars are not an argument, and one of them says
+    "linx".** The product's host is `linx-production-…up.railway.app`,
+    so with every project on a shelf the chrome over its own capture
+    counted as a second mention of it and this read "argued twice" about
+    a card that appears exactly once. The chrome is decorative — it is
+    `aria-hidden`, it is the host the link goes to, and `chromeLabel` is
+    its only author — so it comes out of the text before the count,
+    which keeps the real check (one card per project) and drops a
+    collision between a title and a domain that contains it.
+  */
   const text = (
-    (await section.evaluate((el) => el.textContent)) ?? ""
+    (await section.evaluate((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll(".chrome").forEach((c) => c.remove());
+      return copy.textContent;
+    })) ?? ""
   ).toLowerCase();
   for (const item of work) {
     const hits = text.split(item.title.toLowerCase()).length - 1;
