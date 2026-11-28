@@ -4126,3 +4126,347 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 :root[data-theme="light"] .cp-inner .founder-round {
   display: none;
 }
+
+/* ============================================================
+   THE DOORS — the five audience headers and their blocks
+   (Meg, Nov 28 2026: "would love big headers immediately ... and have
+   that be something that draws the customer in")
+
+   Everything here is written in the design's own tokens and its one
+   easing curve. Two things are genuinely new and both are named below:
+   a light ground, and a block layout that puts "how you get it" on the
+   page instead of leaving it implied.
+   ============================================================ */
+
+/* ── the slimmer hero ───────────────────────────────────── */
+/*
+  "id love the hero to me skinnier." It was `min-height:100svh`, which
+  is the right call for a page whose hero is the whole argument and the
+  wrong one for a page whose argument is the five headers underneath:
+  at 1440x900 a full-height hero puts the first of them below the fold,
+  which is the single thing this page is for.
+
+  Capped rather than removed, so the clip still reads as footage and the
+  headline still has a floor to sit on.
+*/
+.stage .hero.slim {
+  min-height: 0;
+  height: auto;
+  padding-block: calc(var(--bar-h) + 76px) clamp(40px, 6vh, 72px);
+}
+@media (min-width: 860px) {
+  .stage .hero.slim {
+    min-height: min(60svh, 560px);
+    padding-block: calc(var(--bar-h) + 92px) clamp(44px, 6vh, 76px);
+  }
+}
+.stage .hero.slim h1 {
+  font-size: clamp(2.2rem, 4.6vw, 3.5rem);
+}
+.stage .hero.slim .hero-inner {
+  max-width: min(760px, 100%);
+}
+.stage .hero.slim .hero-sub {
+  margin-top: 16px;
+}
+.stage .hero.slim .hero-cta {
+  margin-top: 24px;
+}
+/* The cue belonged to a hero that filled the screen. On a short one it
+   points at a header already in view. */
+.stage .hero.slim .scrollcue {
+  display: none;
+}
+
+/* ── the index of five ──────────────────────────────────── */
+.stage .chooser {
+  padding-block: clamp(26px, 3.4vh, 40px) clamp(40px, 6vh, 72px);
+}
+.stage .ch-lead {
+  margin-bottom: 18px;
+}
+.stage .ch-list {
+  border-top: 1px solid var(--line-soft);
+}
+.stage .ch-row {
+  display: grid;
+  gap: 4px;
+  padding: clamp(16px, 2.2vh, 22px) 0;
+  border-bottom: 1px solid var(--line-soft);
+  transition: transform 0.25s var(--ease);
+}
+.stage .ch-row:hover {
+  transform: translateX(5px);
+}
+.stage .ch-kick {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.stage .ch-head {
+  font-size: clamp(1.8rem, 1.1rem + 3.4vw, 3.1rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+.stage .ch-head .arw {
+  display: inline-block;
+  color: var(--acc);
+  transition: transform 0.25s var(--ease);
+}
+.stage .ch-row:hover .ch-head .arw {
+  transform: translateX(6px);
+}
+.stage .ch-say {
+  color: var(--fg-2);
+  font-size: 0.96rem;
+}
+@media (min-width: 980px) {
+  /*
+    At desk width the recognise line sits beside the header rather than
+    under it, which is what stops five large words reading as a menu:
+    the eye lands on the big type and the sentence is already there.
+  */
+  .stage .ch-row {
+    grid-template-columns: 1fr minmax(260px, 38%);
+    align-items: baseline;
+    column-gap: 40px;
+  }
+  .stage .ch-kick {
+    grid-column: 1;
+  }
+  .stage .ch-head {
+    grid-column: 1;
+  }
+  .stage .ch-say {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: left;
+  }
+}
+
+/* ── a light ground, in the same tokens ─────────────────── */
+/*
+  **This is not a second palette.** `.lit` re-points the design's own
+  variables to their values over paper and nothing else: every rule in
+  the stage block keeps working, because every one of them was already
+  written against `--fg`, `--line` and `--fill`.
+
+  The accent is the one value that cannot simply carry over. `#5fe0c6`
+  on `#f1efe9` measures about 1.7:1, which is the exact shape of #115
+  and #118 in CLAUDE.md, so paper gets a darkened teal: `#0b6558`
+  measures about 5.3:1 on it. The body ink is `#15181d` on `#f1efe9`,
+  about 15:1.
+*/
+.stage .lit {
+  --fg: #15181d;
+  --fg-2: #4b535f;
+  --fg-3: #646c78;
+  --line: rgba(12, 14, 20, 0.16);
+  --line-soft: rgba(12, 14, 20, 0.09);
+  --fill: rgba(12, 14, 20, 0.035);
+  --acc: #0b6558;
+  background: #f1efe9;
+  color: var(--fg);
+}
+/* The frame paints its own near-black chrome, so on paper it needs a
+   dark ring rather than the white one that reads as nothing. */
+.stage .lit .frame {
+  box-shadow:
+    0 0 0 1px rgba(12, 14, 20, 0.14),
+    0 28px 60px -30px rgba(12, 14, 20, 0.55);
+}
+
+/* ── one door ───────────────────────────────────────────── */
+.stage .aud {
+  overflow: hidden;
+  padding-block: clamp(64px, 9vh, 120px);
+}
+.stage .aud-grid {
+  display: grid;
+  gap: clamp(32px, 5vh, 54px);
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 980px) {
+  .stage .aud-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: clamp(40px, 4vw, 72px);
+    align-items: start;
+  }
+}
+.stage .aud h2 {
+  font-size: clamp(2.1rem, 1.3rem + 3.6vw, 3.6rem);
+  margin-top: 14px;
+}
+.stage .aud-lede {
+  margin-top: 18px;
+  color: var(--fg-2);
+  max-width: 34em;
+  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.1rem);
+}
+.stage .gains {
+  margin-top: 26px;
+  display: grid;
+  gap: 12px;
+  max-width: 34em;
+}
+.stage .gains li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 0.97rem;
+}
+.stage .gains .tick {
+  color: var(--acc);
+  font-size: 0.6rem;
+  line-height: 1.9;
+}
+.stage .aud-proof {
+  margin-top: 22px;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+/* the capture */
+.stage .aud-frame figcaption {
+  padding: 9px 13px 11px;
+  background: #111018;
+  color: #8d939e;
+  font-size: 0.72rem;
+}
+.stage .aud-frame img {
+  aspect-ratio: 16 / 10;
+}
+
+/* the second route through the same door */
+.stage .aud-aside {
+  margin-top: 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--fill);
+}
+.stage .aud-aside h3 {
+  font-size: 1.02rem;
+}
+.stage .aud-aside p {
+  margin-top: 8px;
+  color: var(--fg-2);
+  font-size: 0.92rem;
+}
+
+/* how you get it */
+.stage .aud-steps {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line-soft);
+}
+.stage .aud-steps ol {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.stage .aud-steps li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  font-size: 0.95rem;
+  color: var(--fg-2);
+}
+.stage .aud-steps .step-n {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--fg-3);
+}
+/* Padded so the standalone control clears the 24px floor at 390px, and
+   so a thumb has something to land on. */
+.stage .aud-steps a {
+  display: inline-block;
+  padding-block: 7px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--line);
+  transition: border-color 0.25s var(--ease);
+}
+.stage .aud-steps a:hover {
+  border-color: var(--acc);
+}
+.stage .aud-steps a .arw {
+  display: inline-block;
+  color: var(--acc);
+  transition: transform 0.25s var(--ease);
+}
+.stage .aud-steps a:hover .arw {
+  transform: translateX(4px);
+}
+.stage .aud-steps li > span:last-child {
+  padding-block: 7px;
+  display: inline-block;
+}
+
+/* ── the still behind a block ───────────────────────────── */
+/*
+  One of Meg's own frames, drifting. It claims nothing: no caption, no
+  heading, no link, no number, `aria-hidden`, empty alt — the rule
+  `StageApproach` is held to, and the reason it does not wear `.art`,
+  which is the page's one piece of claiming-nothing art and is counted.
+
+  `transform` and `opacity` only, one curve, and `StageMotion` holds it
+  whenever it is off screen or the visitor asked for no motion.
+*/
+.stage .aud-still {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.stage .aud-still img {
+  position: absolute;
+  right: -14%;
+  top: 50%;
+  width: min(760px, 86%);
+  opacity: 0.17;
+  filter: saturate(1.1);
+  transform: translate3d(0, -50%, 0);
+  mix-blend-mode: screen;
+}
+.stage .lit .aud-still img {
+  /* On paper a screened frame washes out to nothing, and multiply keeps
+     the drawing readable without it becoming a grey smear over the
+     type. Lower still, because the type above it is dark. */
+  mix-blend-mode: multiply;
+  opacity: 0.09;
+}
+.stage .aud-still.vis img {
+  animation: stage-drift 17s var(--ease) infinite alternate;
+}
+@keyframes stage-drift {
+  from {
+    transform: translate3d(0, -50%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2.5%, -53%, 0) scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .aud-still img,
+  .stage .aud-still.vis img {
+    animation: none !important;
+  }
+}
+@media (max-width: 979px) {
+  /* At phone width the type runs the full column, so a picture under it
+     is a picture over the words. */
+  .stage .aud-still {
+    display: none;
+  }
+}

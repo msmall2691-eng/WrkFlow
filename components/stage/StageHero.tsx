@@ -25,9 +25,16 @@ import { homeHero } from "@/lib/content";
   is the first thing on screen, so it is simply there. The mockup marks
   its lines `.rv.in`, which resolves to the end state at first paint.
 */
+/*
+  **Nov 28 2026: `slim`.** Meg's own note, "id love the hero to me
+  skinnier". It is not only taste: the five audience headers underneath
+  are what this page is for, and a hero at `100svh` put the first of
+  them below the fold at 1440x900. The clip, the poster, the scrims and
+  the three doors are unchanged; only the height is.
+*/
 export default function StageHero() {
   return (
-    <section className="hero" id="top">
+    <section className="hero slim" id="top">
       <div
         className="media"
         data-vid=""

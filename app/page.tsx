@@ -1,9 +1,10 @@
 import StageTopBar from "@/components/stage/StageTopBar";
 import StageHero from "@/components/stage/StageHero";
+import StageChooser from "@/components/stage/StageChooser";
+import StageDoors from "@/components/stage/StageDoors";
 import StageServices from "@/components/stage/StageServices";
 import StageTry from "@/components/stage/StageTry";
 import StageConnects from "@/components/stage/StageConnects";
-import StageIndustries from "@/components/stage/StageIndustries";
 import StageWork from "@/components/stage/StageWork";
 import StageApproach from "@/components/stage/StageApproach";
 import StageFooter from "@/components/stage/StageFooter";
@@ -12,65 +13,59 @@ import Contact from "@/components/Contact";
 import CommandPalette from "@/components/CommandPalette";
 
 /*
-  Homepage — the approved design, "Cinematic" (Meg, Nov 25 2026).
+  Homepage — "Cinematic" (Meg, Nov 25 2026), rearranged Nov 28 2026
+  around the thing she asked for next.
 
-  She was shown three directions and picked this one, so the job here was
-  a port rather than a design: near-black, two of her own clips, one piece
-  of her art, four real screenshots, and one idea per screen. The CSS it
-  arrived with is the design, and it is in `app/globals.css` scoped to
-  `.stage` — the same way `.cp` scoped the V2 panel — rather than
-  re-expressed as utilities, because re-expressing it is how a design
-  becomes something that merely resembles itself.
+  **Her brief, in her own words:** "would love big headers immediately
+  for like Service industries, Admin tools & CRMs, Websites & lead gen,
+  Short Term Rental Hosts / Property Managers, Custom ... and have that
+  be something that draws the customer in and so they know where they
+  belong and where to go", then "clean defined demos or whatever that
+  they can see them how they work and how it could benefit them and how
+  they obtain it", and "more light sections and more of clean feel".
 
-  **Five sections now, and the order is still the argument.** It was six
-  until Nov 27 2026, when the Linx Brand Plan took the prices off this
-  page — "No prices, no founder photo, and no cleaning-company numbers
-  on the homepage" — and gave them a route of their own at /pricing. The
-  band wrapper `StagePricing` is orphaned by that and left in place
-  rather than deleted inside the move.
+  **What changed is the spine of the page, not its design.** It opened
+  with a full-height hero and then sold four *things*; it now opens with
+  a slim hero and sells to five *people*, each with a block that answers
+  what it is, what it does for them, and how they get it. Everything is
+  still the `.stage` system in `app/globals.css` and still resolves to
+  `lib/content.ts`, `lib/audiences.ts` and `lib/integrations.ts`.
 
-    StageHero      one screen. The reef clip, the headline, and three
-                   doors: rental host, service business, site or app.
-                   `id="top"`
-    StageServices  id="services" — the four things for sale, as four
-                   rows, straight from `services[]`
-    StageWork      id="work" — one project opened up, three beside it,
-                   and the way into the rest. Every picture is a real
-                   capture of a running system
-    StageApproach  the breath: the statement, and one of her pieces
-                   floating beside it. No claim anywhere near the art
-    Contact        id="contact" — the form, over the moorings clip. The
-                   same component /services and /brightbase render, in
-                   its stage shell
-    StageFooter    the wordmark, six links, the location line
+    StageHero      `slim`. The reef clip, the headline, three doors.
+                   Shortened so the first audience header is on screen
+                   at 1440x900, which is the whole argument of the
+                   rearrangement. `id="top"`
+    StageChooser   id="who" — the five headers in one sweep, each a
+                   link down to its own block
+    StageDoors     five blocks, light and dark alternating: the
+                   capture, the three gains, and the three steps to
+                   getting it
+    StageServices  id="services" — the four things for sale, from
+                   `services[]`, unchanged. The doors say who; this
+                   says what gets built, and it stays the one place
+                   those four are named
+    StageTry       id="try" — the free tools, the planner and the
+                   three demos
+    StageWork      id="work" — one project opened up, three beside it
+    StageConnects  id="connects" — the tools a business already pays
+                   for, each running in a named project
+    StageApproach  the breath: the statement and one of her pieces
+    Contact        id="contact" — the real form, nonce and offer
+                   prefill intact
+    StageFooter
 
-  **What this replaced, and what went with it.** The storefront page
-  (#156's predecessor) was eighteen screens of shelf, reel, case study,
-  free tools, a video chapter, an integration wall and a how-it-starts
-  ladder. Nine components came off this page: `OceanHero`, `ReefMap`,
-  `Shelf`, `TakeReel`, `MoreWork`, `OneJob`, `TryItNow`, `MovingChapter`
-  and `WhatConnects`, plus `Drift` and the `Reveal` wrapper. None of them
-  are deleted — `/services`, `/catalog`, `/marketplace` and the case
-  studies still render most of them — and the sections that are genuinely
-  gone took their tests with them, which `e2e/smoke.spec.ts` records one
-  by one.
+  **`StageIndustries` came off this page**, and the seam was checked
+  before it went: nothing links to `#industries`, no test names it, the
+  spy in `StageTopBar` follows `homeNav` (`#services`, `#work`) only,
+  and `homeBands.industries` is left in `lib/content.ts` rather than
+  deleted inside a layout change. It went because its five sectors are
+  the five doors told a second time, 500px apart, in a second idiom —
+  the "page telling one story twice" failure written up in the linx
+  guide, arriving here. The component is not deleted.
 
-  **Three things are deliberately still here.** `CommandPalette` is
-  mounted outside the stage, which is both where a fixed overlay belongs
-  and what keeps the stage's own element styles off a component that was
-  not designed for them — ⌘K works on this page exactly as before. The
-  contact form is the real one, with its challenge nonce, its offer
-  prefill and its request untouched. And every string, price and number
-  below resolves to `lib/content.ts`.
-
-  **`StageTopBar` is the site's header now, not this page's.** It shipped
-  as the homepage's own, beside `PanelHeader` on every other route, which
-  meant the first thing that happened when a visitor left the front page
-  was that the header changed. The six routes this page leads to render
-  the same component; `PanelHeader` is still the header on the seven that
-  have not been converted. `spy` is what fills its page-name slot here:
-  this page has no title above the hero, so the bar names the band being
-  read instead and marks its link. See the component for the rest.
+  **Three things are deliberately still here**, as before: the command
+  palette mounted outside the stage, the real contact form, and every
+  string resolving to data rather than being typed into a layout.
 */
 export default function Home() {
   return (
@@ -83,16 +78,12 @@ export default function Home() {
 
       <main id="main">
         <StageHero />
+        <StageChooser />
+        <StageDoors />
         <StageServices />
-        {/* Free, real and usable, above the work: the answer to "id like
-            them to see them sooner". The demos sit inside this band
-            rather than above the work — see StageTry. */}
         <StageTry />
         <StageWork />
-        {/* Both below #work, because a tool list and a sector list read
-            as evidence only once the systems behind them are shown. */}
         <StageConnects />
-        <StageIndustries />
         <StageApproach />
         <Contact variant="stage" />
       </main>
@@ -106,9 +97,8 @@ export default function Home() {
 
       {/*
         One controller for the whole page's motion: the reveals, the two
-        clips and the two CSS loops. It reconciles intersection, the
-        motion preference and tab visibility in one place, which is the
-        correction `MovingChapter` and `HeroLoop` were both brought to.
+        clips and the CSS loops, which now include the stills behind the
+        door blocks.
       */}
       <StageMotion />
     </div>
