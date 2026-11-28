@@ -12,8 +12,21 @@ import type { VisualType } from "@/components/ProjectVisual";
   conviction, not a personal letter. Keep this short — it's a belief
   statement, not an essay. Edit here, not in the component.
 */
+/*
+  The headline, in halves, with one author.
+
+  `StackedHeading` composes a title as two lines with the second stepped
+  back, and it cannot know where to break a sentence it has never seen, so
+  every static page passes both halves. /about needs the halves and the old
+  caller needs the whole sentence, and writing the sentence out twice is how
+  the two spellings drift. One array, both shapes derived from it.
+*/
+const FOUNDER_HEADLINE = ["A business background.", "A love of building."] as const;
+
 export const founderNote = {
-  headline: "A business background. A love of building.",
+  headline: FOUNDER_HEADLINE.join(" "),
+  headlineLead: FOUNDER_HEADLINE[0],
+  headlineTrail: FOUNDER_HEADLINE[1],
   /* "shaped around the people using them" was one of eleven
      `<verb>ed around <your noun>` constructions on the site, and the main
      verb was the maker's. See `.claude/brand-voice-guidelines.md` §2.2, §7. */
@@ -48,6 +61,81 @@ export const founderCta = {
   headline: "What do you wish worked better?",
   body: "Share what you use now and where you are getting stuck. A written scope comes back within a day.",
   buttonLabel: "Talk through your project",
+} as const;
+
+/*
+  /about — the page where somebody decides whether to hand a project to
+  one person.
+
+  **Nothing new is claimed here.** The headline is `founderNote`'s own
+  sentence split into the two halves `StackedHeading` needs, the numbers
+  are `provingGround` (The Maine Cleaning Co's, attributed wherever they
+  render), the promises are `studioStats`, the story is `founderBio`, and
+  the process copy below was hardcoded inside `components/Approach.tsx`
+  until this page was rebuilt. Only the labels are new, and a label is not
+  a claim.
+
+  **The counts are deliberately absent.** The proof section lists whatever
+  `work[]` holds and says how many there are by being that many, which is
+  the same decision recorded on `homeBands.services`: a count typed by
+  hand is a claim about evidence that drifts the day somebody adds a
+  project.
+*/
+export const aboutPage = {
+  hero: {
+    eyebrow: "About M Studio",
+    /* The headline is `founderNote`'s own two halves, read from there
+       rather than copied: see `FOUNDER_HEADLINE`. */
+    /* The house location line, verbatim. */
+    location: "Southern Maine · clients anywhere.",
+    primary: "Start a project",
+    /* Lands on the proof band below rather than leaving the page: the
+       question this page is answering is "has this person done this", and
+       the answer is nine rows further down. */
+    secondary: "See what is running",
+  },
+  story: {
+    /* `founderBio` and `founderPhilosophy` carry everything read here.
+       The only new strings are the two labels the layout needs. */
+    links: "Also here",
+    quoteLabel: "Working together",
+  },
+  proof: {
+    eyebrow: "Proof you can open",
+    heading: "Built, shipped, and still in use.",
+    /* No count in this sentence, deliberately, for the reason in the
+       block comment above: a number typed here is a claim about evidence
+       that goes wrong the day a row is added. */
+    note: "Each row below opens either the live site or the write-up behind it. The private systems run inside businesses and are described here rather than linked.",
+    /* One destination per row, and which one is decided the way the work
+       cards already decide it: the case study first where there is one,
+       because it is the better first click and the live link lives on it. */
+    live: "Open the live site",
+    caseStudy: "Read the case study",
+    inside: "See inside",
+    locked: "Private system",
+  },
+  process: {
+    eyebrow: "How a project runs",
+    /* Both of these were literals inside `components/Approach.tsx`, which
+       made this page the one place on the site where visitor-facing copy
+       did not live in this file. */
+    heading: "No black boxes. You steer the whole build.",
+    lede: "You see it as it takes shape. You own it. No lock-in.",
+  },
+  /*
+    The page used to end on the toolkit strip and a screenshot, so a reader
+    who had just been persuaded had nothing to press. `founderCta` carries
+    the words, which this page has always used; the eyebrow is the only new
+    string, and a label is not a claim.
+
+    There is deliberately one button and no second door: Meg's instruction
+    of Nov 28 2026 is that a reader who finishes this page has one obvious
+    next action, and that it is not a price list.
+  */
+  cta: {
+    eyebrow: "Next step",
+  },
 } as const;
 
 /*
@@ -128,11 +216,37 @@ export const resumeUrl = "";
   than guessed, which is the rule this block was written to enforce: a wrong
   profile link points a reader at somebody who is not her. The LinkedIn
   address is the one her own GitHub sidebar publishes.
+
+  **The two addresses are consts because three places publish them**: this
+  array, `githubProof.url`, and the social row on /about. A profile URL
+  written out three times is a profile URL that is wrong in one of them
+  the day one of them changes, and a wrong one points a reader at somebody
+  who is not her, which is the exact failure the paragraph above is about.
 */
-export const profiles: readonly string[] = [
-  "https://github.com/msmall2691-eng",
-  "https://www.linkedin.com/in/megan-small-75b806410",
-];
+const GITHUB_PROFILE = "https://github.com/msmall2691-eng";
+const LINKEDIN_PROFILE = "https://www.linkedin.com/in/megan-small-75b806410";
+
+export const profiles: readonly string[] = [GITHUB_PROFILE, LINKEDIN_PROFILE];
+
+/*
+  Where else a reader can check that this is a real person, as plain
+  labelled links rather than a row of unexplained glyphs.
+
+  It was an array of three inline SVGs inside `components/FounderNote.tsx`,
+  sitting above the page's own headline. Icons at the top of /about are
+  decoration competing with the title; the same three links beside the
+  story are the corroboration somebody goes looking for after reading it.
+
+  Email is the address the footer and the contact panel already publish.
+  There is deliberately no GitHub row: `githubProof` gives that account a
+  section of its own further down, and a second link to it here would be
+  the same evidence twice.
+*/
+export const siteSocials = [
+  { label: "LinkedIn", href: LINKEDIN_PROFILE },
+  { label: "Facebook", href: "https://www.facebook.com/share/1Ed66YjPjc/?mibextid=wwXIfr" },
+  { label: "contact@mlinx.studio", href: "mailto:contact@mlinx.studio" },
+] as const;
 
 /*
   The public GitHub profile, as evidence rather than as a link in a footer.
@@ -151,7 +265,7 @@ export const profiles: readonly string[] = [
   `ServiceRouter`'s project count already answers to.
 */
 export const githubProof = {
-  url: "https://github.com/msmall2691-eng",
+  url: GITHUB_PROFILE,
   heading: "The code is public, and so is the history.",
   body: "The profile below is live. It lists the projects on this site, what each one involved, and the technologies behind them.",
   linkLabel: "Open the GitHub profile",
@@ -1279,6 +1393,74 @@ export const ladderRungs: { id: LadderRung; label: string; note: string }[] = [
 ];
 
 /*
+  /services — the page's own furniture, and nothing else.
+
+  **It was 10.7 screens and one of its five sections was 5,585px of
+  that.** Measured at 1440x900 on Nov 28 2026: four service rows, each
+  carrying a 16:10 screenshot, a second 16:10 frame of Meg's art, five
+  paragraphs and a nine-card price grid — then, under them, a second copy
+  of the whole price list, which had moved to its own route the day
+  before. Somebody who arrives knowing roughly what they want built
+  scrolls past a wall like that rather than reading it.
+
+  The rebuild keeps every word of the four categories and drops the
+  duplication: the art, the second price list, and the vertical cost of
+  showing one way in as a card when a line will do. What is left is a
+  page you can read standing up.
+
+  **No amount renders on it any more.** Meg asked for real prices off
+  the site while the shape of it is being settled, so the ladder's items
+  keep their names, their sentences and their destinations here and
+  their prices are read on the routes that still carry them. `start`
+  below is what went in their place.
+
+  **Only the furniture is here**, for the reason written above
+  `homeBands`: the four categories are `services`, the ways in are
+  `ladder` resolving to `marketItems` and `smallProjects`, and the three
+  rungs are `ladderRungs`. Nothing below is a count, a price or a claim
+  about anybody's results — `servicesPage` cannot be the place one gets
+  typed in, because there is nowhere in it for one to go.
+*/
+export const servicesPage = {
+  eyebrow: "Services",
+  /*
+    **"and what it costs" came off on Nov 28, with the prices.** Meg asked
+    for every real price off this page while the shape of the site is
+    still being settled, so a title promising a number the page no longer
+    shows would be the page's own first broken promise. What a buyer needs
+    in its place is `start` below: the first step, what comes back, and
+    how long that takes.
+  */
+  heading: { lead: "What gets built,", trail: "and how it starts." },
+  audience:
+    "For small businesses, independent professionals, and teams. A new website, a platform switch, or one process that needs to work better.",
+  /** Over the four jump links. A label rather than a sentence: it is a nav. */
+  railLabel: "Pick the one that sounds like your week",
+  /** Over the three rungs inside each category. */
+  waysIn: "Ways in",
+  example: "See an example",
+  /*
+    How somebody actually begins, which is what replaced the prices
+    rather than silence. A category somebody wants with no obvious way to
+    start is worse than one with a number on it.
+
+    **Both halves of the first sentence are promises `studioStats`
+    already makes** — "24 hrs → written scope" and "3 free concepts, from
+    your answers" — said in words rather than as a second copy of the
+    figures, so there is one author of each and nothing here to drift.
+    The second sentence is that list's "$0 to scope · nothing binding",
+    for the same reason and without the amount.
+  */
+  start: {
+    body:
+      "Say what is in the way, and a written scope comes back inside a day, with concepts drawn from your answers. Scoping costs nothing and commits you to nothing.",
+    cta: { label: "Start a project", href: "#contact" },
+  },
+  /* The one route a visitor on this page is likeliest to want next. */
+  catalog: { label: "Everything already built", href: "/catalog" },
+} as const;
+
+/*
   Short-term rentals — an audience, deliberately not a fifth service.
 
   Meg names this one first when asked what she wants to sell, and it is the
@@ -1305,6 +1487,58 @@ export const forRentals = {
     price: "Free",
     body: "Paste your booking calendar, get the cleaning schedule, with same-day turnarounds flagged.",
     href: "/turnover",
+  },
+} as const;
+
+/*
+  /tools — the page's own frame.
+
+  **It had almost no copy, and that was the problem rather than a style
+  of it.** Measured at 1440 before this: two sections, zero `<h2>`, and
+  the eight tools drawn as a row of unlabeled pills above whichever one
+  happened to be selected. The only way to find out what the site gives
+  away was to click each pill in turn and read the one line that appeared
+  under it. Meg asked for the opposite, in her own words: "i want this
+  site to be useful and give a plethora of things that can use love the
+  free tools etc.. but id like them to see them sooner."
+
+  Each tool's name and sentence are not here. They live in `lib/tools.ts`
+  beside the tool, which is where the switcher, the catalog's deep links
+  and the homepage card all read them, and a second copy on this page
+  would be a second author for the same sentence. What is here is the
+  frame the list sits in.
+
+  **No count is written in any of these strings.** `lib/tools.ts` counts
+  its own lists and the page reads them, for the reason the project count
+  under each service door is computed: a count is a claim about evidence,
+  and the first hand-typed one goes stale the day a tool is added.
+*/
+export const toolsPage = {
+  index: {
+    /* No eyebrow. It read "Free · no signup", four words directly under
+       an H1 that already reads "Free tools. No signup." — the same claim
+       twice, 200px apart, on a page being cut back rather than filled. */
+    heading: "Everything on offer, in one list.",
+    /* Two facts, and nothing else. How the page works, which is the one
+       thing a visitor needed and could not get, and that every tool hands
+       something back, which is Meg's "easily obtain" said once at the top
+       rather than nine times down the list. The sentence naming what the
+       three groups mean went: the group headings say that themselves, and
+       "clean, concise, simple" was the brief. */
+    lede: "Pick one and it opens below. Each one hands back something to keep.",
+  },
+  close: {
+    eyebrow: "Past the calculators",
+    heading: "The tuned version is the build.",
+    /* The honest difference between a free calculator and the paid work,
+       which is also the reason these are free: they are the generic cut
+       of something worth having tuned. No outcome claimed, and no price
+       named — pricing is off the site until Meg settles it. */
+    body: "These run on generic numbers and generic templates. Tuned to one business, the same tools stop being calculators and start being the system it runs on.",
+    cta: { label: "Start a conversation", href: "/?offer=call#contact" },
+    /* Was "What gets built, and what it costs". The second half is gone
+       with the pricing. */
+    secondary: { label: "What gets built", href: "/services" },
   },
 } as const;
 

@@ -666,9 +666,20 @@ html {
   Touch targets (site survey C-03) — the free-tool chips and quote-calc
   segmented controls are 28–37px tall, sized for a mouse. On coarse
   pointers give every control in the tools section a 44px minimum.
+
+  **`#open` as well as `#tools`, and the reason is a trap worth naming.**
+  This rule was written when one section held both the chips and the
+  running tool. The /tools redesign split them: the directory kept
+  `#tools` and the live tool moved to `#open`. Nothing failed. The
+  selector simply stopped matching the controls it was written for, so
+  `Seg` in components/KitUI.tsx went back to 28px on a phone, which is
+  exactly the thing this rule exists to prevent. A CSS rule keyed on a
+  section id silently stops protecting anything the day that section is
+  renamed or split, and no build, type check or test notices.
 */
 @media (pointer: coarse) {
-  #tools button {
+  #tools button,
+  #open button {
     min-height: 44px;
   }
 }
