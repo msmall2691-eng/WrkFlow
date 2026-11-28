@@ -1562,7 +1562,13 @@ export const homeNav = [
     taken prices off the site entirely while the product line-up is
     being settled, so a nav item pointing at numbers that are not being
     shown would be the one link on the bar that goes nowhere useful.
-    `/pricing` itself still resolves, it is simply not advertised.
+    `/pricing` itself still resolves, so she can send somebody the URL,
+    and as of the same day nothing advertises it: the ⌘K command and the
+    `components/Nav.tsx` entry are gone, the sitemap entry is gone, and
+    the page carries `robots: noindex` so the sitemap change is not
+    undone by a crawl that already found it. When this comment was first
+    written only the nav item had come off, and the sentence read as
+    though the rest had too.
   */
   { href: "/tools", label: "Free tools" },
 ] as const;

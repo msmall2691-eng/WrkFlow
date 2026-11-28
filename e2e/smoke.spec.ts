@@ -1117,14 +1117,32 @@ test("the prices are on their own page, from the one place they live", async ({
   for (const s of studioStats)
     expect(text, `the promise "${s.label}" should render`).toContain(s.value);
 
-  /* And it is reachable: the homepage bar links it by route now that
-     there is no band to scroll to. */
+  /*
+    **And nothing advertises it, which is the inverse of what this
+    asserted until Nov 28 2026.** It used to require the homepage to link
+    /pricing, on the reasoning that a price list nobody can reach is no
+    price list. Meg then said "leave pricing off for now till we figure
+    out the set up of the site", so unreachable from the site is the rule
+    rather than the failure, and the page is kept only as a URL she sends
+    by hand. Everything above this still holds: the prices render, they
+    come from `smallProjects`, the page says what is quoted instead.
+
+    Two surfaces, because the page was taken off the nav and left on both
+    of these: an anchor a visitor can click, and the sitemap, which is the
+    same advertisement made to a crawler.
+  */
   await page.goto("/");
-  const link = page.locator('header a[href="/pricing"], nav a[href="/pricing"], a[href="/pricing"]');
   expect(
-    await link.count(),
-    "the homepage should link /pricing, or the prices are a page nobody finds",
-  ).toBeGreaterThan(0);
+    await page.locator('a[href="/pricing"]').count(),
+    "nothing on the homepage should link /pricing while prices are off the site",
+  ).toBe(0);
+
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(
+    await sitemap.text(),
+    "/pricing should not be in the sitemap while prices are off the site",
+  ).not.toContain("/pricing</loc>");
 });
 
 /*
