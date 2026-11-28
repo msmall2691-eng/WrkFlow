@@ -58,7 +58,14 @@ function person() {
     alternateName: "Meg",
     jobTitle: "Founder, designer and developer",
     url: `${SITE_URL}/about`,
-    image: abs("/meg.webp"),
+    /*
+      **No `image`, Nov 28 2026.** Meg asked for her headshot off the
+      site. It came off /about, and it comes off here too: `image` on a
+      Person is what a search engine shows beside the name, so leaving
+      it would have taken the photograph off the page she looks at and
+      left it in the one place she would not think to check. The file
+      stays in `public/` and this is one line to restore.
+    */
     email: "contact@mlinx.studio",
     worksFor: { "@id": ID.studio },
     description:

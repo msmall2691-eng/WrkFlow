@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import StackedHeading from "../StackedHeading";
 import Reveal from "../Reveal";
@@ -15,7 +14,15 @@ import { aboutPage, founderNote, provingGround } from "@/lib/content";
   it, and somewhere to go, all on the first screen, with the face beside
   them rather than above them.
 
-  **The portrait is the existing pair, unchanged.** Two renderings of one
+  **Nov 28 2026: the portrait came off, at Meg's word** ("get rid of my
+  head shot"). What follows describes the pair that used to sit in the
+  right-hand column and is kept because the reasoning still explains the
+  files, which are untouched in `public/` and one line away from coming
+  back. The text column widens from 7 to 9 of 12 rather than staying at
+  7 beside nothing, which would have read as a layout that lost an
+  image rather than one that never had one.
+
+  **The portrait WAS the existing pair, unchanged.** Two renderings of one
   photograph with only ever one in the accessibility tree — `globals.css`
   has the measurements for why Harbor gets the cut-out and cream gets the
   circle, and `.cp-inner` keeps the cut on this page in both themes
@@ -33,7 +40,7 @@ export default function AboutHero() {
     <section id="top" className="relative border-b border-line">
       <div className="mx-auto max-w-6xl px-6 pt-14 pb-12 md:pt-20 md:pb-16">
         <div className="grid items-center gap-10 md:grid-cols-12 md:gap-12">
-          <Reveal className="md:col-span-7">
+          <Reveal className="md:col-span-9">
             <p className="text-xs font-medium uppercase tracking-[0.15em] text-faint">
               {aboutPage.hero.eyebrow}
             </p>
@@ -97,35 +104,6 @@ export default function AboutHero() {
             </p>
           </Reveal>
 
-          <Reveal className="md:col-span-5" delay={80}>
-            <div className="relative flex justify-center md:justify-end">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-70 blur-2xl"
-                style={{
-                  background:
-                    "radial-gradient(closest-side, color-mix(in srgb, var(--color-signal) 20%, transparent), transparent)",
-                }}
-              />
-              <Image
-                src="/meg-cutout.webp"
-                alt="Meg, founder of M Studio"
-                width={1047}
-                height={1290}
-                priority
-                sizes="(max-width: 768px) 15rem, 24rem"
-                className="founder-cut relative h-60 w-auto sm:h-80 md:h-96"
-              />
-              <Image
-                src="/meg.webp"
-                alt="Meg, founder of M Studio"
-                width={1047}
-                height={1290}
-                sizes="(max-width: 768px) 11rem, 14rem"
-                className="founder-round relative h-44 w-44 rounded-full object-cover object-top ring-1 ring-line sm:h-56 sm:w-56"
-              />
-            </div>
-          </Reveal>
         </div>
       </div>
 
