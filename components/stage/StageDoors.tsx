@@ -261,15 +261,20 @@ export default function StageDoors() {
           </p>
         </div>
 
+        {/*
+          **The cards carry no reveal, and that is the whole point of the
+          band.** They did at first, and measured at 1440x900 the first
+          row sat 30px below the observer's `-12%` bottom margin, so the
+          page landed with the heading "Which one of these are you?"
+          above six invisible answers. That is exactly the failure this
+          direction was warned about: interactive degrading into hiding
+          the content. The band head still reveals; what moves on a card
+          is the hover lift and the capture inside it, which costs
+          nothing when it never happens.
+        */}
         <div className="doors">
-          {DOORS.map((d, i) => (
-            <article
-              key={d.id}
-              id={d.id}
-              className="door"
-              data-reveal=""
-              style={delay(Math.min(i, 3) * 0.05)}
-            >
+          {DOORS.map((d) => (
+            <article key={d.id} id={d.id} className="door">
               <header className="door-head">
                 <span className="door-idx mono">{d.index}</span>
                 <h3>{d.title}</h3>
