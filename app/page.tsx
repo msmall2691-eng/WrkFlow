@@ -1,5 +1,6 @@
 import StageTopBar from "@/components/stage/StageTopBar";
 import StageHero from "@/components/stage/StageHero";
+import StageDoors from "@/components/stage/StageDoors";
 import StageServices from "@/components/stage/StageServices";
 import StageTry from "@/components/stage/StageTry";
 import StageConnects from "@/components/stage/StageConnects";
@@ -83,6 +84,15 @@ export default function Home() {
 
       <main id="main">
         <StageHero />
+        {/*
+          The category board, immediately under a hero that was made
+          shorter to let it show. Nov 28 2026, Meg's own brief: big
+          headers "immediately", so somebody "knows where they belong".
+          It is above #services deliberately — the four services answer
+          "what is for sale", which is a question nobody has until they
+          have decided they are in the right place.
+        */}
+        <StageDoors />
         <StageServices />
         {/* Free, real and usable, above the work: the answer to "id like
             them to see them sooner". The demos sit inside this band

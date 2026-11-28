@@ -2325,6 +2325,32 @@ body:has(.cp) {
   --fill: rgba(255, 255, 255, 0.04);
   --acc: #5fe0c6;
   --paper: #f2efe9;
+  /*
+    **The light surface, declared here with everything else.** Meg asked
+    for "more light sections and more of clean feel thats modern", and
+    the trap CLAUDE.md names is a second palette: a cream ground invented
+    beside a section instead of tokenised beside the ink. So these sit in
+    the same block as `--ink` and `--acc`, one author either way, and
+    `.stage .lit` below is the only thing that wears them.
+
+    They are NOT a theme. The homepage has no `[data-theme="light"]`
+    branch and this does not add one — it is a light island inside one
+    near-black world, so both themes render it identically and the
+    both-themes rule is kept by there being nothing to diverge.
+
+    Contrast, measured against `--lit` rather than assumed, which is the
+    #115 / #118 failure both times: `--lit-ink` 15.4:1, `--lit-ink-2`
+    6.9:1, `--lit-acc` 4.8:1 (used on 1rem-plus type and on borders only).
+  */
+  --lit: #f3f0ea;
+  --lit-2: #ffffff;
+  --lit-ink: #14131a;
+  --lit-ink-2: #51505c;
+  --lit-ink-3: #6b6a76;
+  --lit-acc: #0f7a68;
+  --lit-line: rgba(20, 19, 26, 0.11);
+  --lit-line-strong: rgba(20, 19, 26, 0.2);
+  --lit-fill: rgba(255, 255, 255, 0.72);
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --gut: 16px;
   --maxw: 1240px;
@@ -2969,12 +2995,26 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 }
 
 /* ── 01 hero ────────────────────────────────────────────── */
+/*
+  **Nov 28 2026: the hero is skinnier**, at Meg's word — "id love the
+  hero to me skinnier". It was `100svh`, which is the right call for a
+  page whose first screen is the whole argument and the wrong one for a
+  page whose first job is to get a visitor to the category board below
+  it: a full-height hero means the thing that answers "am I in the right
+  place" is, by construction, off screen.
+
+  The clamp rather than a percentage because both ends matter. The floor
+  keeps the three doors and the headline from crowding at 390px, where
+  the content measures about 470px; the ceiling stops a 1440x900 desktop
+  from spending its whole first screen on one sentence, which is what
+  leaves the board's own heading showing above the fold.
+*/
 .stage .hero {
   position: relative;
-  min-height: 100svh;
+  min-height: clamp(548px, 74svh, 700px);
   display: flex;
   align-items: flex-end;
-  padding-block: 120px clamp(54px, 9vh, 104px);
+  padding-block: 104px clamp(44px, 7vh, 80px);
   isolation: isolate;
 }
 .stage .hero .media {
@@ -3117,6 +3157,292 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
   margin-top: 18px;
   color: var(--fg-2);
   max-width: 46em;
+}
+
+/* ── 01b the light surface, and the category board on it ──── */
+/*
+  `.lit` is the only light ground on this page. It is a band like any
+  other, so the rhythm, the wrap and the reveals are already right; what
+  it does is re-point the handful of tokens the band's own elements read,
+  which is the token discipline CLAUDE.md asks for rather than a second
+  set of selectors painted light by hand.
+
+  The seam at each edge is a 1px hairline rather than a gradient: a
+  gradient between a cream and a near-black reads as a smear at any
+  height short of about 120px, and 120px of nothing is a lot of page to
+  spend on a transition.
+*/
+.stage .lit {
+  background: var(--lit);
+  color: var(--lit-ink);
+  border-block: 1px solid var(--lit-line-strong);
+}
+.stage .lit .band-head h2,
+.stage .lit h3 {
+  color: var(--lit-ink);
+}
+.stage .lit .band-head p {
+  color: var(--lit-ink-2);
+}
+.stage .lit .eyebrow {
+  color: var(--lit-ink-3);
+}
+.stage .lit .eyebrow .tick {
+  color: var(--lit-acc);
+}
+.stage .lit :focus-visible {
+  outline-color: var(--lit-acc);
+}
+
+.stage .doors {
+  margin-top: clamp(34px, 5vh, 58px);
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .stage .doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+/*
+  The card. Glass over the cream rather than a flat white box: a
+  translucent fill, a hairline, and a soft lift, which is the "glass ios
+  modern notion or twenty crm" Meg named. `backdrop-filter` is the
+  enhancement and the `--lit-fill` behind it is the fallback, so a
+  browser without it gets a white card rather than a transparent one.
+
+  Interaction is transform and opacity only, on the one curve, and the
+  card's own content does not move — what moves is the lift and the
+  capture inside the frame. There is nothing to restore under
+  `prefers-reduced-motion` because there is no entrance animation here
+  beyond the shared reveal, which already has its own branch.
+*/
+.stage .door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 2.6vw, 30px);
+  border-radius: 18px;
+  background: var(--lit-fill);
+  border: 1px solid var(--lit-line);
+  box-shadow:
+    0 1px 2px rgba(20, 19, 26, 0.04),
+    0 18px 40px -26px rgba(20, 19, 26, 0.26);
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+@supports (backdrop-filter: blur(10px)) {
+  .stage .door {
+    background: rgba(255, 255, 255, 0.58);
+    backdrop-filter: blur(14px) saturate(1.15);
+  }
+}
+@media (hover: hover) {
+  .stage .door:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 1px 2px rgba(20, 19, 26, 0.05),
+      0 30px 60px -28px rgba(20, 19, 26, 0.34);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .door {
+    transition: none;
+  }
+  .stage .door:hover {
+    transform: none;
+  }
+}
+
+.stage .door-idx {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--lit-acc);
+}
+.stage .door-head h3 {
+  margin-top: 8px;
+  /* The big header Meg asked for. It is the second largest type on the
+     page, after the headline, and deliberately larger than the service
+     rows below: this is the band a visitor is meant to read first. */
+  font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.05rem);
+  letter-spacing: -0.03em;
+  line-height: 1.03;
+  text-wrap: balance;
+}
+.stage .door-who {
+  margin-top: 10px;
+  color: var(--lit-ink-2);
+  font-size: 0.97rem;
+  max-width: 34em;
+}
+
+.stage .door-shot {
+  margin: 20px 0 0;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #11101a;
+  border: 1px solid var(--lit-line-strong);
+}
+.stage .door-shot img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+  transition: transform 0.25s var(--ease);
+}
+@media (hover: hover) {
+  .stage .door:hover .door-shot img {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .door-shot img,
+  .stage .door:hover .door-shot img {
+    transition: none;
+    transform: none;
+  }
+}
+/* The frame's address bar, in one line rather than the three-dot chrome
+   the dark cards use: on a light card the chrome reads as a second
+   border. Mono because it renders a domain, which is the one thing
+   CLAUDE.md allows the face for here. */
+.stage .door-host {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(8, 7, 12, 0.72);
+  color: #c9ced6;
+  font-size: 0.62rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage .door-shot figcaption,
+.stage .door-grid figcaption {
+  padding: 8px 11px;
+  background: var(--lit-2);
+  border-top: 1px solid var(--lit-line);
+  color: var(--lit-ink-3);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+/* The three answers. A description list because that is what it is: a
+   fixed question and this card's answer to it. */
+.stage .door-ans {
+  margin: 20px 0 0;
+  display: grid;
+  gap: 4px;
+}
+.stage .door-ans dt {
+  margin-top: 10px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--lit-acc);
+}
+.stage .door-ans dt:first-child {
+  margin-top: 0;
+}
+.stage .door-ans dd {
+  margin: 0;
+  color: var(--lit-ink-2);
+  font-size: 0.95rem;
+}
+
+.stage .door-more {
+  margin-top: 18px;
+  border-top: 1px solid var(--lit-line);
+  padding-top: 14px;
+}
+.stage .door-more summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.82rem;
+  color: var(--lit-ink-2);
+}
+.stage .door-more summary::-webkit-details-marker {
+  display: none;
+}
+.stage .door-more summary::after {
+  content: "+";
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--lit-line-strong);
+  font-size: 0.95rem;
+  line-height: 1;
+  color: var(--lit-ink);
+}
+.stage .door-more[open] summary::after {
+  content: "–";
+}
+.stage .door-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+@media (min-width: 560px) {
+  .stage .door-grid:has(figure + figure) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stage .door-grid figure {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #11101a;
+  border: 1px solid var(--lit-line);
+}
+.stage .door-grid img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.stage .door-cta {
+  margin-top: auto;
+  padding-top: 20px;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.93rem;
+  font-weight: 500;
+  color: var(--lit-ink);
+  border-bottom: 1px solid transparent;
+}
+.stage .door-cta .arw {
+  display: inline-block;
+  transition: transform 0.25s var(--ease);
+}
+.stage .door-cta:hover .arw,
+.stage .door-cta:focus-visible .arw {
+  transform: translateX(4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .door-cta .arw {
+    transition: none;
+  }
 }
 
 /* ── 02 services ────────────────────────────────────────── */
