@@ -1155,7 +1155,30 @@ export const marketItems: MarketItem[] = [
     price: "Quoted to your scope",
     // The turnover scheduler running in daily production: the owner calendar
     // and the confirm step this card sells. Same capture the Work section
-    // uses for "Turnover scheduling"; the address and pay are redacted in it.
+    // uses for "Turnover scheduling".
+    //
+    // **Nov 28 2026: this said "the address and pay are redacted in it". They
+    // are not, and never were.** At 2x the capture plainly reads
+    // "14 Cormorant Lane, Wells, ME, 04090", "221 Dunegrass Road, Old Orchard
+    // Beach, ME, 04064", "Pays $145" and "Pays $175". Meg has confirmed the
+    // addresses are demo data rather than any real client's, so this is not a
+    // privacy leak, and the sentence is corrected rather than the asset
+    // replaced.
+    //
+    // The lesson is the one worth keeping: a redaction promised in a comment
+    // and never applied to the file reassured every later reader, human and
+    // agent alike. It cost real time today, because a reviewer read those
+    // addresses, believed the comment over its own eyes about whose they
+    // were, and escalated a published-client-address blocker that did not
+    // exist. The alt text eight lines below contradicted the claim outright
+    // the whole time, naming "their addresses and pay".
+    //
+    // Two things this does NOT settle, both Meg's call. CLAUDE.md bans
+    // invented addresses by name, "anywhere, including demos and
+    // placeholders", and a fabricated street with a real ZIP reads as real to
+    // a visitor. And the pay figures are legible at 2x while prices are meant
+    // to be off the site. Either wants the capture reshot or cropped, not a
+    // comment.
     shot: "/shots/brightbase-crew-schedule.webp",
   },
 ];

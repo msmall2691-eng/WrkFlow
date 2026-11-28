@@ -1,0 +1,145 @@
+/*
+  Candidate B's own rules. Every colour is a `.stage` token, never a hex,
+  so the page cannot drift from the design's palette. Motion is opacity and
+  transform only, one duration and one curve, and the reduced-motion branch
+  shows the end state.
+*/
+
+.v4b-hero {
+  padding-top: calc(var(--bar-h) + 7vh);
+  padding-bottom: 5vh;
+}
+.v4b-hero h1 {
+  font-size: clamp(2rem, 1.1rem + 4.4vw, 4rem);
+  max-width: 20ch;
+}
+.v4b-sub {
+  margin-top: 0.9rem;
+  color: var(--fg-2);
+  max-width: 46ch;
+}
+
+.v4b-work {
+  padding-bottom: 6vh;
+}
+.v4b-h2 {
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.7rem);
+  color: var(--fg-2);
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.v4b-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 1.2rem 0 1.6rem;
+}
+.v4b-chip {
+  font: inherit;
+  font-size: 0.86rem;
+  color: var(--fg-2);
+  background: var(--fill);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  /* 44px minimum, because these chips are the page's one control and a
+     phone is where most of Meg's buyers will meet them. They measured
+     37px tall before, which is under every thumb-target guideline and
+     under the 44px the free tools were already fixed to. Padding rather
+     than a height, so a chip whose label wraps grows instead of
+     clipping. */
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 0.95rem;
+  cursor: pointer;
+  transition: opacity 220ms var(--ease);
+}
+.v4b-chip:hover {
+  opacity: 0.78;
+}
+.v4b-chip[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--acc);
+  border-color: var(--acc);
+}
+
+.v4b-grid {
+  display: grid;
+  gap: 26px 20px;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 640px) {
+  .v4b-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 980px) {
+  .v4b-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.v4b-hit {
+  display: block;
+}
+.v4b-shot {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ink-2);
+}
+.v4b-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+/*
+  One capture, The Keystone House, is exactly 16:10, so the standard frame
+  shows the whole page including the scannable QR code near its foot. This
+  holds the frame and shows only the top of that page instead, which keeps
+  the QR out of the render rather than shrinking it and hoping.
+*/
+.v4b-shot--tight img {
+  transform: scale(1.8);
+  transform-origin: top center;
+}
+.v4b-label {
+  display: block;
+  margin-top: 0.7rem;
+  /* 0.72rem was 11.5px, and this string carries the whole taxonomy: it is
+     how a visitor recognizes that a card is about a business like theirs.
+     The smallest thing on the page should not be the one doing that job. */
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.v4b-title {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-size: 1.05rem;
+}
+a.v4b-hit:hover .v4b-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v4b-blurb {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--fg-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v4b-chip {
+    transition: none;
+  }
+}
