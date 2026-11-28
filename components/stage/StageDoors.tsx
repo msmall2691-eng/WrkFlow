@@ -63,7 +63,18 @@ type Door = {
   obtain: string;
   cta: { href: string; label: string };
   /** The capture that opens the card. A real screen of a running system. */
-  shot: { src: string; alt: string; host: string; demo?: boolean };
+  /**
+   * The capture that opens the card.
+   *
+   * `cap` overrides the default caption, and exists for one case rather
+   * than for flexibility: linx's own marketing page carries illustrative
+   * bid amounts, which are legible in the frame at this size. "A real
+   * capture of the running site" is true and says nothing about the
+   * numbers in it, and a number a visitor reads off a screenshot is read
+   * as evidence whoever wrote it. So that card says where they come
+   * from.
+   */
+  shot: { src: string; alt: string; host: string; demo?: boolean; cap?: string };
   /** Extra captures, behind a `<details>`. Never the only picture. */
   more?: { src: string; alt: string; demo?: boolean }[];
 };
@@ -232,6 +243,7 @@ const DOORS: Door[] = [
       src: "/shots/linx.webp",
       alt: "linx: hosts post a turnover, vetted local cleaners bid, and payment follows the finished job.",
       host: "linx · marketplace",
+      cap: "A real capture of the running site. The bids on it are its own worked example, not a rate card.",
     },
     more: [
       {
@@ -299,9 +311,10 @@ export default function StageDoors() {
                   making a claim about a real customer.
                 */}
                 <figcaption>
-                  {d.shot.demo
-                    ? "A real capture, running on demo data for a fictional company."
-                    : "A real capture of the running site."}
+                  {d.shot.cap ??
+                    (d.shot.demo
+                      ? "A real capture, running on demo data for a fictional company."
+                      : "A real capture of the running site.")}
                 </figcaption>
               </figure>
 
