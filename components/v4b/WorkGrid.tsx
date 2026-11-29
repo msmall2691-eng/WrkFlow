@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { work, type ServiceCategory } from "@/lib/content";
 
@@ -20,14 +19,25 @@ import { work, type ServiceCategory } from "@/lib/content";
   over its eight-heading budget and a filtered grid is a list of items
   rather than nine sections of a document.
 
-  Every picture is a real capture in /public/shots. Two notes on framing:
-  each shot is drawn `object-position: top` into a 16/10 frame, which keeps
-  the part of a page a visitor recognises and crops the lower third. The
-  Keystone House's capture is itself 16:10, so that frame would have shown
-  its scannable QR code; it gets a tighter crop (`v4b-shot--tight`) that
-  leaves the code out of the render entirely rather than merely small. At card width a 2208px
-  capture's header type is a few pixels tall, so no phone number or address
-  in any of these is legible.
+  **Every picture is a real capture, and the six live sites were re-shot
+  for this page.** `V4_SHOTS` names them: a `-card` frame and a tall
+  `-strip` of the same page, both reframed at capture time to clear the
+  phone numbers, street addresses, QR codes and wifi credentials the old
+  single-window shots carried. The three with no live URL — BrightBase,
+  the turnover schedule, Instant Estimate — keep their existing capture
+  and simply do not pan; a card that cannot scroll is a card that holds
+  still, not a card that needs a fake strip.
+
+  **The pan is what turns a contact sheet into a demo.** The frame is a
+  fixed 16/10 window, the strip is the whole page inside it, and hover or
+  keyboard focus walks it down and back. One duration, one curve, nothing
+  but `transform`.
+
+  **`<picture>` is load-bearing rather than tidy.** Its first source is
+  `media="(prefers-reduced-motion: reduce)"`, so a visitor who asked for
+  no motion is served the static card frame and the browser never fetches
+  the strip at all. One request per card either way, and the reduced
+  branch lands on a real end state instead of a cropped strip.
 */
 
 const LABELS: Record<ServiceCategory, string> = {
@@ -38,6 +48,76 @@ const LABELS: Record<ServiceCategory, string> = {
 };
 
 const ORDER: ServiceCategory[] = ["websites", "leads", "software", "integrations"];
+
+/*
+  The re-shot captures, keyed by `work[].title` because `WorkItem` has no
+  id and inventing one here would be a second author for something
+  lib/content.ts owns. `strip` is the tall window; `h` is its own pixel
+  height over its width, which the frame needs to know how far it may pan.
+*/
+const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> = {
+  "The Maine Cleaning Co.": {
+    card: "/shots/v4/maineclean-card.webp",
+    strip: "/shots/v4/maineclean-strip.webp",
+    ratio: 4800 / 1800,
+  },
+  "The Keystone House": {
+    card: "/shots/v4/keystone-card.webp",
+    strip: "/shots/v4/keystone-strip.webp",
+    ratio: 2873 / 1800,
+  },
+  "The Remote Admin": {
+    card: "/shots/v4/remote-admin-card.webp",
+    strip: "/shots/v4/remote-admin-strip.webp",
+    ratio: 4800 / 1800,
+  },
+  "Nash Construction": {
+    card: "/shots/v4/nash-card.webp",
+    strip: "/shots/v4/nash-strip.webp",
+    ratio: 4680 / 1800,
+  },
+  "Arrowhead Explorers": {
+    card: "/shots/v4/arrowhead-card.webp",
+    strip: "/shots/v4/arrowhead-strip.webp",
+    ratio: 4800 / 1800,
+  },
+  linx: {
+    card: "/shots/v4/linx-card.webp",
+    strip: "/shots/v4/linx-strip.webp",
+    ratio: 4800 / 1800,
+  },
+};
+
+/*
+  **The two that could not be re-shot, hand-framed instead.** BrightBase
+  and the turnover schedule have no public URL to point a browser at, so
+  the first pass left them on their original captures and a reviewer
+  called both of them exactly what Meg had: a smudge. "No URL" explains
+  why they were not re-shot; it does not excuse leaving them unreadable,
+  and the source files are 1600x1000, so there was room to crop rather
+  than to shrink.
+
+  Each is a region of its own capture at 2x, chosen so something is
+  actually legible at 360px: BrightBase keeps the greeting, the one
+  sentence that says what the app is for ("1 job still needs a cleaner")
+  and the stat tiles; the schedule keeps the month calendar.
+
+  **Both crops also remove things that should not have been on the page.**
+  The schedule's left-hand phone carried two demo street addresses and
+  all four pay figures, and the frame now holds only the right-hand one,
+  so they are out of the asset rather than merely small. BrightBase's
+  frame stops above the "Quote nudge" rows, the first of which reads
+  "$380.00 · sent, not opened" beside a client name, because prices are
+  off the site for now. Cropping is the fix that does not require
+  retouching a real capture of a real system.
+
+  These do not pan: a card that cannot scroll holds still rather than
+  getting a fake strip.
+*/
+const V4_STILLS: Record<string, string> = {
+  BrightBase: "/shots/v4/brightbase-card.webp",
+  "Turnover scheduling": "/shots/v4/turnover-card.webp",
+};
 
 export default function WorkGrid() {
   const [only, setOnly] = useState<ServiceCategory | null>(null);
@@ -70,17 +150,65 @@ export default function WorkGrid() {
       <ul className="v4b-grid">
         {shown.map((w) => {
           const href = w.caseStudy ? `/work/${w.caseStudy}` : w.page ?? w.url;
+          const v4 = V4_SHOTS[w.title];
           const inner = (
             <>
-              <span className={w.shot === "/shots/keystone.webp" ? "v4b-shot v4b-shot--tight" : "v4b-shot"}>
-                <Image
-                  src={w.shot as string}
-                  alt={`${w.title}, a real screen`}
-                  width={1200}
-                  height={750}
-                  sizes="(min-width: 980px) 33vw, (min-width: 640px) 50vw, 100vw"
-                />
-              </span>
+              {v4 ? (
+                /*
+                  The window. `--pan` is how far the strip may travel: its
+                  own height less the frame's, as a fraction of its own
+                  height, so every card pans to its true bottom edge and
+                  none pans past it into empty space.
+                */
+                <span
+                  className="v4b-shot v4b-shot--pan"
+                  style={
+                    {
+                      "--pan": `${(((v4.ratio - 0.625) / v4.ratio) * 100).toFixed(2)}%`,
+                    } as React.CSSProperties
+                  }
+                >
+                  <picture>
+                    <source
+                      media="(prefers-reduced-motion: reduce)"
+                      srcSet={v4.card}
+                    />
+                    {/*
+                      **A phone must not download a strip it can never
+                      pan.** The pan is gated on `(hover: hover) and
+                      (pointer: fine)` in the CSS, so on a touch device
+                      these nine tall strips were 1.8MB fetched to render
+                      a frame the card image already covers. That is the
+                      opposite of what `brightbase-economy` asks for, and
+                      Meg's buyers are on rural cell data.
+
+                      The media query here is the same one that gates the
+                      pan, so the asset and the behavior cannot drift: if
+                      a device gets the strip it can pan it, and if it
+                      cannot pan it never fetches it.
+                    */}
+                    <source
+                      media="(hover: hover) and (pointer: fine)"
+                      srcSet={v4.strip}
+                    />
+                    <img
+                      src={v4.card}
+                      alt={`${w.title}, a real screen`}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
+                </span>
+              ) : (
+                <span className="v4b-shot">
+                  <img
+                    src={V4_STILLS[w.title] ?? (w.shot as string)}
+                    alt={`${w.title}, a real screen`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </span>
+              )}
               <span className="v4b-label">{LABELS[w.category]}</span>
               <strong className="v4b-title">{w.title}</strong>
               <span className="v4b-blurb">{w.blurb}</span>

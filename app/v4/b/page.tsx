@@ -2,6 +2,7 @@ import Contact from "@/components/Contact";
 import StageFooter from "@/components/stage/StageFooter";
 import StageMotion from "@/components/stage/StageMotion";
 import StageTopBar from "@/components/stage/StageTopBar";
+import Ambient from "@/components/v4b/Ambient";
 import WorkGrid from "@/components/v4b/WorkGrid";
 import "./v4b.css";
 
@@ -31,6 +32,9 @@ export default function Page() {
       <a className="skip" href="#main">
         Skip to content
       </a>
+      {/* One ambient layer for the whole page, behind everything, from
+          Meg's own footage. See components/v4b/Ambient.tsx. */}
+      <Ambient />
       <StageTopBar nav={NAV} spy />
       <main id="main">
         <section className="v4b-hero">

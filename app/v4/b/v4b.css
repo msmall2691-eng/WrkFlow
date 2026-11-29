@@ -98,16 +98,46 @@
   object-fit: cover;
   object-position: top center;
 }
+
 /*
-  One capture, The Keystone House, is exactly 16:10, so the standard frame
-  shows the whole page including the scannable QR code near its foot. This
-  holds the frame and shows only the top of that page instead, which keeps
-  the QR out of the render rather than shrinking it and hoping.
+  The scroll-in-frame. The window is fixed at 16/10; the strip is the
+  whole page drawn at its own height inside it, and hover or keyboard
+  focus walks it to its bottom edge and back.
+
+  `transform` only — never `top` and never `background-position`, both of
+  which paint on the main thread and neither of which this page may use.
+  One duration (`--pan-ms`) and one curve (`--ease`, the design's own),
+  shared by every card so nine of them cannot drift into nine speeds.
 */
-.v4b-shot--tight img {
-  transform: scale(1.8);
-  transform-origin: top center;
+.v4b-shot--pan img {
+  width: 100%;
+  height: auto;
+  object-fit: unset;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--pan-ms) var(--pan-ease);
+  will-change: transform;
 }
+/*
+  **Gated on a real hover, deliberately, and this is the one place the
+  brief left a choice.** A phone has no hover, so the alternative was to
+  pan whatever is on screen on a timer — nine tall strips decoding and
+  compositing at once, over a rural cell connection, on the devices most
+  of Meg's buyers will meet this page on. The still frames are already
+  the thing she asked to be better, and they are legible at 360px; the
+  demo is the reward for a pointer, not the only way to read the card.
+*/
+@media (hover: hover) and (pointer: fine) {
+  .v4b-card:hover .v4b-shot--pan img,
+  .v4b-card:focus-within .v4b-shot--pan img {
+    transform: translate3d(0, calc(-1 * var(--pan)), 0);
+  }
+}
+/* Keyboard reaches it without a pointer: `:focus-within` is outside the
+   hover query so tabbing to a card pans it. */
+.v4b-card:focus-within .v4b-shot--pan img {
+  transform: translate3d(0, calc(-1 * var(--pan)), 0);
+}
+
 .v4b-label {
   display: block;
   margin-top: 0.7rem;
@@ -138,8 +168,127 @@ a.v4b-hit:hover .v4b-title {
   color: var(--fg-3);
 }
 
+/*
+  ── the ambient layer ────────────────────────────────────────────────
+
+  One looping clip of Meg's own footage for the whole page, not one per
+  section. It carries the page's ground itself at `z-index: 0` and the
+  content sits above it at `z-index: 1`, because the predecessor to this
+  — a fixed canvas at a negative z-index inside an opaque, non-stacking
+  `.cp` — resolved against the root and painted behind the page while
+  every measurement said it was working.
+*/
+.stage.v4b {
+  /* Transparent so the layer below shows through; `body:has(.stage)` in
+     globals.css still paints the ink ground under everything. */
+  background: transparent;
+  --pan-ms: 2200ms;
+  /*
+    **A second curve, named and deliberate, because the design's own one
+    is wrong for this move.** `--ease` is `cubic-bezier(.22,.61,.36,1)`,
+    an ease-out: it spends most of its speed in the first third and
+    coasts. That is right for the 150ms toggles and 300ms panels it was
+    chosen for, and over a 2.2s walk down a 3,200px page it reads as a
+    lurch and then a crawl, which a reviewer caught in the first 150ms of
+    frames.
+
+    Symmetric ease-in-out instead, so the pan starts from rest, holds a
+    readable speed through the middle (where the content actually is) and
+    settles. Every card shares it, so nine of them still cannot drift
+    into nine speeds, which is what the one-curve rule is protecting.
+  */
+  --pan-ease: cubic-bezier(0.45, 0, 0.3, 1);
+}
+/* The skip link and the top bar are positioned already; these three are
+   the page's in-flow children and need to be told they are above the
+   layer, not behind it. */
+.v4b > main,
+.v4b > .stage-foot,
+.v4b > footer {
+  position: relative;
+  z-index: 1;
+}
+.v4b-amb {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--ink);
+  background-size: cover;
+  background-position: center;
+}
+.v4b-amb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Dark and desaturated so it is weather behind the work rather than a
+     second thing to read. The cards sit over it at full contrast. */
+  filter: brightness(0.42) saturate(0.4) contrast(1.05);
+  opacity: 0.42;
+}
+.v4b-amb-wash,
+.v4b-amb-scrim {
+  position: absolute;
+  inset: -20%;
+}
+.v4b-amb-wash {
+  mix-blend-mode: screen;
+  opacity: 0.3;
+  background: radial-gradient(
+    42% 38% at 30% 32%,
+    color-mix(in oklab, var(--acc) 70%, transparent) 0%,
+    transparent 70%
+  );
+  animation: v4bDrift 34s var(--ease) infinite alternate;
+}
+.v4b-amb-wash--b {
+  opacity: 0.22;
+  background: radial-gradient(
+    46% 40% at 72% 66%,
+    color-mix(in oklab, #7c6cf0 65%, transparent) 0%,
+    transparent 72%
+  );
+  animation-duration: 46s;
+  animation-direction: alternate-reverse;
+}
+@keyframes v4bDrift {
+  from {
+    transform: translate3d(-5%, 3%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6%, -4%, 0) scale(1.14);
+  }
+}
+.v4b-amb-scrim {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--ink) 72%, transparent) 0%,
+    color-mix(in oklab, var(--ink) 58%, transparent) 45%,
+    color-mix(in oklab, var(--ink) 86%, transparent) 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v4b-chip {
     transition: none;
+  }
+  /* The end state, not a paused one: the reduced branch is served the
+     static card frame by `<picture>`, so there is nothing to pan. The
+     clip is not in the DOM at all (`components/v4b/Ambient.tsx`); the
+     poster frame on the wrapper is what remains, and the washes hold
+     still. */
+  .v4b-shot--pan img,
+  .v4b-card:hover .v4b-shot--pan img,
+  .v4b-card:focus-within .v4b-shot--pan img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transform: none;
+    transition: none;
+  }
+  .v4b-amb-wash {
+    animation: none;
   }
 }

@@ -347,8 +347,8 @@ export default function Contact({
                   </div>
 
                   <p className="form-fine">
-                    By sending this, you agree we can use your details to reply.
-                    We never sell your information. See our{" "}
+                    Your details are used to reply to you, and for nothing else.
+                    They are never sold or shared. See the{" "}
                     <a href="/privacy">Privacy Policy</a>.
                   </p>
                 </form>
@@ -574,8 +574,8 @@ export default function Contact({
                   </button>
 
                   <p className="text-xs leading-relaxed text-[color:var(--panel-faint)]">
-                    By sending this, you agree we can use your details to reply.
-                    We never sell your information. See our{" "}
+                    Your details are used to reply to you, and for nothing else.
+                    They are never sold or shared. See the{" "}
                     <a
                       href="/privacy"
                       className="text-[color:var(--panel-muted)] underline underline-offset-2 transition-colors hover:text-[color:var(--panel-ink)]"
