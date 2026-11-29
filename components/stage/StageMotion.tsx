@@ -142,7 +142,11 @@ export default function StageMotion() {
         },
         { threshold: 0 },
       );
-      for (const el of stage.querySelectorAll(".float, .scrollcue")) lo.observe(el);
+      /* `.aud-still` is the drift behind a door block, added with the
+         five audience headers. Same contract as `.float`: a loop that
+         runs only while it is on screen. */
+      for (const el of stage.querySelectorAll(".float, .scrollcue, .aud-still"))
+        lo.observe(el);
       teardown.push(() => lo.disconnect());
     }
 

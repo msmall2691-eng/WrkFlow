@@ -169,18 +169,16 @@ export default function CommandPalette() {
           window.location.href = "/about#approach";
         },
       },
-      {
-        id: "pricing",
-        label: "Pricing",
-        group: "Navigate",
-        keywords: "pricing cost price care plan custom build website web app founding offer monthly",
-        /* A page now, not a scroll. `go()` would silently do nothing on
-           every route, which is the quiet half of moving a section. */
-        run: () => {
-          close();
-          window.location.href = "/pricing";
-        },
-      },
+      /*
+        **No Pricing command, Nov 28 2026.** Meg: "leave pricing off for
+        now till we figure out the set up of the site". The nav item went
+        the same day, and leaving the command would have made ⌘K the one
+        place on the site that still hands a visitor the four fixed
+        prices, which is the instruction kept everywhere a visitor does
+        not look. The route still resolves for a URL she sends by hand.
+        Reversible in one block: an entry with id "pricing" whose `run`
+        closes and sets `window.location.href = "/pricing"`.
+      */
       {
         id: "meg",
         label: "Meet Meg",

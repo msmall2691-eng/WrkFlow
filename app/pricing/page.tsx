@@ -30,12 +30,29 @@ import StackedHeading from "@/components/StackedHeading";
   with — which is also why this page needs no `bookHref`: it renders its
   own `#contact`.
 */
-export const metadata: Metadata = pageMeta({
-  title: "Pricing",
-  description:
-    "What things cost: fixed prices for smaller pieces of work, the Care Plan, and how custom websites, web apps and integrations are quoted.",
-  path: "/pricing",
-});
+/*
+  **Unlisted rather than removed, Nov 28 2026.** Meg: "leave pricing off
+  for now till we figure out the set up of the site". The page is kept so
+  she can send somebody the URL, and nothing on the site points at it: no
+  nav item, no ⌘K command, no sitemap entry.
+
+  `robots: noindex, nofollow` is what makes dropping the sitemap entry
+  hold. Google does not forget a URL it has already crawled, so without
+  this the page would keep its place in search results and keep being the
+  answer to "what does M Studio charge" while every surface Meg controls
+  says nothing. Spread onto `pageMeta`'s result rather than set beside it,
+  because Next merges page metadata shallowly and a second object would
+  not merge.
+*/
+export const metadata: Metadata = {
+  ...pageMeta({
+    title: "Pricing",
+    description:
+      "What things cost: fixed prices for smaller pieces of work, the Care Plan, and how custom websites, web apps and integrations are quoted.",
+    path: "/pricing",
+  }),
+  robots: { index: false, follow: false },
+};
 
 export default function PricingPage() {
   return (

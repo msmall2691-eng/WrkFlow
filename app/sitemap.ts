@@ -52,12 +52,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
-    {
-      url: `${SITE_URL}/pricing`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
+    /*
+      **No /pricing entry, Nov 28 2026.** Meg: "leave pricing off for now
+      till we figure out the set up of the site". The nav item came off
+      the same day, and a sitemap entry is the louder of the two: it asks
+      Google to go and index the four fixed prices and then show them to
+      anybody searching for what this costs, which is the page being
+      unadvertised arriving by another door. The route still resolves, so
+      she can send somebody the URL, and it carries `robots: noindex` so
+      dropping it from here is not undone by a crawl that already found
+      it. Reversible in one line when prices come back on.
+    */
     /* The showcase only. Each demo it links to is `noindex`, because the
        businesses in them are invented and should not rank for anybody
        actually looking to buy a print or book a massage. */

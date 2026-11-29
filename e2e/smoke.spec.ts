@@ -8,7 +8,6 @@ import { join } from "node:path";
    runtime import of a .ts module is not. */
 import {
   caseStudies,
-  homeBands,
   homeCards,
   homeFeature,
   ladder,
@@ -22,6 +21,7 @@ import { turnoverEmailSummary, type Turnover } from "../lib/ical";
 import { MAX_SUMMARY_LEN } from "../lib/toolLead";
 import { integrations, resolveProof } from "../lib/integrations";
 import { CAST } from "../lib/ocean";
+import { LABELS as HOME_CATEGORY_LABELS } from "../components/home/WorkGrid";
 
 /*
   Does every page still render, and does the one form that matters still
@@ -285,9 +285,33 @@ test("the analytics beacons are not blocked by the CSP", async ({ page }) => {
   The assertion is on the rendered box, not the markup. Restyling a link is
   fine; shrinking what a thumb has to hit is not.
 */
-test("the homepage's controls are big enough to hit on a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("the homepage's controls are big enough to hit on a phone", async ({
+  browser,
+}) => {
+  /*
+    **A real touch context, not just a narrow window.** This set a 390px
+    viewport on the desktop project, where Chromium still reports
+    `pointer: fine` — so any thumb-target rule written behind
+    `(pointer: coarse)` never applies and the sweep measures the
+    unprotected sizes either way. That has already produced a false pass
+    in this file once, on /tools, and the fix there is the fix here:
+    `hasTouch` is what makes the query match. Asserted below that the
+    context really is coarse, because without that guard every
+    measurement in this test is about a device nobody has.
+  */
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await ctx.newPage();
   await page.goto("/");
+
+  const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  expect(
+    coarse,
+    "the context must report a coarse pointer or this test proves nothing",
+  ).toBe(true);
 
   /*
     Every section the page owns, found rather than listed.
@@ -324,7 +348,16 @@ test("the homepage's controls are big enough to hit on a phone", async ({ page }
   */
   const roots = page.locator(".stage section, #top");
   const found = await roots.count();
-  expect(found, "the homepage should have sections to sweep").toBeGreaterThan(4);
+  /*
+    **The floor was `> 4` and that was the old page's band count.** The
+    homepage replaced on Nov 29 is three bands — the hero, `#work`, and the
+    shared `Contact` — where the page it replaced ran nine, so a floor of
+    five now fails on arithmetic rather than on anything a thumb could
+    find. The floor is kept, at the number this page actually has, because
+    its whole job is the one it already did twice: say loudly that the
+    sweep found the page, instead of passing while measuring nothing.
+  */
+  expect(found, "the homepage should have sections to sweep").toBeGreaterThan(2);
 
   const tooSmall: string[] = [];
   let checked = 0;
@@ -355,6 +388,8 @@ test("the homepage's controls are big enough to hit on a phone", async ({ page }
       }
     }
   }
+
+  await ctx.close();
 
   expect(checked, "the sweep should have found controls to measure").toBeGreaterThan(8);
   expect(tooSmall, "every standalone control should be at least 24x24").toEqual([]);
@@ -484,58 +519,77 @@ test("the turnover planner ignores blocked dates", async ({ request }) => {
 });
 
 /*
-  The homepage's work section, and the two rules that outlived the page
-  it was written for.
+  The homepage's work section is unique, resolves, and shows real captures.
 
-  **This test used to be about `OneJob`**, the single project told all the
-  way through, and it asserted that section's own beats: a "what got
-  built" heading, a "what changed" heading, a blockquote of Meg's problem
-  statement, a figcaption naming her, and four captures in a 2x2 grid.
-  The approved design (#156) has no such section — one project is
-  featured with its real figures and the rest are cards — so those five
-  assertions are gone with the thing they guarded.
-
-  **What is kept is what was never about the layout.**
+  **Retargeted for the Nov 29 homepage. The three promises are the same
+  three; what moved is where each is asserted.** The page it was last
+  rewritten for — a featured project with three cards beside it — is
+  gone, replaced by one grid of every project that has a capture
+  (`components/home/WorkGrid.tsx`).
 
   *One: `#work` is unique and lands on the work.* The nav, the footer,
   PanelHeader, every case study's back link and /services all target one
   id. A duplicate renders two perfect-looking sections while every link
   silently resolves to the first, and a renamed id leaves five live
   links that scroll nowhere. Neither shows up in a build or a Lighthouse
-  run.
+  run. Unchanged.
 
-  *Two: no project is argued twice.* The complaint the previous rebuild
-  answered was the same four names appearing in three blocks. The new
-  page shows four of the nine once each, so the rule is asserted as
-  "once, or not at all" against `work` itself rather than against a count
-  written here.
+  *Two: no project is argued twice.* The complaint every rebuild of this
+  page has answered is the same names appearing in three blocks. The new
+  page shows each project once, in one grid, so the rule is still
+  asserted as "once, or not at all" against `work` itself rather than
+  against a count written here.
 
-  *Three, new with this design: the four it shows resolve.* Which work
-  appears is an editorial choice named in `lib/content.ts`
-  (`homeFeature`, `homeCards`) and matched on title. A renamed project
-  would render one card fewer and nothing else would fail — the quiet
-  half, which is always the dangerous one.
+  *Three: the work it shows resolves.* This used to read `homeFeature`
+  and `homeCards` — an editorial pick of four out of nine, matched on
+  title. The new design makes no pick: the grid renders every `work[]`
+  item that has a `shot`, so those two constants are no longer what the
+  page is built from. (They are still exported and still read by the
+  no-WebGL test below, which is why nothing here deletes them.) The
+  guard they existed for survives by being pointed at `work[]` itself: a
+  project that stops rendering leaves one card fewer and nothing else
+  fails — the quiet half, which is always the dangerous one. The count
+  is read from the data, and each card is found by the title it should
+  carry, so a rename reports its own name.
+
+  **The heading is no longer compared against `homeBands.work.heading`,
+  and that is a retarget rather than a loosening.** That band copy
+  belongs to the page this one replaced; the new section's h2 is written
+  in `app/page.tsx`. Asserting the new literal here would re-create
+  exactly the drift the previous comment recorded — a test failing
+  because copy it duplicated was edited, which says nothing about
+  whether the anchor resolves. What the assertion was for is that the
+  anchor lands on *the work* rather than on some other band, so it now
+  asserts the two things that make this section the work: the grid and
+  the filter row are inside it. Neither can drift with a rewrite, and
+  neither is present on the hero.
+
+  **The feature's outcome figures are no longer on this page.** The old
+  version asserted the two confirmed results from the `maine-cleaning-co`
+  case study and a "read the case study" link, because the design put one
+  project in full at the top of the section. There is no feature block
+  now, so there is nothing here to assert them on. The promise is not
+  dropped — it is asserted where those figures actually live, on the
+  case-study page, by "a case study renders its hero, its results and its
+  build steps" further down this file. Naming where a promise went is the
+  rule in CLAUDE.md for a screen that gets deleted.
 
   And the captures have to have actually loaded, which is the assertion
   no wording test can make: this section's whole claim is that every
-  picture below is a real business using it, and a 404 renders as a dark
-  rectangle in a dark card.
+  picture in it is a real business using the thing, and a 404 renders as
+  a dark rectangle in a dark card.
 */
 test("the homepage's work section is unique, resolves, and shows real captures", async ({
   page,
 }) => {
   /* Data first, so a rename fails with its own name rather than with
-     "expected 3 cards, found 2" on a page that rendered perfectly. */
+     "expected 9 cards, found 8" on a page that rendered perfectly. */
+  const expected = work.filter((w) => w.shot);
   expect(
-    work.some((w) => w.title === homeFeature),
-    `homeFeature "${homeFeature}" does not match any work item`,
-  ).toBe(true);
-  for (const title of homeCards)
-    expect(
-      work.some((w) => w.title === title),
-      `homeCards names "${title}", which is not in work[] — its card would ` +
-        "simply not render",
-    ).toBe(true);
+    expected.length,
+    "the grid is every work item that has a capture; with none there would " +
+      "be no section to test and this test would pass by vacuum",
+  ).toBeGreaterThan(0);
 
   await page.goto("/");
 
@@ -546,30 +600,23 @@ test("the homepage's work section is unique, resolves, and shows real captures",
   ).toBe(1);
 
   const section = anchors.first();
-  /* Read from `lib/content.ts` rather than matched against a phrase typed
-     here. This assertion was `/running system/i`, and it broke the moment
-     that heading was rewritten to drop developer wording — a test failing
-     because the copy it duplicated was edited, which says nothing about
-     whether the anchor resolves. Asserting the heading the page is built
-     from keeps the real check (the anchor lands on the work section) and
-     cannot drift from the copy again. */
+  /* The anchor lands on the work, asserted on what makes this section the
+     work rather than on the sentence above it — see the note above. */
   await expect(
-    section.getByRole("heading", { level: 2 }),
-    "the anchor should land on the work",
-  ).toContainText(homeBands.work.heading);
-
-  /* The featured project carries the only confirmed outcome figures in
-     the repo, read from its case study rather than typed into the page. */
-  const study = caseStudies.find((c) => c.slug === "maine-cleaning-co")!;
-  for (const r of study.results.slice(0, 2))
-    await expect(
-      section,
-      `the feature should show "${r.value}", from the case study`,
-    ).toContainText(r.value);
-  await expect(
-    section.getByRole("link", { name: /read the case study/i }),
-    "and the way into the long version",
+    section.locator(".home-grid"),
+    "the anchor should land on the section that holds the grid",
   ).toHaveCount(1);
+  await expect(
+    section.getByRole("group", { name: /filter the work/i }),
+    "and on the filter row, which is the page's one control",
+  ).toHaveCount(1);
+
+  /* Every project that has a capture has a card, found by its own name. */
+  for (const item of expected)
+    await expect(
+      section.locator(".home-title", { hasText: item.title }),
+      `"${item.title}" has a capture in work[] and should have a card`,
+    ).toHaveCount(1);
 
   /*
     Every capture, scrolled to and then asked whether it loaded. Same
@@ -579,7 +626,10 @@ test("the homepage's work section is unique, resolves, and shows real captures",
   */
   const shots = section.locator("img");
   const found = await shots.count();
-  expect(found, "the work section should show four captures").toBe(4);
+  expect(
+    found,
+    `the work section should show ${expected.length} captures, one per project`,
+  ).toBe(expected.length);
   for (let i = 0; i < found; i++) {
     await shots.nth(i).scrollIntoViewIfNeeded();
     await expect
@@ -1117,14 +1167,32 @@ test("the prices are on their own page, from the one place they live", async ({
   for (const s of studioStats)
     expect(text, `the promise "${s.label}" should render`).toContain(s.value);
 
-  /* And it is reachable: the homepage bar links it by route now that
-     there is no band to scroll to. */
+  /*
+    **And nothing advertises it, which is the inverse of what this
+    asserted until Nov 28 2026.** It used to require the homepage to link
+    /pricing, on the reasoning that a price list nobody can reach is no
+    price list. Meg then said "leave pricing off for now till we figure
+    out the set up of the site", so unreachable from the site is the rule
+    rather than the failure, and the page is kept only as a URL she sends
+    by hand. Everything above this still holds: the prices render, they
+    come from `smallProjects`, the page says what is quoted instead.
+
+    Two surfaces, because the page was taken off the nav and left on both
+    of these: an anchor a visitor can click, and the sitemap, which is the
+    same advertisement made to a crawler.
+  */
   await page.goto("/");
-  const link = page.locator('header a[href="/pricing"], nav a[href="/pricing"], a[href="/pricing"]');
   expect(
-    await link.count(),
-    "the homepage should link /pricing, or the prices are a page nobody finds",
-  ).toBeGreaterThan(0);
+    await page.locator('a[href="/pricing"]').count(),
+    "nothing on the homepage should link /pricing while prices are off the site",
+  ).toBe(0);
+
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(
+    await sitemap.text(),
+    "/pricing should not be in the sitemap while prices are off the site",
+  ).not.toContain("/pricing</loc>");
 });
 
 /*
@@ -1384,13 +1452,41 @@ test("the site does not change shape when you click", async ({ page }) => {
     form people leave. See the comment at the top of that page.
   */
   await page.goto("/");
+  /*
+    **The ground is read off `body`, not off `.stage` (#159), and the
+    guard below it is why that mattered.** This used to ask `.stage` for
+    its background colour, which was the element painting it. The
+    homepage that replaced the old one sets `.stage.home { background:
+    transparent }` deliberately: one ambient clip sits behind the whole
+    page at `z-index: 0` and carries the ink itself, and a transparent
+    `.stage` is what lets it show through. Asked of `.stage` the answer
+    is now `rgba(0, 0, 0, 0)`, which is not a colour any inner page can
+    equal — so this test would have failed at the guard, and had the
+    guard been removed instead, *every* page in the loop below would have
+    been compared against nothing and passed whatever it rendered.
+
+    `body:has(.stage)` in `app/globals.css` is the rule that actually
+    paints the ground under the homepage, and it does so whether `.stage`
+    itself is opaque or transparent, so it is the honest place to ask and
+    does not have to be revisited the next time the top layer changes.
+    The opacity guard stays for exactly the reason above: a non-answer
+    here silently unchecks the whole loop.
+  */
   const ground = await page.evaluate(
-    () => getComputedStyle(document.querySelector(".stage")!).backgroundColor,
+    () => getComputedStyle(document.body).backgroundColor,
   );
   expect(ground, "the homepage should have an opaque ground to compare against").not.toBe(
     "rgba(0, 0, 0, 0)",
   );
 
+  /*
+    **The three `/v4` entries that were here are gone, on the day they
+    said they would be.** They exempted three candidate homepages parked
+    at routes of their own, and the note beside them promised that when
+    one was chosen it would move to `/` and the exemption would go with
+    it. B was chosen on Nov 29 2026, so it did. An exemption that
+    outlives its reason is how this list stops meaning anything.
+  */
   const EXEMPT = new Set(["/", "/lab", "/demo/shop", "/demo/directory", "/demo/studio"]);
   /** A page of its own, but one the visitor reaches without the site's nav. */
   const NO_SHARED_NAV = new Set(["/intake"]);
@@ -1789,57 +1885,119 @@ test("every integration shown is running in a named project", async () => {
 /*
   Every picture on the homepage is a real capture of something real.
 
-  **Six heroes have now been built on this page and this is the promise
+  **Seven heroes have now been built on this page and this is the promise
   that outlived all of them.** The CSS blueprint went, the storefront and
   engine went, the editorial masthead went, the drag wall went, the film
-  strip went, the globes went, and now the reel has gone with the
-  approved design (#156). What Meg has been pointing at the whole way is
-  work she actually shipped, shown as itself, so the test moved to the
-  evidence rather than to whichever component was drawing it.
+  strip went, the globes went, the reel went, and now the featured
+  project with three cards beside it has gone too (Nov 29). What Meg has
+  been pointing at the whole way is work she actually shipped, shown as
+  itself, so the test has always lived on the evidence rather than on
+  whichever component was drawing it.
 
   **It also refuses the thing a mockup would do here.** The LINX spec
   this site keeps being compared to ships four invented clients with
   invented results — Kettering Audio at +212% preorders, Brightwater
-  Optics at 38,400 sign-ups. This asserts the opposite: every capture the
-  page shows belongs to a real project in `work[]`, and the file is on
+  Optics at 38,400 sign-ups. This asserts the opposite: every picture the
+  page draws belongs to a real project in `work[]`, and the file is on
   disk.
+
+  **Retargeted twice over for the new grid, and both ways it got
+  stronger rather than weaker.**
+
+  First, the set. It used to walk `homeFeature` + `homeCards` — four
+  titles picked by hand — and assert four. `components/home/WorkGrid.tsx`
+  makes no pick: it renders every `work[]` item that has a `shot`, so the
+  set is read from the data and the count is whatever the data says. Nine
+  today; a tenth project arrives covered without anybody editing this.
+
+  Second, the file. The old version compared each `<img src>` against
+  `work[].shot` (or the case study's hero), which is no longer the path
+  the page draws: the six live sites were re-shot for this design and the
+  three without a public URL were hand-cropped, all under `/shots/v4/`,
+  and `WorkGrid` owns that mapping. Asserting the old paths would have
+  been asserting a filename the page has no reason to use. So the tie
+  from picture to project is made the way the page itself makes it — the
+  alt text names the project — and then *every* asset that card can serve
+  is required to be a real file under `/shots/`. That now includes the
+  `<source srcSet>` branches, the tall pan strips a desktop visitor
+  actually sees, which the old version could not see at all because it
+  only read `img[src]`. A strip that 404s used to be invisible to this
+  file.
+
+  Why on-disk rather than only "it rendered": a capture can resolve
+  through the dev server and still be absent from the repo, and a picture
+  that exists only on somebody's machine is not evidence of anything.
+  Whether it painted is the work-section test above.
 */
 test("every picture on the homepage is a real capture of something real", async ({
   page,
 }) => {
-  const shown = [homeFeature, ...homeCards]
-    .map((title) => work.find((w) => w.title === title))
-    .filter((w): w is (typeof work)[number] => Boolean(w));
-  expect(shown.length, "the page should show four projects").toBe(4);
+  const shown = work.filter((w) => w.shot);
+  expect(
+    shown.length,
+    "the page shows every work item that has a capture; with none this test " +
+      "would assert nothing",
+  ).toBeGreaterThan(0);
 
-  for (const item of shown) {
-    const study = item.caseStudy
-      ? caseStudies.find((c) => c.slug === item.caseStudy)
-      : undefined;
-    const shot = study?.hero.src ?? item.shot;
-    expect(shot, `${item.title} is on the homepage with no capture`).toMatch(
-      /^\/shots\//,
-    );
-    expect(
-      existsSync(join(process.cwd(), "public", shot!)),
-      `${shot} is on the homepage and not on disk`,
-    ).toBe(true);
-  }
-
-  /* And the page is drawing those same files, rather than a placeholder
-     that happens to look like a screenshot. */
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const srcs = await page
-    .locator("#work img")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? ""));
+
   for (const item of shown) {
-    const study = item.caseStudy
-      ? caseStudies.find((c) => c.slug === item.caseStudy)
-      : undefined;
-    const shot = study?.hero.src ?? item.shot;
-    expect(srcs, `${item.title}'s capture should be on the page`).toContain(shot);
+    /* The card's own tie from picture to project: `WorkGrid` writes the
+       project's name into the alt text, so a picture that belongs to
+       nothing cannot be found here and a project with no picture fails
+       with its own name. */
+    const img = page.locator(
+      `#work img[alt="${item.title}, a real screen"]`,
+    );
+    await expect(
+      img,
+      `${item.title} is in work[] with a capture and should have exactly one ` +
+        "picture on the homepage",
+    ).toHaveCount(1);
+
+    /* Everything that picture can resolve to: the `src` a phone and a
+       reduced-motion visitor get, and the `<source srcSet>` branches a
+       desktop visitor gets instead. All of them are assets this repo has
+       to actually contain. */
+    const assets = await img.evaluate((el) => {
+      const pic = el.closest("picture");
+      const sources = pic
+        ? [...pic.querySelectorAll("source")].map((s) => s.getAttribute("srcset") ?? "")
+        : [];
+      return [el.getAttribute("src") ?? "", ...sources];
+    });
+    expect(
+      assets.length,
+      `${item.title}'s card should draw at least one asset`,
+    ).toBeGreaterThan(0);
+    for (const src of assets) {
+      expect(
+        src,
+        `${item.title} is on the homepage drawing "${src}", which is not a capture`,
+      ).toMatch(/^\/shots\//);
+      expect(
+        existsSync(join(process.cwd(), "public", src)),
+        `${src} is on the homepage and not on disk`,
+      ).toBe(true);
+    }
   }
+
+  /* And nothing else in the work section is drawing a picture from
+     somewhere that is not a capture — a placeholder, an illustration or
+     a stock photo slipped in beside nine real screens is the one thing
+     the per-project loop above cannot see. */
+  const strays = await page
+    .locator("#work img")
+    .evaluateAll((els) =>
+      els
+        .map((e) => e.getAttribute("src") ?? "")
+        .filter((src) => !src.startsWith("/shots/")),
+    );
+  expect(
+    strays,
+    "every picture in the work section is a capture under /shots/",
+  ).toEqual([]);
 });
 
 /*
@@ -1887,9 +2045,25 @@ test("reduced motion keeps the work's captures, not just its words", async ({
     [],
   );
 
+  /*
+    **This counted four captures, which was `StageWork`'s number, and that
+    component no longer has a caller.** `#work` is now the nine-card grid in
+    `components/home/WorkGrid.tsx`, so the promise is the same one — a
+    visitor who asked for no motion still gets the pictures rather than a
+    list of titles — against a different number of pictures.
+
+    The number is read from `work` rather than written as 9, for the reason
+    the router's count is: a count is a claim about evidence, and the grid
+    renders exactly the items that have a capture (`w.shot`). A card added
+    to `lib/content.ts` is then covered here without anybody remembering.
+  */
+  const expected = work.filter((w) => w.shot).length;
   const shots = section.locator("img");
-  expect(await shots.count(), "all four captures should render").toBe(4);
-  for (let i = 0; i < 4; i += 1) {
+  expect(
+    await shots.count(),
+    `every one of the ${expected} captures should render`,
+  ).toBe(expected);
+  for (let i = 0; i < expected; i += 1) {
     await shots.nth(i).scrollIntoViewIfNeeded();
     await expect
       .poll(
@@ -1897,6 +2071,23 @@ test("reduced motion keeps the work's captures, not just its words", async ({
         { message: `capture ${i + 1} should have actually loaded`, timeout: 10000 },
       )
       .toBeGreaterThan(0);
+    /*
+      Loaded is not the same as on screen, and the pan is what makes the
+      difference here: a card that is panning serves the tall `-strip`,
+      which under `reduce` would sit cropped rather than framed. The
+      `<picture>`'s first source is `media="(prefers-reduced-motion:
+      reduce)"`, so the branch a reduced-motion visitor gets is the static
+      `-card` frame, and `currentSrc` is the only thing that says which
+      source the browser actually chose.
+    */
+    await expect(shots.nth(i), `capture ${i + 1} should be visible`).toBeVisible();
+    const chosen = await shots
+      .nth(i)
+      .evaluate((el: HTMLImageElement) => el.currentSrc);
+    expect(
+      chosen,
+      `capture ${i + 1} should be served the static card frame under reduce, not a pannable strip`,
+    ).not.toContain("-strip");
   }
 
   await ctx.close();
@@ -2091,24 +2282,40 @@ test("the ocean art claims nothing countable", () => {
 /*
   The art on the homepage carries no claim.
 
-  **This replaced `the dive runs the length of the page`, and is now
-  replacing `the homepage shows its art in chapters`.** Each of those
-  guarded a particular way of showing Meg's pictures — a scroll-scrubbed
-  backdrop, then a full-width clip with a screen of black around it — and
-  each was dropped by a later decision about the page. The approved
-  design (#156) shows one still: the creature, floating beside the
-  approach statement.
+  **This replaced `the dive runs the length of the page`, then `the
+  homepage shows its art in chapters`, then the single still beside the
+  approach statement — and it is being retargeted a fourth time.** Each
+  of those guarded a particular way of showing Meg's own pictures, and
+  each was dropped by a later decision about the page. The Nov 29
+  homepage has no `.art` element at all: the approach statement it sat
+  beside went with the long page, and the one piece of Meg's own imagery
+  left is `components/home/Ambient.tsx` — her reef footage, heavily
+  darkened, painted behind the whole page with the poster standing in
+  for it under `reduce` and before it loads.
 
   Deleting the test with the component would have been the easy half
-  three times running. The seam rule in CLAUDE.md asks what depended on
-  the removed thing, and what depends on it here is a *promise*: that the
-  art on this page is art rather than evidence. A picture gains a claim
-  the moment it is given a caption, a number or a link, and this is the
-  one section where a well-meaning edit would reach for all three.
+  four times running. The seam rule in CLAUDE.md asks what depended on
+  the removed thing, and what depends on it here is a *promise*, not an
+  element: that the imagery on this page is art rather than evidence. A
+  picture gains a claim the moment it is given a caption, a number or a
+  link, and the ambient layer is now the obvious place for a well-meaning
+  edit to reach for all three — a line of copy over the clip, a figure,
+  a "see the reel" link. The promise is asserted on whatever is carrying
+  the art, so it moved to `.home-amb`.
 
-  It also asserts the backdrop is gone rather than merely unused. A
-  component that is deleted but whose class name creeps back in is how a
-  2.8MB download returns without anybody deciding to bring it back.
+  **It is a stronger place to assert it than `.art` was, for one
+  reason.** The old still sat in the reading column and anything added to
+  it would have been visible. This layer spans the page behind the
+  content, so a caption or a number dropped into it reads as part of the
+  page rather than as part of a picture, which is precisely the
+  confusion between art and evidence this test exists to refuse.
+  `aria-hidden` matters more here too: a screen reader walking the
+  document must not meet the backdrop at all.
+
+  It also still asserts the scroll-scrubbed backdrop is gone rather than
+  merely unused. A component that is deleted but whose class name creeps
+  back in is how a 2.8MB download returns without anybody deciding to
+  bring it back.
 */
 test("the homepage's art carries no claim", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -2119,23 +2326,27 @@ test("the homepage's art carries no claim", async ({ page }) => {
     "the scroll-scrubbed backdrop was removed; its class should not come back",
   ).toHaveCount(0);
 
-  const art = page.locator(".stage .art");
-  await expect(art, "the homepage should carry its one piece of art").toHaveCount(1);
+  const art = page.locator(".stage .home-amb");
+  await expect(art, "the homepage should carry its one piece of art").toHaveCount(
+    1,
+  );
 
-  /* The picture has to have actually loaded. Art that 404s is a tall
-     empty gap, which no other assertion here would notice. Scrolled to
-     first, deliberately: it is `loading="lazy"` because it sits most of a
-     page down, so asking from the top measures the laziness rather than
-     the picture. */
-  const img = art.locator("img");
-  await expect(img).toHaveCount(1);
-  await img.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth), {
-      message: "the art should have loaded once reached",
-      timeout: 20000,
-    })
-    .toBeGreaterThan(0);
+  /* The picture has to actually resolve. Art that 404s is a flat black
+     page, which no other assertion here would notice — and unlike the
+     still this replaced, there is no `<img>` to ask `naturalWidth`,
+     because the poster is painted as the layer's background so that it
+     stands in before the clip loads, if it never loads, and under
+     `reduce`. So the URL the browser computed is fetched. */
+  const poster = await art.evaluate((el) => {
+    const bg = getComputedStyle(el).backgroundImage;
+    return /url\(["']?([^"')]+)["']?\)/.exec(bg)?.[1] ?? "";
+  });
+  expect(poster, "the art layer should be carrying a poster").toMatch(/\.(webp|jpg|png)$/);
+  const res = await page.request.get(poster);
+  expect(
+    res.status(),
+    `the art's poster (${poster}) should have loaded`,
+  ).toBe(200);
 
   /* It claims nothing: no heading, no caption, no link, no number, and
      nothing for a screen reader to read out as a statement about the
@@ -2146,7 +2357,7 @@ test("the homepage's art carries no claim", async ({ page }) => {
   ).toBe(0);
   expect(
     (await art.evaluate((el) => el.textContent)) ?? "",
-    "a number beside the work reads as evidence",
+    "a number behind the work reads as evidence",
   ).not.toMatch(/\d/);
   expect(
     await art.getAttribute("aria-hidden"),
@@ -2430,85 +2641,157 @@ test("the header says which page you are on", async ({ page }) => {
     ).toContainText(name);
   }
 
-  /* The homepage has no title above the hero, so the slot is the band
-     being read. Empty at the top, and the slot is deliberately empty
-     rather than filled with a word like "Home" that says nothing. */
-  await page.goto("/");
-  await page.waitForTimeout(400);
-  await expect(page.locator("header .here")).toHaveCount(0);
+  /*
+    The homepage has no title above the hero, so the slot is the band
+    being read, and the thing it may never be is a word like "Home" that
+    says nothing.
 
-  await page.locator("#work").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
+    **Retargeted twice over for the rebuilt homepage (#159).** It used to
+    assert the slot was *empty* at the top and then read "Work" after
+    scrolling. Both halves were facts about the 12.6-screen page: there,
+    the hero filled the first screen on its own, so nothing was being
+    read at scroll 0, and the work band's nav label was "Work". The page
+    that replaced it is 2,766px tall and its nav reads "The work", so the
+    work band already crosses the middle of a 900px viewport at the top —
+    the slot is correctly filled before anybody scrolls, and the old
+    literal no longer matches the label.
+
+    So what is asserted is the promise rather than the old page's
+    geometry: the bar names the band being read, and never a placeholder.
+    It still cannot pass by accident. A dead spy names nothing and fails
+    the first assertion; a bar that falls back to a static page name
+    fails the second. `#work` is the only band in this page's `nav`, so
+    naming it *is* the whole of the spy working here.
+  */
+  await page.goto("/");
+  /* Centred rather than `scrollIntoViewIfNeeded`, because the spy's
+     observer is `rootMargin: "-50% 0px -50% 0px"` — it names the band
+     crossing the middle line. On a 2,766px page the work band is already
+     near that line at scroll 0, so "scroll it in if needed" did nothing
+     and the result depended on where the hero happened to end. */
+  await page
+    .locator("#work")
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
   await expect(
     page.locator("header .here"),
-    "scrolled into the work band, the homepage header should name it",
-  ).toContainText("Work");
+    "in the work band, the homepage header should name it",
+  ).toContainText("The work");
+  await expect(
+    page.locator("header .here"),
+    'the homepage slot names the band being read, never a placeholder like "Home"',
+  ).not.toContainText("Home");
 });
 
 /*
-  The hero loop, which no other test on this page can see.
+  The ambient loop, which no other test on this page can see.
 
-  Meg asked for the site to move the way likeakinginc.com does, and the
-  answer measured on their page is one looping hero video rather than a
-  pile of clips. This asserts the thing she actually asked for: that it
-  **plays**. Every other assertion here would pass on a hero that quietly
-  froze on its poster — the markup, the copy, the buttons and the
-  contrast are all identical whether the video is decoding or dead.
+  **Retargeted from the hero video, which the homepage no longer has
+  (#159).** This used to point at `.stage .hero [data-vid] video`: the
+  old 12.6-screen page opened on a full-bleed looping clip. The page that
+  replaced it opens on two lines of type, and the only moving footage is
+  one ambient layer behind the whole page — `components/home/Ambient.tsx`,
+  `.home-amb`, Meg's own `reef-band.mp4`. That layer is what now carries
+  every promise this test and the three below it were written for, so the
+  locators move and the promises do not.
 
-  Advancing `currentTime` is the only honest proof, and reading it twice
-  is not enough on its own: the clip loops, so a late sample can
-  legitimately be *smaller* than an early one. Comparing them naively
-  reported "not advancing" on a video that was playing perfectly. The
-  check is therefore that the time **moved at all**.
+  Why this needs a test at all is unchanged: nothing else here can see
+  it. The copy, the grid, the filter and the contrast all read exactly
+  the same whether that clip is decoding or dead on its poster.
 
-  The selector moved with the approved design (#156): the hero clip is
-  `shot-one` inside the band's own `[data-vid]` wrapper, and the still
-  underneath is that wrapper's background rather than an `<img>`.
+  **What is asserted is the controller, because the attribute cannot do
+  it.** `Ambient` deliberately ships no `autoPlay` — poster first, clip
+  fetched and started after paint, so the first screen is a 57KB still —
+  which makes `paused === false` a state no markup can produce. Only a
+  live `play()` call gets there. The same goes for `preload`: it is
+  authored `"none"` and the controller rewrites it to `"auto"` and calls
+  `load()`, so finding `"auto"` here *is* the fetch having been ordered,
+  and the request on the wire confirms it arrived at the network.
+
+  **`currentTime` is deliberately not asserted, and that is a real
+  limitation rather than a softening.** `reef-band.mp4` ships as H.264
+  only — there is no WebM of it in the repo — and the Chromium this suite
+  drives has no AVC decoder (`canPlayType('video/mp4; codecs="avc1…"')`
+  returns `""`, `networkState` settles at NO_SOURCE). A check demanding
+  the playhead move would fail on the runner and pass nowhere a visitor
+  can see, which is the same trade the start band's clip already makes
+  below. Giving `reef-band` a WebM sibling is what would buy that
+  assertion back.
 */
 test("the hero actually plays, and stops for anyone who asks it to", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+
+  const clipRequests: string[] = [];
+  page.on("request", (r) => {
+    if (/\/ocean\/reef-band\.mp4/.test(r.url())) clipRequests.push(r.url());
+  });
+
   await page.goto("/");
 
-  const video = page.locator(".stage .hero [data-vid] video");
-  await expect(video, "the hero should carry a looping video").toHaveCount(1);
+  const video = page.locator(".stage.home .home-amb video");
+  await expect(
+    video,
+    "the homepage should carry one ambient looping clip",
+  ).toHaveCount(1);
 
-  /* autoplay needs all four of these, and iOS needs playsInline or it
-     refuses to start at all and shows a play button over the art. */
+  /* Autoplay-by-script still needs all three of these, and iOS needs
+     playsInline or it refuses to start and draws a play button over the
+     art. `autoplay` is absent on purpose: see the note above. */
   await expect(video).toHaveJSProperty("loop", true);
   await expect(video).toHaveJSProperty("muted", true);
-  await expect(video).toHaveJSProperty("autoplay", true);
   await expect(video).toHaveJSProperty("playsInline", true);
+  expect(
+    await video.evaluate((v: HTMLVideoElement) => v.hasAttribute("autoplay")),
+    "the clip must not autoplay from markup: the poster is the first screen " +
+      "and the controller is what starts the decode after paint",
+  ).toBe(false);
 
+  /* With no `autoplay` attribute, an unpaused video is proof the
+     controller called `play()` — there is no other way to reach it. */
   await expect
-    .poll(
-      () => video.evaluate((v: HTMLVideoElement) => v.readyState),
-      { message: "the hero video should load enough data to play", timeout: 20000 },
-    )
-    .toBeGreaterThanOrEqual(3);
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused), {
+      message: "the ambient clip is sitting frozen on its poster: nothing ran it",
+      timeout: 20000,
+    })
+    .toBe(false);
 
-  const first = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  /* And it ordered the fetch, which is the other half the attribute
+     cannot do: authored `preload="none"`, rewritten on start. */
+  await expect(video).toHaveJSProperty("preload", "auto");
   await expect
-    .poll(
-      () => video.evaluate((v: HTMLVideoElement) => v.currentTime),
-      { message: "the hero video should be decoding, not frozen", timeout: 10000 },
-    )
-    .not.toBe(first);
-
-  await expect(video).toHaveJSProperty("paused", false);
+    .poll(() => clipRequests.length, {
+      message: "the clip was started but never actually requested",
+      timeout: 20000,
+    })
+    .toBeGreaterThan(0);
 
   /* The still is the clip's own first frame, carried on the wrapper as
-     well as on the element's poster, so the hero reads the same when the
-     video cannot play at all. */
+     well as on the element's poster, so the page reads the same when the
+     video cannot play at all — which is exactly what this runner does. */
   const poster = await page
-    .locator(".stage .hero [data-vid]")
+    .locator(".stage.home .home-amb")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(poster, "a still should sit under the video").toContain(
-    "shot-one-poster",
+  expect(poster, "a still should sit under the ambient clip").toContain(
+    "reef-band-poster",
   );
 });
 
+/*
+  **Retargeted with the page (#159), and the shape of the guarantee got
+  stronger rather than weaker.** This used to count two clips — the hero
+  and the start band's — and assert each was `display: none` and paused.
+  The hero is gone; the ambient layer took its place, and `Ambient` does
+  not hide its video under `reduce`, it declines to render one at all.
+  So the ambient half is asserted as an absence, which is what CLAUDE.md
+  asks for in the first place: a paused or transparent video still costs
+  the decode somebody asked to avoid.
+
+  The start band's clip is still a real `<video>` in the document, so it
+  keeps the hidden-and-paused check it always had, and the count is
+  pinned at exactly one so a third clip cannot slip onto the page
+  unexamined.
+*/
 test("a visitor who asked for no motion gets the frame, not the loop", async ({
   browser,
 }) => {
@@ -2520,26 +2803,30 @@ test("a visitor who asked for no motion gets the frame, not the loop", async ({
   await page.goto("/");
   await page.waitForTimeout(800);
 
-  /* Both clips, not just the hero: the start band carries one too, and
-     `display: none` plus a paused element is what stops the decode the
-     visitor asked to avoid. */
-  const clips = page.locator(".stage [data-vid] video");
-  expect(await clips.count(), "the page should carry two clips").toBe(2);
-  for (let i = 0; i < 2; i += 1) {
-    await expect(
-      clips.nth(i),
-      "a clip should be removed from view under prefers-reduced-motion",
-    ).toBeHidden();
-    await expect(clips.nth(i)).toHaveJSProperty("paused", true);
-  }
+  await expect(
+    page.locator(".stage.home .home-amb video"),
+    "the ambient clip must not exist at all under prefers-reduced-motion, " +
+      "because a hidden or paused video still costs the decode",
+  ).toHaveCount(0);
 
-  /* And the frame is still there, so the hero is a picture rather than a
-     hole. */
+  const clips = page.locator(".stage [data-vid] video");
+  expect(
+    await clips.count(),
+    "the start band's clip should be the only `<video>` left on the page",
+  ).toBe(1);
+  await expect(
+    clips.first(),
+    "the start band's clip should be removed from view under reduced motion",
+  ).toBeHidden();
+  await expect(clips.first()).toHaveJSProperty("paused", true);
+
+  /* And the frame is still there, so the ambient layer is a picture
+     rather than a hole: the poster is the wrapper's own background. */
   const poster = await page
-    .locator(".stage .hero [data-vid]")
+    .locator(".stage.home .home-amb")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(poster, "the still should carry the hero instead").toContain(
-    "shot-one-poster",
+  expect(poster, "the still should carry the ambient layer instead").toContain(
+    "reef-band-poster",
   );
 
   await ctx.close();
@@ -2608,48 +2895,52 @@ test("the page fails open if the app never hydrates", async ({ browser }) => {
 /*
   Turning reduced motion on **while the page is open** stops the motion.
 
-  **This guarded `Drift`, which the approved design (#156) does not carry,
-  and the bug it was written for is a shape rather than a component.**
-  That controller read `matchMedia(...).matches` once at mount, so a
+  **This guarded `Drift`, then the hero loop, and now the ambient layer
+  (#159) — the bug it was written for is a shape rather than a
+  component.** `Drift` read `matchMedia(...).matches` once at mount, so a
   visitor who switched the preference mid-visit kept the animation
   running; `MovingChapter` had the mirror-image fault, able to stop and
   never start again. The preference is a request a person can change, not
-  a setting read at a moment in time, and `StageMotion` is now the one
-  controller that answers it for this whole page.
+  a setting read at a moment in time.
 
-  So it is re-pointed at the biggest thing on the page rather than
-  deleted: the hero loop, which is also the most expensive thing to leave
-  decoding for somebody who asked for no motion.
+  So it is re-pointed at the biggest thing on the current page: the
+  ambient clip, which is also the most expensive thing to leave decoding
+  for somebody who asked for no motion. `Ambient` watches the query
+  rather than reading it once, and its answer is to unmount the element —
+  so what this asserts is that the `<video>` leaves the document and
+  comes back, which is a stricter statement than the pause it used to
+  check.
 */
 test("turning reduced motion on mid-visit stops the hero", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const hero = page.locator(".stage .hero [data-vid] video");
+  const clip = page.locator(".stage.home .home-amb video");
   await expect
-    .poll(() => hero.evaluate((v: HTMLVideoElement) => v.paused), {
+    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused).catch(() => true), {
       timeout: 10_000,
-      message: "the hero never started, so this cannot test it stopping",
+      message: "the ambient clip never started, so this cannot test it stopping",
     })
     .toBe(false);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect
-    .poll(() => hero.evaluate((v: HTMLVideoElement) => v.paused), {
-      timeout: 5_000,
-      message:
-        "the hero is still decoding after the visitor asked for no motion, " +
-        "which is the cost they asked to avoid",
-    })
-    .toBe(true);
+  await expect(
+    clip,
+    "the clip is still in the document after the visitor asked for no " +
+      "motion, which is the decode cost they asked to avoid",
+  ).toHaveCount(0);
 
   /* And back, because a preference changed in either direction is still a
      request: a controller that can only stop is half a controller. */
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(
+    clip,
+    "turning motion back on left the ambient layer a still for good",
+  ).toHaveCount(1);
   await expect
-    .poll(() => hero.evaluate((v: HTMLVideoElement) => v.paused), {
+    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
       timeout: 5_000,
-      message: "turning motion back on left the hero stopped for good",
+      message: "the clip came back to the document but nothing played it",
     })
     .toBe(false);
 });
@@ -2657,20 +2948,27 @@ test("turning reduced motion on mid-visit stops the hero", async ({ page }) => {
 /*
   The second clip costs nothing until somebody reaches it.
 
-  **This guarded the moving chapters, which the approved design (#156)
-  does not carry; what it was really guarding is the start band's clip.**
-  Both halves still need asserting and the second is the one a casual
-  check would miss. The moorings clip is 1MB, which is fine as something
-  a visitor descends into and indefensible as something every visitor
-  downloads to look at the hero. `preload="none"` plus an observer is
-  what makes that true, and nothing else on the page would notice if it
-  stopped being true.
+  **This guarded the moving chapters, then the start band's clip under
+  the old hero; the band and its clip both survived the rebuild (#159),
+  and only the exemption changed.** The list of clips a visitor pays for
+  at the top of the page used to be "the hero and nothing else"; it is
+  now "the ambient layer and nothing else", because the ambient clip is
+  fixed behind the whole page and on screen from the first paint, so
+  fetching it immediately is the point of it. `reef-band` is therefore
+  the one filename allowed on the wire before a scroll, exactly as
+  `shot-one` was.
+
+  The half worth keeping is the other one. The moorings clip is 1MB,
+  which is fine as something a visitor descends into and indefensible as
+  something every visitor downloads to look at two lines of type.
+  `preload="none"` plus `StageMotion`'s observer is what makes that true,
+  and nothing else on the page would notice if it stopped being true —
+  least of all now, when there is a second clip loading legitimately that
+  a careless check could mistake it for.
 
   Playback itself is deliberately NOT asserted for this one. It ships as
   H.264 only — there is no WebM of it in the repo — and the browser this
   suite drives is a Chromium build without that decoder, which is why
-  every other clip here carries a WebM first. A test demanding it play
-  would fail on the test runner and pass nowhere a visitor can see, so
   what is asserted is the thing that is true everywhere: it is not
   fetched early, it is fetched when reached, and it has a real first
   frame to stand in if the decode never happens.
@@ -2692,17 +2990,20 @@ test("the start band's clip costs nothing before it is reached", async ({
   const clip = page.locator("#contact [data-vid] video");
   await expect(clip, "the start band should carry its clip").toHaveCount(1);
 
-  /* Nothing but the hero may be on the wire from the top of the page. */
+  /* Nothing but the ambient layer may be on the wire from the top of the
+     page. */
   expect(
-    videoRequests.filter((u) => !u.startsWith("shot-one")),
+    videoRequests.filter((u) => !u.startsWith("reef-band")),
     "a visitor who has not scrolled must not pay for the start band's clip",
   ).toEqual([]);
 
   /* Every clip carries a poster, which is the whole fallback when
      autoplay is refused, the codec is missing, or the file never
-     arrives. */
+     arrives. The ambient layer is included deliberately: it is a
+     `<video>` on this page too, and this runner is a browser that cannot
+     decode it, so its poster is doing the work right now. */
   const posterless = await page
-    .locator(".stage [data-vid] video")
+    .locator(".stage video")
     .evaluateAll((els) => els.filter((v) => !(v as HTMLVideoElement).poster).length);
   expect(posterless, "every clip needs its own first frame as a poster").toBe(0);
 
@@ -2724,17 +3025,39 @@ test("the start band's clip costs nothing before it is reached", async ({
   ABOVE" and "03 THE REEF ITSELF", with the service name only in
   `sr-only` text behind a click, and on a phone the labels were
   `lg:block`, so there were no words at all. Meg's word for the page was
-  "scrambled". The approved design (#156) answers it with four rows that
-  simply say the four things, and the rule survives the change of
-  component: a section that renders perfectly while naming none of the
-  things it sells is exactly the failure a wording test catches and a
-  screenshot does not.
+  "scrambled". The approved design (#156) answered it with four rows that
+  simply said the four things.
 
-  Asserted on `services[]` rather than on a list of strings, so a fifth
-  service fails this until the page carries it — and at 390px, because
-  phone width is where the previous version was actually broken, and
-  because a row that collapses badly there is the likeliest way this
-  breaks next.
+  **Retargeted for the rebuilt homepage (#159), and this is the one
+  retarget here where the page's vocabulary changed rather than its
+  markup.** Those four rows were `a[href="/services#<id>"]` carrying
+  `services[].title`, `.tagline` and `.kinds`. They are gone on purpose:
+  the old page asked the visitor's one question twice, once as five
+  audience headers and again 4,000px later as the four `services`
+  categories, and removing the second taxonomy is the entire point of the
+  rebuild.
+
+  **What carries "a visitor can find the thing they came for on a phone"
+  now is the filter row inside the work grid** —
+  `components/home/WorkGrid.tsx`, one chip per `ServiceCategory` in the
+  plainer wording Meg asked for ("A website that gets you hired" rather
+  than "Websites that bring work in"). So the promise is asserted there,
+  and at the same strength: one chip per category rather than "at least
+  one", counted off `services[]` so a fifth category with no way in from
+  the homepage fails here, and each chip *pressed* rather than merely
+  found, because a filter row that renders four labels and filters
+  nothing is this page's version of a pin whose name is behind a click.
+
+  **`services[].title`, `.tagline` and `.kinds` are still asserted in
+  full, on `/services`, which is where that wording now lives alone.**
+  Checking them is not optional just because the homepage stopped
+  carrying them: those four strings are what the studio sells, and until
+  this they had exactly one test. The homepage half of the old assertion
+  is not weakened, it has moved to the page that still makes the claim.
+
+  Still at 390px, because phone width is where the first version was
+  actually broken, and because a chip row that collapses badly there is
+  the likeliest way this breaks next.
 */
 test("the homepage names all four services, and a phone can reach each one", async ({
   page,
@@ -2742,24 +3065,37 @@ test("the homepage names all four services, and a phone can reach each one", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
-  const band = page.locator("#services");
+  const band = page.locator("#work");
   await band.scrollIntoViewIfNeeded();
 
+  const chips = band.locator(".home-filters .home-chip");
+  await expect(
+    chips,
+    "the work grid should offer one filter chip per service category, plus Everything",
+  ).toHaveCount(services.length + 1);
+
   for (const service of services) {
-    const row = band.locator(`a[href="/services#${service.id}"]`);
+    const label = HOME_CATEGORY_LABELS[service.id];
+    const chip = band.locator(".home-chip", { hasText: label });
     await expect(
-      row,
-      `no way to reach "${service.title}" from the homepage at phone width`,
+      chip,
+      `no way to reach "${service.id}" from the homepage at phone width`,
     ).toHaveCount(1);
-    await expect(
-      row,
-      `the row for "${service.id}" should name the service and say what it is`,
-    ).toContainText(service.title);
-    await expect(row).toContainText(service.tagline);
-    /* The chips are the detail that makes a category concrete — the three
-       services that were merged into "Getting your tools to talk" live in
-       them, so dropping them would quietly un-sell two of them. */
-    for (const kind of service.kinds) await expect(row).toContainText(kind);
+
+    /* Pressed, not just present: the chip has to narrow the grid to its
+       own category, and the cards wear the same string the chip does, so
+       the page cannot have two vocabularies for one question. */
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    const shown = await band.locator(".home-grid .home-label").allInnerTexts();
+    expect(
+      shown.length,
+      `filtering to "${service.id}" should leave its own work on the page`,
+    ).toBeGreaterThan(0);
+    /* Compared case-insensitively: `.home-label` is uppercased by the
+       stylesheet, so the DOM text is the chip's string in caps. The
+       equality is still exact — a card from another category fails. */
+    for (const seen of shown) expect(seen.trim().toLowerCase()).toBe(label.toLowerCase());
   }
 
   /*
@@ -2773,9 +3109,35 @@ test("the homepage names all four services, and a phone can reach each one", asy
   for (const member of CAST) {
     expect(
       words,
-      `the services band is showing "${member.creature}". The art may carry ` +
-        "a creature; the four rows name the service",
+      `the work band is showing "${member.creature}". The art may carry ` +
+        "a creature; the chips and cards name the kind of work",
     ).not.toContain(member.creature.toLowerCase());
+  }
+
+  /*
+    The four categories themselves, in the studio's own wording, on the
+    page that still carries them. This is the old homepage assertion
+    unchanged except for where it is pointed.
+  */
+  await page.goto("/services");
+  for (const service of services) {
+    const section = page.locator(`#${service.id}`);
+    await expect(
+      section,
+      `/services should still carry a section for "${service.id}"`,
+    ).toHaveCount(1);
+    await expect(section).toContainText(service.title);
+    await expect(section).toContainText(service.tagline);
+    /* The chips are the detail that makes a category concrete — the three
+       services that were merged into "Getting your tools to talk" live in
+       them, so dropping them would quietly un-sell two of them. */
+    for (const kind of service.kinds) await expect(section).toContainText(kind);
+    /* And a way into it from the page's own rail, which is what the
+       homepage rows used to be. */
+    await expect(
+      page.locator(`header ~ * a[href="#${service.id}"], main a[href="#${service.id}"]`).first(),
+      `no way to reach "${service.id}" on /services`,
+    ).toBeVisible();
   }
 });
 
@@ -2789,14 +3151,20 @@ test("the homepage names all four services, and a phone can reach each one", asy
   away with it on screen came back to a looping video that had stopped
   looping, on screen, for the rest of the visit.
 
-  The chapter is gone with the approved design (#156) and the shape is
-  not: `StageMotion` reconciles the same three inputs for this page's
-  two clips, so this is re-pointed at the hero. Worth keeping rather than
-  deleting, because every other check here asserts the *stopping* — that
-  the clip costs nothing before it is reached, that reduced motion stops
-  it, that scrolling past it stops it. Not one of them asks whether it
-  ever comes back, which is how a motion controller ends up able to stop
-  and not start.
+  **Retargeted to the ambient layer with the rebuild (#159)**, from the
+  hero loop before it and the chapter before that — the component keeps
+  changing and the shape does not. `Ambient` reconciles intersection, the
+  motion preference and `document.hidden` in one function for this
+  reason.
+
+  It matters most here of anywhere it has lived. The ambient clip is
+  `position: fixed` behind the whole page, so a hidden tab is the *only*
+  way it can stop being seen — scrolling never takes it off screen — and
+  that makes this the one test covering its half of "anything that loops
+  stops when it cannot be seen". It is also worth keeping rather than
+  deleting because every neighbouring check asserts the *stopping*. Not
+  one of them asks whether it ever comes back, which is how a motion
+  controller ends up able to stop and not start.
 */
 test("a loop paused by a tab switch plays again on the way back", async ({
   page,
@@ -2804,11 +3172,11 @@ test("a loop paused by a tab switch plays again on the way back", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const clip = page.locator(".stage .hero [data-vid] video");
+  const clip = page.locator(".stage.home .home-amb video");
   await expect
-    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
+    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused).catch(() => true), {
       timeout: 10_000,
-      message: "the hero never started, so this cannot test it resuming",
+      message: "the ambient clip never started, so this cannot test it resuming",
     })
     .toBe(false);
 
@@ -2836,27 +3204,36 @@ test("a loop paused by a tab switch plays again on the way back", async ({
     .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
       timeout: 5_000,
       message:
-        "the hero is still paused after the visitor came back to the tab, " +
-        "while sitting on screen claiming to be a looping video",
+        "the ambient clip is still paused after the visitor came back to the " +
+        "tab, while sitting on screen claiming to be a looping video",
     })
     .toBe(false);
 });
 
 /*
-  The hero stops once you have scrolled past it.
+  A loop stops once you have scrolled past it.
 
-  **The page's own rule, broken by the biggest thing on the page.**
-  CLAUDE.md: anything that loops stops when it cannot be seen. `Drift`
-  pauses on a hidden tab and `MovingChapter` gates on intersection, and
-  the hero — a full-bleed video, the most expensive motion here — was
-  plain markup with no controller at all. On a 15-screen page that is a
-  video decoding through roughly fourteen screens nobody is looking at,
-  left to whatever throttling the browser decides to apply.
+  **The page's own rule, and the rebuild (#159) moved which clip can
+  break it.** CLAUDE.md: anything that loops stops when it cannot be
+  seen. This was written against the old full-bleed hero video, which was
+  plain markup with no controller at all on a 15-screen page — a video
+  decoding through roughly fourteen screens nobody was looking at.
 
-  A review bot found it. What makes it worth a test rather than only a
-  fix is that the rule is written down and nothing anywhere asserted it:
-  the two other hero tests ask whether it plays and whether reduced
-  motion stops it, which are both about the top of the page.
+  That hero is gone, and the clip that replaced it cannot be tested on
+  this axis: the ambient layer is `position: fixed; inset: 0`, so it is
+  on screen for the whole page by construction and no scroll position
+  takes it out of view. Pointing this at `.home-amb` would be a check
+  that cannot fail. Its half of the rule — being unseen because the tab
+  is hidden — is the test directly above.
+
+  So the scroll axis is asserted where it still exists: the start band's
+  clip, the one piece of looping footage on this page that genuinely
+  leaves the viewport, driven by `StageMotion`'s observer. Both
+  directions, because the fault this rule exists for has shown up as a
+  controller that could stop and not start as often as the reverse. The
+  clip is H.264-only and will not decode on this runner, which does not
+  matter here: `paused` reports whether `play()` was called, and that is
+  the whole question.
 */
 test("the hero loop stops once it is scrolled past, and runs again on the way back", async ({
   page,
@@ -2864,33 +3241,41 @@ test("the hero loop stops once it is scrolled past, and runs again on the way ba
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const hero = page.locator(".stage .hero [data-vid] video");
+  const clip = page.locator("#contact [data-vid] video");
+  await expect(clip, "the start band should carry its clip").toHaveCount(1);
+
+  /* Wait for the controller before scrolling. `StageMotion` sets
+     `data-reveal-ready` as the first thing it does, and scrolling ahead
+     of it is a real flake rather than a timing nicety: the reveals below
+     the fold have not run, so the document is shorter than it will be,
+     and a scroll measured against that layout leaves the clip off screen
+     once the page grows. Seen once, as "the clip never started". */
+  await expect(page.locator("html[data-reveal-ready]")).toHaveCount(1);
+  await clip.scrollIntoViewIfNeeded();
   await expect
-    .poll(() => hero.evaluate((v: HTMLVideoElement) => v.paused), {
+    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
       timeout: 10_000,
-      message: "the hero never started, so this cannot test it stopping",
+      message: "the clip never started on screen, so this cannot test it stopping",
     })
     .toBe(false);
 
-  /* Well past the hero: the contact band is the last thing on the page,
-     so nothing of the hero is on screen here. It was `#pricing` until
-     that band moved to its own route — an anchor chosen for being far
-     down, not for being prices. */
-  await page.locator("#contact").scrollIntoViewIfNeeded();
+  /* Back to the top: the start band is the last thing on the page, so
+     nothing of it is on screen here. */
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect
-    .poll(() => hero.evaluate((v: HTMLVideoElement) => v.paused), {
+    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
       timeout: 5_000,
       message:
-        "the hero video is still playing with none of it on screen, which is " +
-        "the one thing CLAUDE.md says looping motion may not do",
+        "the start band's clip is still playing with none of it on screen, " +
+        "which is the one thing CLAUDE.md says looping motion may not do",
     })
     .toBe(true);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await clip.scrollIntoViewIfNeeded();
   await expect
-    .poll(() => hero.evaluate((v: HTMLVideoElement) => v.paused), {
+    .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
       timeout: 5_000,
-      message: "the hero did not start again when it came back on screen",
+      message: "the clip did not start again when it came back on screen",
     })
     .toBe(false);
 });

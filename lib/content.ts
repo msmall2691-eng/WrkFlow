@@ -1155,7 +1155,30 @@ export const marketItems: MarketItem[] = [
     price: "Quoted to your scope",
     // The turnover scheduler running in daily production: the owner calendar
     // and the confirm step this card sells. Same capture the Work section
-    // uses for "Turnover scheduling"; the address and pay are redacted in it.
+    // uses for "Turnover scheduling".
+    //
+    // **Nov 28 2026: this said "the address and pay are redacted in it". They
+    // are not, and never were.** At 2x the capture plainly reads
+    // "14 Cormorant Lane, Wells, ME, 04090", "221 Dunegrass Road, Old Orchard
+    // Beach, ME, 04064", "Pays $145" and "Pays $175". Meg has confirmed the
+    // addresses are demo data rather than any real client's, so this is not a
+    // privacy leak, and the sentence is corrected rather than the asset
+    // replaced.
+    //
+    // The lesson is the one worth keeping: a redaction promised in a comment
+    // and never applied to the file reassured every later reader, human and
+    // agent alike. It cost real time today, because a reviewer read those
+    // addresses, believed the comment over its own eyes about whose they
+    // were, and escalated a published-client-address blocker that did not
+    // exist. The alt text eight lines below contradicted the claim outright
+    // the whole time, naming "their addresses and pay".
+    //
+    // Two things this does NOT settle, both Meg's call. CLAUDE.md bans
+    // invented addresses by name, "anywhere, including demos and
+    // placeholders", and a fabricated street with a real ZIP reads as real to
+    // a visitor. And the pay figures are legible at 2x while prices are meant
+    // to be off the site. Either wants the capture reshot or cropped, not a
+    // comment.
     shot: "/shots/brightbase-crew-schedule.webp",
   },
 ];
@@ -1649,7 +1672,16 @@ export const homeHero = {
     bands, and "100% you own the code" is a `studioStats` promise. Nothing
     new is asserted here.
   */
-  sub: "Real prices on the page, and you own what gets built.",
+  /*
+    **This said "Real prices on the page, and you own what gets built."**
+    Meg quoted that sentence back when she took prices off the site, and
+    it had to go either way: a hero promising real prices on the page,
+    above a page that no longer shows one, is the site's own first line
+    contradicting it. The half that is still true and still worth saying
+    is the ownership half, which is the thing a small business is
+    actually nervous about when buying software.
+  */
+  sub: "You own what gets built, and the code it runs on.",
   /* The house location line, verbatim. */
   location: "Southern Maine · clients anywhere.",
   /*
@@ -1781,9 +1813,20 @@ export const homeBands = {
 export const homeNav = [
   { href: "#services", label: "Services" },
   { href: "#work", label: "Work" },
-  /* A route, not an anchor: the price band came off the homepage with the
-     Linx Brand Plan's "no prices on the homepage". See app/pricing. */
-  { href: "/pricing", label: "Pricing" },
+  /*
+    **No Pricing link, Nov 28 2026.** It was a route here rather than an
+    anchor because the price band had moved to /pricing; Meg has now
+    taken prices off the site entirely while the product line-up is
+    being settled, so a nav item pointing at numbers that are not being
+    shown would be the one link on the bar that goes nowhere useful.
+    `/pricing` itself still resolves, so she can send somebody the URL,
+    and as of the same day nothing advertises it: the ⌘K command and the
+    `components/Nav.tsx` entry are gone, the sitemap entry is gone, and
+    the page carries `robots: noindex` so the sitemap change is not
+    undone by a crawl that already found it. When this comment was first
+    written only the nav item had come off, and the sentence read as
+    though the rest had too.
+  */
   { href: "/tools", label: "Free tools" },
 ] as const;
 

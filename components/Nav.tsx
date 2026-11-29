@@ -10,7 +10,13 @@ import Logo from "./Logo";
 const links = [
   { href: "/#work", label: "Work" },
   { href: "/services", label: "Services" },
-  { href: "/pricing", label: "Pricing" },
+  /*
+    **Pricing came off, Nov 28 2026**, per Meg: "leave pricing off for now
+    till we figure out the set up of the site". Nothing on the site may
+    advertise the route while the prices are unsettled, and this array is a
+    nav even though no route renders this component today. Reversible in one
+    line: put `{ href: "/pricing", label: "Pricing" }` back here.
+  */
   { href: "/tools", label: "Tools" },
   { href: "/about", label: "About" },
 ];
