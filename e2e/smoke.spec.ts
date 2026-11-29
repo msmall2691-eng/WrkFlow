@@ -2317,6 +2317,86 @@ test("the ocean art claims nothing countable", () => {
   back in is how a 2.8MB download returns without anybody deciding to
   bring it back.
 */
+/*
+  **The homepage's words, which nothing checked until now.**
+
+  The first rule in CLAUDE.md is "no made-up stats, testimonials, client
+  names, logos, outcome numbers, addresses or phone numbers, anywhere",
+  and Meg's standing instruction since Nov 28 is to leave pricing off
+  until the shape of the site is settled. Both were enforced on the
+  pictures and on the artwork and on neither word of the prose.
+
+  This was found rather than imagined. Planting "Trusted by 400+ Maine
+  businesses. Sites from $1,500." in the hero left all 77 tests green:
+  "every picture on the homepage is a real capture of something real"
+  polices images, "the homepage's art carries no claim" polices the
+  ocean artwork, and "it says nothing about how many people use it"
+  does not exist here. The page could have said anything.
+
+  **Money is the half that is exact, and it is the one worth leaning
+  on.** `linx`'s landing page learned the same thing the hard way: a
+  wording sweep cannot catch a fabricated board, so the rule there was
+  moved onto the prices, which a fabricated listing cannot avoid
+  carrying. The homepage shows no amount at all right now, so "none"
+  is a line that can be drawn exactly rather than argued about.
+
+  **The claim sweep is a heuristic and says so**, in the way
+  `calendars.BLOCK_MARKERS` is allowed to be one: its failure mode is a
+  sentence somebody rephrases, not a silent falsehood. It looks for the
+  shapes a marketer reaches for, and it is deliberately digit-based.
+  Spelled numbers are not swept because this page legitimately says
+  "Nine of them" about work that is counted from `lib/content.ts`, and
+  describes a real client as an "eight-year-old cleaning company". A
+  sweep that caught those would be turned off within a week, and a
+  guard nobody can leave on is not a guard.
+
+  **Scope is the homepage, deliberately.** `/services`, `/catalog`,
+  `/welcome-book` and `/tools` all still render amounts, and whether
+  they should is Meg's decision rather than this test's. Widening this
+  to the whole site is the thing to do the day that is settled, and is
+  one line.
+*/
+test("the homepage states no price and claims no volume", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  /* Everything a visitor can read, the footer and the contact band
+     included, not just `main`: a claim in the footer is still a claim. */
+  const text = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+
+  expect(
+    text.length,
+    "the homepage rendered no text at all, so this test would assert nothing",
+  ).toBeGreaterThan(400);
+
+  /* A currency symbol followed by a digit, or a digit followed by a
+     currency word. Nothing on this page may carry one while prices are
+     off the site. */
+  const money = text.match(/\$\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:dollars|usd)\b/gi);
+  expect(
+    money ?? [],
+    `the homepage shows an amount while prices are off the site: ${JSON.stringify(money)}`,
+  ).toEqual([]);
+
+  const CLAIMS: [RegExp, string][] = [
+    [/\btrusted by\b/i, "trusted by"],
+    [/\bjoin\s+\d/i, "join <n>"],
+    [/\bover\s+\d[\d,]*\s*(?:\+\s*)?(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i, "over <n> clients"],
+    [/\b\d[\d,]*\s*\+\s*(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i, "<n>+ clients"],
+    [/\b\d[\d,]*\s+(?:happy|satisfied)\s+(?:clients|customers|businesses)\b/i, "<n> happy clients"],
+    [/\b\d(?:\.\d)?\s*(?:\/\s*5|-?\s*star)\b/i, "a star rating"],
+    [/\b\d[\d,]*\s?%\s*(?:satisfaction|happy|success|uptime)\b/i, "a satisfaction percentage"],
+    [/\b(?:#1|number one)\b/i, "#1"],
+    [/\baward[- ]winning\b/i, "award-winning"],
+    [/\bbest[- ]in[- ](?:class|state|maine)\b/i, "best in class"],
+    [/\bindustry[- ]leading\b/i, "industry leading"],
+  ];
+  const found = CLAIMS.filter(([re]) => re.test(text)).map(([, name]) => name);
+  expect(
+    found,
+    `the homepage makes a claim it cannot back: ${JSON.stringify(found)}`,
+  ).toEqual([]);
+});
+
 test("the homepage's art carries no claim", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
