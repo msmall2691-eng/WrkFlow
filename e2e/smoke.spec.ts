@@ -1409,7 +1409,33 @@ test("the site does not change shape when you click", async ({ page }) => {
     "rgba(0, 0, 0, 0)",
   );
 
-  const EXEMPT = new Set(["/", "/lab", "/demo/shop", "/demo/directory", "/demo/studio"]);
+  /*
+    **The three `/v4` candidates are exempt for the same reason `/` is,
+    and they are meant to stop existing.** They are three complete candidate
+    homepages, built in `.stage` rather than `.cp-inner` because that is
+    what a homepage wears here: `/` is exempt above as "the `.stage`
+    original every other route is measured against", and these are three
+    more of exactly that, parked at routes of their own so Meg can scroll
+    them on a phone and pick one by looking. Asking them for `.cp-inner`
+    asks a homepage to dress as an inner page.
+
+    They are `noindex` and nothing links to them, so no visitor clicks
+    from a chromed page onto one, which is the drift this test exists to
+    catch. **When one is chosen it moves to `/` and the other two are
+    deleted, and these three lines go with them.** If they are still here
+    once `/v4` is gone, the exemption has outlived its reason and should
+    be removed rather than kept for quiet.
+  */
+  const EXEMPT = new Set([
+    "/",
+    "/lab",
+    "/demo/shop",
+    "/demo/directory",
+    "/demo/studio",
+    "/v4/a",
+    "/v4/b",
+    "/v4/c",
+  ]);
   /** A page of its own, but one the visitor reaches without the site's nav. */
   const NO_SHARED_NAV = new Set(["/intake"]);
 
