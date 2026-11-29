@@ -5,37 +5,37 @@
   shows the end state.
 */
 
-.v4b-hero {
+.home-hero {
   padding-top: calc(var(--bar-h) + 7vh);
   padding-bottom: 5vh;
 }
-.v4b-hero h1 {
+.home-hero h1 {
   font-size: clamp(2rem, 1.1rem + 4.4vw, 4rem);
   max-width: 20ch;
 }
-.v4b-sub {
+.home-sub {
   margin-top: 0.9rem;
   color: var(--fg-2);
   max-width: 46ch;
 }
 
-.v4b-work {
+.home-work {
   padding-bottom: 6vh;
 }
-.v4b-h2 {
+.home-h2 {
   font-size: clamp(1.25rem, 1rem + 1vw, 1.7rem);
   color: var(--fg-2);
   padding-bottom: 1.1rem;
   border-bottom: 1px solid var(--line-soft);
 }
 
-.v4b-filters {
+.home-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding: 1.2rem 0 1.6rem;
 }
-.v4b-chip {
+.home-chip {
   font: inherit;
   font-size: 0.86rem;
   color: var(--fg-2);
@@ -55,35 +55,35 @@
   cursor: pointer;
   transition: opacity 220ms var(--ease);
 }
-.v4b-chip:hover {
+.home-chip:hover {
   opacity: 0.78;
 }
-.v4b-chip[aria-pressed="true"] {
+.home-chip[aria-pressed="true"] {
   color: var(--ink);
   background: var(--acc);
   border-color: var(--acc);
 }
 
-.v4b-grid {
+.home-grid {
   display: grid;
   gap: 26px 20px;
   grid-template-columns: 1fr;
 }
 @media (min-width: 640px) {
-  .v4b-grid {
+  .home-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 @media (min-width: 980px) {
-  .v4b-grid {
+  .home-grid {
     grid-template-columns: 1fr 1fr 1fr;
   }
 }
 
-.v4b-hit {
+.home-hit {
   display: block;
 }
-.v4b-shot {
+.home-shot {
   display: block;
   position: relative;
   aspect-ratio: 16 / 10;
@@ -92,7 +92,7 @@
   border-radius: 10px;
   background: var(--ink-2);
 }
-.v4b-shot img {
+.home-shot img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -109,7 +109,7 @@
   One duration (`--pan-ms`) and one curve (`--ease`, the design's own),
   shared by every card so nine of them cannot drift into nine speeds.
 */
-.v4b-shot--pan img {
+.home-shot--pan img {
   width: 100%;
   height: auto;
   object-fit: unset;
@@ -127,18 +127,18 @@
   demo is the reward for a pointer, not the only way to read the card.
 */
 @media (hover: hover) and (pointer: fine) {
-  .v4b-card:hover .v4b-shot--pan img,
-  .v4b-card:focus-within .v4b-shot--pan img {
+  .home-card:hover .home-shot--pan img,
+  .home-card:focus-within .home-shot--pan img {
     transform: translate3d(0, calc(-1 * var(--pan)), 0);
   }
 }
 /* Keyboard reaches it without a pointer: `:focus-within` is outside the
    hover query so tabbing to a card pans it. */
-.v4b-card:focus-within .v4b-shot--pan img {
+.home-card:focus-within .home-shot--pan img {
   transform: translate3d(0, calc(-1 * var(--pan)), 0);
 }
 
-.v4b-label {
+.home-label {
   display: block;
   margin-top: 0.7rem;
   /* 0.72rem was 11.5px, and this string carries the whole taxonomy: it is
@@ -149,18 +149,18 @@
   text-transform: uppercase;
   color: var(--acc);
 }
-.v4b-title {
+.home-title {
   display: block;
   margin-top: 0.25rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-size: 1.05rem;
 }
-a.v4b-hit:hover .v4b-title {
+a.home-hit:hover .home-title {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.v4b-blurb {
+.home-blurb {
   display: block;
   margin-top: 0.3rem;
   font-size: 0.9rem;
@@ -178,7 +178,7 @@ a.v4b-hit:hover .v4b-title {
   `.cp` — resolved against the root and painted behind the page while
   every measurement said it was working.
 */
-.stage.v4b {
+.stage.home {
   /* Transparent so the layer below shows through; `body:has(.stage)` in
      globals.css still paints the ink ground under everything. */
   background: transparent;
@@ -202,13 +202,13 @@ a.v4b-hit:hover .v4b-title {
 /* The skip link and the top bar are positioned already; these three are
    the page's in-flow children and need to be told they are above the
    layer, not behind it. */
-.v4b > main,
-.v4b > .stage-foot,
-.v4b > footer {
+.home > main,
+.home > .stage-foot,
+.home > footer {
   position: relative;
   z-index: 1;
 }
-.v4b-amb {
+.home-amb {
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -218,49 +218,63 @@ a.v4b-hit:hover .v4b-title {
   background-size: cover;
   background-position: center;
 }
-.v4b-amb video {
+.home-amb video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   /* Dark and desaturated so it is weather behind the work rather than a
      second thing to read. The cards sit over it at full contrast. */
   filter: brightness(0.42) saturate(0.4) contrast(1.05);
-  opacity: 0.42;
+  opacity: 0.36;
 }
-.v4b-amb-wash,
-.v4b-amb-scrim {
+.home-amb-wash,
+.home-amb-scrim {
   position: absolute;
   inset: -20%;
 }
-.v4b-amb-wash {
+.home-amb-wash {
   mix-blend-mode: screen;
-  opacity: 0.3;
+  opacity: 0.24;
   background: radial-gradient(
     42% 38% at 30% 32%,
     color-mix(in oklab, var(--acc) 70%, transparent) 0%,
     transparent 70%
   );
-  animation: v4bDrift 34s var(--ease) infinite alternate;
+  animation: homeDrift 70s linear infinite alternate;
 }
-.v4b-amb-wash--b {
-  opacity: 0.22;
+.home-amb-wash--b {
+  opacity: 0.17;
   background: radial-gradient(
     46% 40% at 72% 66%,
     color-mix(in oklab, #7c6cf0 65%, transparent) 0%,
     transparent 72%
   );
-  animation-duration: 46s;
+  animation-duration: 94s;
   animation-direction: alternate-reverse;
 }
-@keyframes v4bDrift {
+/*
+  **Calmed on Meg's word, Nov 29 2026: "i like the reef to calm down or
+  do a more calm movement".** The washes used to travel 11% of the
+  viewport and swell 14% over 34 and 46 seconds, which reads as drifting
+  weather on a still page and as restlessness behind nine cards that are
+  themselves panning. Halved the travel, cut the swell to 5%, and roughly
+  doubled both periods, so the layer changes slowly enough that you
+  notice it has changed rather than watching it change.
+
+  Linear rather than `--ease` here, and that is the calm: an eased
+  alternating loop accelerates away from each end and visibly turns
+  around, which is the part that caught the eye. Linear on a 70-second
+  cycle has no turn to see.
+*/
+@keyframes homeDrift {
   from {
-    transform: translate3d(-5%, 3%, 0) scale(1);
+    transform: translate3d(-2.5%, 1.5%, 0) scale(1);
   }
   to {
-    transform: translate3d(6%, -4%, 0) scale(1.14);
+    transform: translate3d(3%, -2%, 0) scale(1.05);
   }
 }
-.v4b-amb-scrim {
+.home-amb-scrim {
   background: linear-gradient(
     180deg,
     color-mix(in oklab, var(--ink) 72%, transparent) 0%,
@@ -270,17 +284,17 @@ a.v4b-hit:hover .v4b-title {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v4b-chip {
+  .home-chip {
     transition: none;
   }
   /* The end state, not a paused one: the reduced branch is served the
      static card frame by `<picture>`, so there is nothing to pan. The
-     clip is not in the DOM at all (`components/v4b/Ambient.tsx`); the
+     clip is not in the DOM at all (`components/home/Ambient.tsx`); the
      poster frame on the wrapper is what remains, and the washes hold
      still. */
-  .v4b-shot--pan img,
-  .v4b-card:hover .v4b-shot--pan img,
-  .v4b-card:focus-within .v4b-shot--pan img {
+  .home-shot--pan img,
+  .home-card:hover .home-shot--pan img,
+  .home-card:focus-within .home-shot--pan img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -288,7 +302,7 @@ a.v4b-hit:hover .v4b-title {
     transform: none;
     transition: none;
   }
-  .v4b-amb-wash {
+  .home-amb-wash {
     animation: none;
   }
 }

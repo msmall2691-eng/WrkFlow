@@ -31,7 +31,7 @@ import { useEffect, useRef, useState } from "react";
   invisible anyway: `.cp` has an opaque background and creates no
   stacking context, so a fixed child at a negative z-index resolved
   against the root and went behind the page. So this layer carries the
-  ink ground itself at `z-index: 0`, `.v4b` is transparent, and the
+  ink ground itself at `z-index: 0`, `.stage.home` is transparent, and the
   content sits at `z-index: 1`. Verified by sampling pixels behind the
   content, not by reasoning that the code runs.
 */
@@ -93,7 +93,7 @@ export default function Ambient() {
   return (
     <div
       ref={host}
-      className="v4b-amb"
+      className="home-amb"
       aria-hidden="true"
       style={{ backgroundImage: "url('/ocean/reef-band-poster.webp')" }}
     >
@@ -113,10 +113,10 @@ export default function Ambient() {
           neighbours, screened over the clip at low opacity. Transform
           only, and only ever a wash — if you cannot tell whether it is
           too much, it is too much. */}
-      <div className="v4b-amb-wash" />
-      <div className="v4b-amb-wash v4b-amb-wash--b" />
+      <div className="home-amb-wash" />
+      <div className="home-amb-wash home-amb-wash--b" />
       {/* Holds the contrast under the cards whatever the clip is doing. */}
-      <div className="v4b-amb-scrim" />
+      <div className="home-amb-scrim" />
     </div>
   );
 }

@@ -40,7 +40,7 @@ import { work, type ServiceCategory } from "@/lib/content";
   branch lands on a real end state instead of a cropped strip.
 */
 
-const LABELS: Record<ServiceCategory, string> = {
+export const LABELS: Record<ServiceCategory, string> = {
   websites: "A website that gets you hired",
   leads: "Quotes and online booking",
   software: "Software a business runs on",
@@ -81,10 +81,27 @@ const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> =
     strip: "/shots/v4/arrowhead-strip.webp",
     ratio: 4800 / 1800,
   },
+  /*
+    **linx is the one capture framed to a slice of its page rather than
+    the whole of it, and the reason is the rule the two stills below were
+    cropped for.** The full-page shot carried the hero's demo bids
+    ("Kit $140 · Dana $155 · Sam $160") and the fee-split block
+    ($140 / $119 / $21) at sizes a visitor reads without trying. They are
+    linx's own public illustration rather than leaked client data, and
+    linx labels them made up in the same frame — but a legible price on
+    mlinx.studio's front page is the thing this site has already decided
+    twice to keep out of a capture, and "it was disclaimed somewhere in
+    the picture" is not a defence that survives a crop or a thumbnail.
+
+    So the strip is the contiguous run of the real page between those two
+    blocks: the on-the-day section and the urgency ladder. It is still one
+    uninterrupted capture, nothing is spliced, and no number in it is a
+    price.
+  */
   linx: {
     card: "/shots/v4/linx-card.webp",
     strip: "/shots/v4/linx-strip.webp",
-    ratio: 4800 / 1800,
+    ratio: 1695 / 1800,
   },
 };
 
@@ -117,6 +134,21 @@ const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> =
 const V4_STILLS: Record<string, string> = {
   BrightBase: "/shots/v4/brightbase-card.webp",
   "Turnover scheduling": "/shots/v4/turnover-card.webp",
+  /*
+    **Instant Estimate was the one card still falling through to its
+    original `work[].shot`, and that capture leaked.** The full-page
+    maineclean screenshot shows the business's phone number twice and
+    `office@mainecleaningco.com` once, at the size a visitor reads — on
+    the one page whose whole argument is that these are real businesses,
+    which is exactly what makes a real contact detail on it a real
+    disclosure rather than a cosmetic blemish. It also made the card a
+    second picture of the same site the feature already shows.
+
+    Cropped to the estimator panel itself, at 2x, for the reason the two
+    above it were: the subject of the card is the quote tool, so the
+    frame is the quote tool.
+  */
+  "Instant Estimate": "/shots/v4/instant-estimate-card.webp",
 };
 
 export default function WorkGrid() {
@@ -125,10 +157,10 @@ export default function WorkGrid() {
 
   return (
     <div className="wrap">
-      <div className="v4b-filters" role="group" aria-label="Filter the work">
+      <div className="home-filters" role="group" aria-label="Filter the work">
         <button
           type="button"
-          className="v4b-chip"
+          className="home-chip"
           aria-pressed={only === null}
           onClick={() => setOnly(null)}
         >
@@ -138,7 +170,7 @@ export default function WorkGrid() {
           <button
             key={c}
             type="button"
-            className="v4b-chip"
+            className="home-chip"
             aria-pressed={only === c}
             onClick={() => setOnly(c)}
           >
@@ -147,7 +179,7 @@ export default function WorkGrid() {
         ))}
       </div>
 
-      <ul className="v4b-grid">
+      <ul className="home-grid">
         {shown.map((w) => {
           const href = w.caseStudy ? `/work/${w.caseStudy}` : w.page ?? w.url;
           const v4 = V4_SHOTS[w.title];
@@ -161,7 +193,7 @@ export default function WorkGrid() {
                   none pans past it into empty space.
                 */
                 <span
-                  className="v4b-shot v4b-shot--pan"
+                  className="home-shot home-shot--pan"
                   style={
                     {
                       "--pan": `${(((v4.ratio - 0.625) / v4.ratio) * 100).toFixed(2)}%`,
@@ -200,7 +232,7 @@ export default function WorkGrid() {
                   </picture>
                 </span>
               ) : (
-                <span className="v4b-shot">
+                <span className="home-shot">
                   <img
                     src={V4_STILLS[w.title] ?? (w.shot as string)}
                     alt={`${w.title}, a real screen`}
@@ -209,19 +241,19 @@ export default function WorkGrid() {
                   />
                 </span>
               )}
-              <span className="v4b-label">{LABELS[w.category]}</span>
-              <strong className="v4b-title">{w.title}</strong>
-              <span className="v4b-blurb">{w.blurb}</span>
+              <span className="home-label">{LABELS[w.category]}</span>
+              <strong className="home-title">{w.title}</strong>
+              <span className="home-blurb">{w.blurb}</span>
             </>
           );
           return (
-            <li key={w.title} className="v4b-card">
+            <li key={w.title} className="home-card">
               {href ? (
-                <a href={href} className="v4b-hit">
+                <a href={href} className="home-hit">
                   {inner}
                 </a>
               ) : (
-                <span className="v4b-hit">{inner}</span>
+                <span className="home-hit">{inner}</span>
               )}
             </li>
           );

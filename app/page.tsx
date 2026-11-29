@@ -1,106 +1,112 @@
-import StageTopBar from "@/components/stage/StageTopBar";
-import StageHero from "@/components/stage/StageHero";
-import StageChooser from "@/components/stage/StageChooser";
-import StageDoors from "@/components/stage/StageDoors";
-import StageServices from "@/components/stage/StageServices";
-import StageTry from "@/components/stage/StageTry";
-import StageConnects from "@/components/stage/StageConnects";
-import StageWork from "@/components/stage/StageWork";
-import StageApproach from "@/components/stage/StageApproach";
+import CommandPalette from "@/components/CommandPalette";
+import Contact from "@/components/Contact";
+import Ambient from "@/components/home/Ambient";
+import WorkGrid from "@/components/home/WorkGrid";
 import StageFooter from "@/components/stage/StageFooter";
 import StageMotion from "@/components/stage/StageMotion";
-import Contact from "@/components/Contact";
-import CommandPalette from "@/components/CommandPalette";
+import StageTopBar from "@/components/stage/StageTopBar";
+import "./home.css";
 
 /*
-  Homepage — "Cinematic" (Meg, Nov 25 2026), rearranged Nov 28 2026
-  around the thing she asked for next.
+  The homepage. The work is the navigation.
 
-  **Her brief, in her own words:** "would love big headers immediately
-  for like Service industries, Admin tools & CRMs, Websites & lead gen,
-  Short Term Rental Hosts / Property Managers, Custom ... and have that
-  be something that draws the customer in and so they know where they
-  belong and where to go", then "clean defined demos or whatever that
-  they can see them how they work and how it could benefit them and how
-  they obtain it", and "more light sections and more of clean feel".
+  **This replaced a 12.6-screen page, and the length was the symptom
+  rather than the disease.** Measured at 1440x900, what was here before
+  ran 11,375px, 1,663 words and 35 headings, and it asked the visitor's
+  one question twice in two different vocabularies 4,000px apart: five
+  audience headers at px 1139 to 4421, then the four `services`
+  categories at px 5238 under "Most people arrive with one of these". A
+  visitor who noticed had to work out that the two lists were the same
+  question. Meg's verdicts across six rounds of editing it were "jumbled
+  and chaotic and redundant", "going in circles or a maze", and finally
+  "the wording is odd though like confusing lol the pages are long and
+  not organized still ugh".
 
-  **What changed is the spine of the page, not its design.** It opened
-  with a full-height hero and then sold four *things*; it now opens with
-  a slim hero and sells to five *people*, each with a block that answers
-  what it is, what it does for them, and how they get it. Everything is
-  still the `.stage` system in `app/globals.css` and still resolves to
-  `lib/content.ts`, `lib/audiences.ts` and `lib/integrations.ts`.
+  **The method was the fault, and that is the part worth keeping.** Every
+  one of those rounds asked her to judge a design from a description or a
+  diff. What settled it was three complete homepages, built from
+  `lib/content.ts` with her own captures, published at routes she could
+  open on a phone and scroll. She picked one by looking, in one message.
+  Build the thing before asking which thing.
 
-    StageHero      `slim`. The reef clip, the headline, three doors.
-                   Shortened so the first audience header is on screen
-                   at 1440x900, which is the whole argument of the
-                   rearrangement. `id="top"`
-    StageChooser   id="who" — the five headers in one sweep, each a
-                   link down to its own block
-    StageDoors     five blocks, light and dark alternating: the
-                   capture, the three gains, and the three steps to
-                   getting it
-    StageServices  id="services" — the four things for sale, from
-                   `services[]`, unchanged. The doors say who; this
-                   says what gets built, and it stays the one place
-                   those four are named
-    StageTry       id="try" — the free tools, the planner and the
-                   three demos
-    StageWork      id="work" — one project opened up, three beside it
-    StageConnects  id="connects" — the tools a business already pays
-                   for, each running in a named project
-    StageApproach  the breath: the statement and one of her pieces
-    Contact        id="contact" — the real form, nonce and offer
-                   prefill intact
-    StageFooter
+  This is 2,766px, 375 words and three headings: the same budget the
+  other two were held to, and the reason it reads as organised is the
+  budget rather than the wording.
 
-  **`StageIndustries` came off this page**, and the seam was checked
-  before it went: nothing links to `#industries`, no test names it, the
-  spy in `StageTopBar` follows `homeNav` (`#services`, `#work`) only,
-  and `homeBands.industries` is left in `lib/content.ts` rather than
-  deleted inside a layout change. It went because its five sectors are
-  the five doors told a second time, 500px apart, in a second idiom —
-  the "page telling one story twice" failure written up in the linx
-  guide, arriving here. The component is not deleted.
+  **There is no abstract category band and no second audience list.** The
+  one taxonomy on the page is the filter row inside the grid, and a
+  visitor recognises their own situation by seeing a business like
+  theirs. That is the whole bet: a picture answers "is this for someone
+  like me" faster than a word does, so the nine real builds are both the
+  proof and the navigation.
 
-  **Three things are deliberately still here**, as before: the command
-  palette mounted outside the stage, the real contact form, and every
-  string resolving to data rather than being typed into a layout.
+  **`CommandPalette` is mounted here deliberately.** `StageTopBar`
+  renders its own ⌘K button whenever `palette` is left at its default,
+  and the palette is mounted per page rather than in the layout. The
+  candidate this page was promoted from did not mount it, so the bar
+  advertised a shortcut that did nothing. A control that is drawn and
+  does not work is worse than one that was never drawn.
+
+  The sections that used to be here still exist as components under
+  `components/home/` and `components/stage/` and now have no caller.
+  Deleting them is its own change, with `seam-check-before-removal`
+  applied to each, rather than something smuggled into a redesign.
 */
-export default function Home() {
+
+const NAV = [
+  { href: "#work", label: "The work" },
+  { href: "/tools", label: "Free tools" },
+] as const;
+
+export default function Page() {
   return (
-    <div className="stage">
+    <div className="stage home">
       <a className="skip" href="#main">
         Skip to content
       </a>
-
-      <StageTopBar spy />
-
+      {/* One ambient layer for the whole page, behind everything, from
+          Meg's own footage. See components/home/Ambient.tsx. */}
+      <Ambient />
+      <StageTopBar nav={NAV} spy />
       <main id="main">
-        <StageHero />
-        <StageChooser />
-        <StageDoors />
-        <StageServices />
-        <StageTry />
-        <StageWork />
-        <StageConnects />
-        <StageApproach />
+        <section className="home-hero">
+          <div className="wrap">
+            <h1 data-reveal="">
+              Websites, web apps and custom tools for small businesses.
+            </h1>
+            <p className="home-sub" data-reveal="">
+              {/* "Find a business like yours." belongs to the heading over
+                  the filter row, where it tells the reader what to do with
+                  the control underneath it. Saying it here too put the same
+                  sentence on screen twice, 130px apart, which is the exact
+                  redundancy this rebuild exists to remove. */}
+              Nine of them, every one a business somebody runs on.
+            </p>
+          </div>
+        </section>
+
+        <section id="work" className="home-work">
+          <div className="wrap">
+            {/* **This read "Real screens, real businesses." and that was
+                the one thing a cold reader stumbled on.** Sitting directly
+                above the filter row, it announces a claim about the
+                pictures, so the chips underneath it read as more
+                categories to be read rather than as a control to be
+                pressed. The heading's job here is to say what to do with
+                the row below it, since that row is the page's only
+                interaction. */}
+            <h2 className="home-h2" data-reveal="">
+              Find a business like yours.
+            </h2>
+          </div>
+          <WorkGrid />
+        </section>
+
         <Contact variant="stage" />
       </main>
-
       <StageFooter />
-
-      {/* ⌘K, outside the stage: a fixed overlay belongs at the end of the
-          page, and keeping it out of `.stage` keeps the design's element
-          styles off a component drawn in the site's own palette. */}
-      <CommandPalette />
-
-      {/*
-        One controller for the whole page's motion: the reveals, the two
-        clips and the CSS loops, which now include the stills behind the
-        door blocks.
-      */}
       <StageMotion />
+      <CommandPalette />
     </div>
   );
 }
