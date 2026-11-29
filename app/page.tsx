@@ -69,7 +69,21 @@ export default function Page() {
       <Ambient />
       <StageTopBar nav={NAV} spy />
       <main id="main">
-        <section className="home-hero">
+        {/*
+          **`id="top"` is load-bearing, not decoration.**
+          `CommandPalette`'s first entry is "Home", which runs
+          `go("top")` and so calls `scrollToId("top")`; with no element
+          of that id it falls back to navigating to `/#top`, which
+          matches nothing either. `StageHero` carried this id and the
+          page that replaced it did not, so ⌘K's Home command did
+          nothing for a visitor scrolled down the homepage.
+
+          Worth noting next to the comment below about mounting the
+          palette so its ⌘K button was not a dead control: mounting it
+          and then dropping the anchor its first command targets is the
+          same failure one step along. Codex caught it on #182.
+        */}
+        <section id="top" className="home-hero">
           <div className="wrap">
             <h1 data-reveal="">
               Websites, web apps and custom tools for small businesses.

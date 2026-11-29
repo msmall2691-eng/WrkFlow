@@ -132,11 +132,26 @@
     transform: translate3d(0, calc(-1 * var(--pan)), 0);
   }
 }
-/* Keyboard reaches it without a pointer: `:focus-within` is outside the
-   hover query so tabbing to a card pans it. */
-.home-card:focus-within .home-shot--pan img {
-  transform: translate3d(0, calc(-1 * var(--pan)), 0);
-}
+/*
+  **A duplicate `:focus-within` rule lived here, outside the query, and
+  it was pure harm.** It was written so a keyboard could pan a card
+  without a pointer, which sounds right and is already true: the rule
+  inside the query above matches `:focus-within` too, so every device
+  that is served a strip already pans on focus.
+
+  What the unscoped copy added was the case where there is no strip to
+  pan. `WorkGrid`'s `<picture>` serves the tall strip only on
+  `(hover: hover) and (pointer: fine)`; anything else gets the 16/10
+  card frame. But `--pan` is computed from the STRIP's aspect ratio, so
+  on a coarse-pointer device with a keyboard this shifted a static
+  16/10 image up by its strip's travel, about 77% for The Maine Cleaning
+  Co., leaving a card that is mostly empty space. Codex caught it on
+  #182.
+
+  The asset and the behavior have to share one condition or they drift,
+  which is the same reasoning that put the strip behind that media
+  query in the first place.
+*/
 
 .home-label {
   display: block;
