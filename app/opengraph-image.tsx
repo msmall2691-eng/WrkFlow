@@ -1,5 +1,4 @@
 import { ImageResponse } from "next/og";
-import { appOffer } from "@/lib/content";
 
 export const runtime = "edge";
 export const alt = "M Studio — websites and web apps for small businesses";
@@ -151,7 +150,15 @@ export default async function OpengraphImage() {
             CRM setup, data migration, and tools that make work easier.
           </div>
 
-          {/* The price, and the one live-data line that is still true. */}
+          {/*
+            **The price came off this card, Nov 30 2026.** It read "Custom
+            builds from $1,500", from `appOffer.price`, and this image is
+            what renders in every text message, Slack paste and link
+            preview of any page on the site. A figure here reaches people
+            who never opened the homepage, which is the opposite of prices
+            living in one place somebody goes to deliberately. What
+            replaces it is the answer the site gives everywhere else.
+          */}
           <div style={{ display: "flex", alignItems: "center", gap: 28, marginTop: 6, fontFamily: "JetBrains Mono" }}>
             <div
               style={{
@@ -164,7 +171,7 @@ export default async function OpengraphImage() {
                 letterSpacing: 1,
               }}
             >
-              Custom builds from ${appOffer.price.toLocaleString("en-US")}
+              Quoted to your scope
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 16, color: FAINT, fontSize: 32 }}>
               <div style={{ width: 14, height: 14, borderRadius: 9999, background: SIGNAL, display: "flex" }} />

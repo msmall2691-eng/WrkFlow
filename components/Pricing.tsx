@@ -1,7 +1,14 @@
 import FAQ from "./FAQ";
 import OfferLink from "./OfferLink";
 import BookCall from "./BookCall";
-import { appOffer, studioStats, testimonial } from "@/lib/content";
+import {
+  EARLY_CLIENT_LIMIT,
+  appOffer,
+  carePlan,
+  earlyClientRateOpen,
+  studioStats,
+  testimonial,
+} from "@/lib/content";
 
 /*
   Pricing — the "harbor at night" pricing section. Two ways to work together:
@@ -14,10 +21,14 @@ import { appOffer, studioStats, testimonial } from "@/lib/content";
   Nov 2026 reverses that worry. Meg is about to start posting to find
   website work, and the risk she actually has is the opposite one: a small
   local business reading a four-figure number and never asking. So the
-  custom build shows no price at all, and the affordable things elsewhere on
-  the site (free tools, the $99 welcome book, the $250-$900 fixed-scope
-  projects below) keep theirs. Looking reachable beats looking premium while
-  she is trying to fill a calendar.
+  custom build shows no price at all. Looking reachable beats looking
+  premium while she is trying to fill a calendar.
+
+  **Nov 30 2026: this component only ever renders on /pricing, and that is
+  now load-bearing.** Prices are on one route, so every figure below is
+  here on purpose and none of it may be lifted onto another page. The
+  fixed-scope figures live beside it in the same route's own band; the
+  welcome book's figure is in `homeBands.pricing.note`, also here.
 
   `appOffer` in lib/content.ts still holds the numbers and still drives
   `appFounding`, so restoring a price is reverting one block rather than
@@ -32,7 +43,10 @@ const CUSTOM_BULLETS = [
 ];
 
 export default function Pricing() {
-  const appFounding = appOffer.spotsRemaining > 0;
+  // A boolean, deliberately. The number behind it is never rendered: a
+  // count of spots left is a claim about demand the site cannot back.
+  /* One switch, from lib/content.ts. See the comment on it: a boolean
+     cannot drift into a count the site cannot back. */
 
   return (
     <section
@@ -85,9 +99,9 @@ export default function Pricing() {
 
                 Nov 2026: Meg is about to start posting to find website work
                 and the thing she least wants is somebody deciding she is out
-                of reach before they ask. $1,500 struck through $2,500 was
-                the largest number on the site and the first one a visitor
-                met on this page.
+                of reach before they ask. A struck-through pair of figures
+                was the largest number on the site and the first one a
+                visitor met on this page.
 
                 `appOffer` is still in lib/content.ts with its numbers, so
                 putting the price back is reverting this block, not
@@ -125,8 +139,11 @@ export default function Pricing() {
           {/* Care Plan */}
                       <article className="group corner-accents flex h-full flex-col rounded-2xl border border-line bg-surface/60 p-7 transition-all duration-300 hover:-translate-y-1 hover:border-signal/40 hover:bg-surface/80 hover:shadow-[0_28px_60px_-32px_rgba(11,23,34,0.35)] active:scale-[0.99]">
               <p className="text-xs text-faint">Care Plan</p>
+              {/* Read from `carePlan`, which is this figure's one author.
+                  It was typed here, the only amount on the site a component
+                  owned rather than the content module. */}
               <p className="mt-4 font-display text-3xl text-ink">
-                $49
+                ${carePlan.monthly}
                 <span className="text-[1rem] text-faint">/mo</span>
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-faint">
@@ -176,10 +193,17 @@ export default function Pricing() {
               Not ready to commit? Book a free 15-min call
               <span aria-hidden="true">→</span>
             </BookCall>
-            {appFounding && (
+            {/*
+              The rate is named here, which is the name Meg chose: "Early
+              client rate". `appFounding` is read as "is it still open" and
+              never as a figure, so this line states the limit and never a
+              running count of who has claimed it.
+            */}
+            {earlyClientRateOpen && (
               <p className="max-w-sm text-xs leading-relaxed text-faint">
-                Early clients get the best rate M Studio offers, in exchange for
-                a testimonial and permission to show the site in this portfolio.
+                Early client rate: the first {EARLY_CLIENT_LIMIT} clients get the
+                best rate M Studio offers, in exchange for a testimonial and
+                permission to show the site in this portfolio.
               </p>
             )}
           </div>

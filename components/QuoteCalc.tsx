@@ -16,6 +16,16 @@ import { trackTool } from "@/lib/track";
   Tiers, size fields, and add-ons are config per industry below — reasonable
   placeholder numbers for Lawn care / Handyman / Pet care (Cleaning is the
   original, real-world-tuned tier). Meg: tune INDUSTRIES after launch.
+
+  **Nov 30 2026, when prices moved to one page: the figures here stayed, and
+  this is the decision.** None of them is a price M Studio charges. They are
+  what a cleaning or lawn-care business would quote its own customer, priced
+  from that trade's rates, and the tool is a working demonstration of the
+  "get a price now" widget this studio builds into a client's site. Stripping
+  them would leave a calculator that computes nothing, which demonstrates
+  nothing. They are also not on arrival: `components/Playground.tsx` opens
+  /tools on the QR tool, so a visitor reaches these only by picking this tool
+  and then entering their own job.
 */
 
 type Industry = "cleaning" | "lawn" | "handyman" | "petcare";

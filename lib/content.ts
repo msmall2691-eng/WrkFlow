@@ -139,17 +139,70 @@ export const aboutPage = {
 } as const;
 
 /*
-  Founding offer for custom builds (websites, web apps, tools) — the studio's
-  entry price since the $749 Starter site tier was retired (Oct 2026).
-  `spotsRemaining` is maintained BY HAND (decrement it as each founding spot
-  sells); never computed or animated from fake activity. At 0 the card reverts
-  to `fullPrice` and the founding line stops rendering.
+  **Early client rate, Nov 30 2026.** Meg named the discount herself and the
+  word matters: not "intro", not "launch", not "founding". Her buyers are
+  contractors, admin firms and short-term-rental hosts, and startup
+  vocabulary reads to them as somebody practising on their business.
+
+  It is limited by a number of clients rather than by a date, and
+  `EARLY_CLIENT_LIMIT` is the only place that number is written. Every
+  mention of it in copy interpolates this constant, so moving the limit is
+  one line here rather than a hunt through prose.
+
+  **A limit is not a count.** Nothing on the site says how many are left or
+  draws a progress bar: that would be a statistic about demand the site
+  cannot back, which is the first rule in CLAUDE.md. `spotsRemaining` below
+  is maintained by hand and is read only as a boolean, "is the rate still
+  open", never rendered as a figure.
 */
+export const EARLY_CLIENT_LIMIT = 10;
+
+/*
+  Early client offer for custom builds (websites, web apps, tools).
+
+  `price`/`fullPrice` are kept because the pricing page is where money is
+  allowed to live and restoring a figure there is reverting one block
+  rather than rebuilding data. Nothing else may read them: the root social
+  card used to print `price` into every shared link, which put a figure in
+  front of people who had not opened the site yet.
+*/
+/*
+  **`earlyClientRateOpen` is a switch Meg flips, and it replaced a counter
+  that could only ever lie.**
+
+  This held `totalSpots` and `spotsRemaining`, both set to
+  `EARLY_CLIENT_LIMIT`, and the pricing page decided whether to advertise
+  the rate with `spotsRemaining > 0`. Two things were wrong with that.
+  The field is named as a live count, so the next person to touch it
+  maintains one by hand, and a hand-maintained count on a public page is
+  a statistic the site cannot back, which is the first rule here. And
+  because it was pinned to the limit it was never going to reach zero, so
+  the gate could not close: the site would still be offering "the first
+  10 clients" to the eleventh, which is a promise breaking itself on the
+  page most likely to be shared.
+
+  A boolean cannot drift into a claim. The site says the rate applies to
+  the first `EARLY_CLIENT_LIMIT` clients and never says how many are
+  left; when the tenth signs, this goes to `false` and every mention
+  disappears from every page at once. That is a manual gate, and manual
+  is the honest option here: the alternative is a number nobody is
+  counting.
+*/
+export const earlyClientRateOpen = true;
+
 export const appOffer = {
-  totalSpots: 10,
-  spotsRemaining: 10,
   price: 1500,
   fullPrice: 2500,
+} as const;
+
+/*
+  Care Plan — the one monthly figure on the pricing page. It was a literal
+  inside `components/Pricing.tsx`, the only amount on the site with no
+  author in this file; a component that types its own price is a component
+  that can disagree with the price list.
+*/
+export const carePlan = {
+  monthly: 49,
 } as const;
 
 /*
@@ -1048,7 +1101,16 @@ export const marketItems: MarketItem[] = [
       "House rules + a checkout checklist",
       "Your own link & QR code, yours to own",
     ],
-    price: "$99 intro · reg. $149",
+    /* No amount: every reader of this field is dormant today, and a figure
+       sitting here is a figure that renders the day one wakes up. */
+    /* Not "Early client rate" here. This array is dormant: every reader
+       of it is a component with no caller, so nothing renders this
+       string today. That is exactly why it should not name the rate.
+       A conditional claim sitting in data nothing reads is a hole
+       waiting for whoever restores a caller, and they would have no
+       reason to know the label needs gating. The rate is named only
+       where `earlyClientRateOpen` can reach. */
+    price: "Quoted in writing",
     liveUrl: "https://keystonestay.maineclean.co",
     /*
       No `featured` flag: /marketplace now gives the welcome book its own
@@ -1568,8 +1630,11 @@ export const toolsPage = {
 /*
   Digital Welcome Book — content for the dedicated /welcome-book landing page.
   Kept here so the campaign copy is a one-file edit. `introPrice` is the
-  founding price for the first few; bump the page over to `regularPrice` by
-  editing here once the founding run is done. `demoUrl` is the real, live
+  early client rate and `regularPrice` is what it becomes after the first
+  `EARLY_CLIENT_LIMIT` clients. **Both are read on the pricing page only.**
+  /welcome-book names the rate and quotes no figure, because a landing page
+  is where somebody decides whether the thing is for them, not what it
+  costs. `demoUrl` is the real, live
   example (Meg's own Maine rental) — it embeds and links straight from the page.
 */
 export const welcomeBook = {
@@ -1623,7 +1688,19 @@ export const welcomeBook = {
     },
     {
       q: "What does it cost?",
-      a: "$99 for the first few books at the founding price, then $149. One-time, with no monthly app fee, and the book is yours.",
+      /* No figure here: this answer renders on /welcome-book, and prices
+         live on the pricing page. The early client rate is named rather
+         than priced, and the limit comes from EARLY_CLIENT_LIMIT. */
+      /* Built from the switch, not written around it. Two mentions of the
+         limit lived in data strings like this one while the switch only
+         reached the JSX, so flipping it would have left the promise
+         standing in a FAQ answer and in the pricing note. A gate with a
+         hole in it reads as a gate, which is worse than none. */
+      a: `One-time, with no monthly app fee, and the book is yours to keep.${
+        earlyClientRateOpen
+          ? ` The early client rate applies to the first ${EARLY_CLIENT_LIMIT} clients, and the figure comes back in writing with the details.`
+          : " The figure comes back in writing with the details."
+      }`,
     },
     {
       q: "How long does it take?",
@@ -1800,7 +1877,13 @@ export const homeBands = {
     /* The sentence that has sat in a comment above `smallProjects` since
        those prices were written. It belongs on the page. */
     lede: "Estimates for a single, agreed piece of work. Final quotes follow review.",
-    note: `Full websites, apps and custom tools are quoted to your scope. At the other end, the calculators on this site are free to use today, and the Digital Welcome Book for a short-term rental is $${welcomeBook.introPrice} intro, reg. $${welcomeBook.regularPrice}.`,
+    /* "intro, reg." became the early client rate, in Meg's own wording, and
+       the limit is interpolated rather than typed. */
+    note: `Full websites, apps and custom tools are quoted to your scope. At the other end, the calculators on this site are free to use today, and the Digital Welcome Book for a short-term rental is ${
+      earlyClientRateOpen
+        ? `$${welcomeBook.introPrice} at the early client rate for the first ${EARLY_CLIENT_LIMIT} clients, $${welcomeBook.regularPrice} after that`
+        : `$${welcomeBook.regularPrice}`
+    }.`,
   },
   start: {
     eyebrow: "Start a project",
