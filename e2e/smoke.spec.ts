@@ -21,6 +21,8 @@ import { turnoverEmailSummary, type Turnover } from "../lib/ical";
 import { MAX_SUMMARY_LEN } from "../lib/toolLead";
 import { integrations, resolveProof } from "../lib/integrations";
 import { CAST } from "../lib/ocean";
+import { siteNav } from "../lib/content";
+import { industriesPresent, typesPresent } from "../lib/catalog";
 import { LABELS as HOME_CATEGORY_LABELS } from "../components/home/WorkGrid";
 
 /*
@@ -1080,7 +1082,18 @@ test("the nav reaches the demos showcase", async ({ page }) => {
   */
   await page.goto("/services");
 
-  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Demos" });
+  /*
+    **It is a row inside the Examples dropdown now, not a top-level
+    item** (Nov 30 2026, the five-item nav). The promise is unchanged and
+    is still followed rather than counted: a visitor can reach the demos
+    from the header on any page. What changed is that it takes the keypress
+    or the click that opens the menu first, and asserting that is the
+    point — a dropdown whose rows cannot be opened hides a link exactly as
+    thoroughly as deleting it.
+  */
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("button", { name: "Examples" }).click();
+  const link = main.getByRole("link", { name: "Demos you can click" });
   await expect(link, "the main nav should offer Demos").toHaveCount(1);
 
   await link.click();
@@ -1534,7 +1547,16 @@ test("the site does not change shape when you click", async ({ page }) => {
   for (const route of chromed) {
     await page.goto(route);
     await expect(
-      page.locator("header").getByRole("link", { name: "Services" }),
+      /*
+        **"Free tools" rather than "Services", Nov 30 2026.** The bar has
+        five items now and Services is not one of them — it is in the
+        footer, in the phone menu and in ⌘K. The thing this line is for is
+        unchanged: a route wearing its own hand-rolled header would not
+        carry the shared nav's items. It is deliberately one of the plain
+        links rather than Catalog, whose parent is a `<button>` that opens
+        a panel and so is not a link to find.
+      */
+      page.locator("header").getByRole("link", { name: "Free tools" }),
       `${route} should carry the site's own nav, not a page-local header`,
     ).toHaveCount(1);
   }
@@ -2784,6 +2806,13 @@ test("the header says which page you are on", async ({ page }) => {
     the slot is correctly filled before anybody scrolls, and the old
     literal no longer matches the label.
 
+    **And the label itself changed again on Nov 30 2026**, when the two
+    nav lists became one: the work band's item is `/#work` labelled
+    "Examples" now, where the homepage's own list called it "The work".
+    The literal below follows it. What is asserted is unchanged, which is
+    the point of saying so: the promise is that the bar names the band
+    being read, not that it names it with any particular word.
+
     So what is asserted is the promise rather than the old page's
     geometry: the bar names the band being read, and never a placeholder.
     It still cannot pass by accident. A dead spy names nothing and fails
@@ -2803,7 +2832,7 @@ test("the header says which page you are on", async ({ page }) => {
   await expect(
     page.locator("header .here"),
     "in the work band, the homepage header should name it",
-  ).toContainText("The work");
+  ).toContainText("Examples");
   await expect(
     page.locator("header .here"),
     'the homepage slot names the band being read, never a placeholder like "Home"',
@@ -3513,4 +3542,132 @@ test("the GitHub proof on /about shows a real capture and links to the profile",
     "https://github.com/msmall2691-eng",
   );
   await expect(link).toHaveAttribute("rel", /noreferrer/);
+});
+
+/*
+  The nav's dropdowns, and every door behind them.
+
+  **Two failures are being guarded and neither one looks broken.**
+
+  *One: a door that opens on nothing.* The Catalog and Industries rows are
+  filtered catalog URLs rather than pages of their own — written out above
+  `siteNav`, where the trade is argued — and the query values are
+  `CatalogType` and `CatalogIndustry` spellings typed as literals, because
+  `lib/catalog.ts` imports `lib/content.ts` and so the nav cannot be built
+  from the catalog without a cycle. A typo there renders a perfectly good
+  catalog page with the filter silently ignored, or a filter that matches
+  no rows. So every href is followed and the page is asked to show its
+  filtered result, which is the only version of this check that fails when
+  a visitor would land somewhere useless.
+
+  *Two: a menu a keyboard cannot open.* The parent is a `<button>` so
+  Enter and Space work without a handler, and the arrow keys and Escape
+  are `components/SiteNav.tsx`'s own. Asserted by pressing them and
+  reading `document.activeElement`, because a dropdown whose rows render
+  and cannot be reached renders exactly like one that can.
+*/
+test("every door in the nav opens, by keyboard, onto something", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  /* Followed from a converted inner page rather than the homepage, so the
+     bar under test is the in-flow mount as well as the fixed one. */
+  /* **No door is offered that the data cannot answer.** The query values
+     are literals in `lib/content.ts` (it cannot import the catalog, which
+     imports it), so this is where they are checked against the catalog's
+     own `typesPresent()` and `industriesPresent()` — the same functions
+     the browser's filter rows are built from. A door the catalog has
+     nothing behind renders a perfectly good "nothing matches" page, which
+     is a product line claimed by a nav item and backed by nothing. */
+  for (const node of siteNav) {
+    for (const row of node.items ?? []) {
+      const q = new URL(row.href, "https://x").searchParams;
+      const type = q.get("type");
+      const industry = q.get("industry");
+      if (type)
+        expect(typesPresent(), `nav offers "${row.label}" and the catalog has no ${type}`).toContain(type);
+      if (industry)
+        expect(
+          industriesPresent(),
+          `nav offers "${row.label}" and the catalog has nothing in ${industry}`,
+        ).toContain(industry);
+      await page.goto(row.href);
+      await expect(
+        page.locator("main h1"),
+        `${row.href} (${row.label}) should render a page`,
+      ).toBeVisible();
+      /* A filtered catalog URL has to actually be filtered, and the
+         browser's own refusal copy is a pass as much as a result is: what
+         may not happen is the filter being ignored. */
+      if (row.href.includes("?")) {
+        const live = page.locator("[aria-pressed='true']");
+        expect(
+          await live.count(),
+          `${row.href} rendered no pressed filter, so the query was ignored`,
+        ).toBeGreaterThan(0);
+      }
+    }
+  }
+
+  await page.goto("/catalog");
+  const parent = page.getByRole("button", { name: "Industries" });
+
+  /* Space opens it. A link cannot do this, which is why the parent is a
+     button and the destination is the panel's own first row. */
+  await parent.focus();
+  await page.keyboard.press("Space");
+  await expect(parent).toHaveAttribute("aria-expanded", "true");
+
+  /* And the rows are reachable from the keyboard that opened them. */
+  await page.keyboard.press("ArrowDown");
+  const first = await page.evaluate(() => document.activeElement?.textContent ?? "");
+  expect(first, "ArrowDown should land on the first row").toContain("Cleaning");
+  await page.keyboard.press("ArrowDown");
+  const second = await page.evaluate(() => document.activeElement?.textContent ?? "");
+  expect(second, "ArrowDown should walk the rows").not.toBe(first);
+
+  /* Escape closes it and gives focus back to the thing it came from, so a
+     visitor is not dropped at the top of the document. */
+  await page.keyboard.press("Escape");
+  await expect(parent).toHaveAttribute("aria-expanded", "false");
+  expect(
+    await page.evaluate(() => document.activeElement?.tagName ?? ""),
+    "Escape should return focus to the button",
+  ).toBe("BUTTON");
+});
+
+/*
+  The free-tools card names a number, and /tools names the same number.
+
+  This asserts one RENDERED page against the other, deliberately not
+  against `FREE_TOOL_COUNT`. Both now derive from that constant, so a
+  test comparing either to it is a tautology that cannot fail — and the
+  failure this guards is exactly what a tautology misses: the catalog
+  card said "8 free business tools" and linked seven of the nine, for as
+  long as the Turnover Planner had existed, while /tools said 9 two
+  clicks away. Nothing in the suite noticed, because nothing compared
+  the two places the site says it out loud.
+
+  A count is a claim about evidence, which is the first rule in
+  CLAUDE.md, and the rule it already applies to the project count under
+  each service door. This is the same check for the other number the
+  site quotes about itself.
+*/
+test("the free-tools card and /tools agree on how many tools there are", async ({ page }) => {
+  await page.goto("/tools");
+  const onTools = (await page.locator("body").innerText()).match(
+    /(\d+)\s*free tools below/,
+  );
+  expect(onTools, "/tools should state a tool count").not.toBeNull();
+  const stated = Number(onTools![1]);
+  expect(stated).toBeGreaterThan(0);
+
+  await page.goto("/catalog");
+  const card = page.getByText(/\d+ free business tools/).first();
+  await expect(card, "the catalog should carry the free-tools card").toBeVisible();
+  const claimed = Number((await card.innerText()).match(/(\d+)/)![1]);
+
+  expect(
+    claimed,
+    `the catalog card claims ${claimed} free tools and /tools shows ${stated}`,
+  ).toBe(stated);
 });

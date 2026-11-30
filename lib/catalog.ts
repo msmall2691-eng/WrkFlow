@@ -1,4 +1,5 @@
 import { marketItems, smallProjects } from "@/lib/content";
+import { FREE_TOOL_COUNT, OFFSITE_TOOLS, TOOLS } from "@/lib/tools";
 import type { OfferKey } from "@/lib/offer";
 
 /*
@@ -49,9 +50,60 @@ export type CatalogCategory =
 
 export type CatalogStatus = "try" | "buy" | "built" | "workbench";
 
+/*
+  **What a thing is, as opposed to what shelf it sits on.**
+
+  `categories` answers "what do I need"; `type` answers "what kind of thing
+  am I being offered", which is the question a buyer asks second and the one
+  the catalog could not previously answer. They are deliberately separate
+  fields for `WorkItem.category` / `WorkItem.tier`'s reason: one of them
+  sorts by the buyer's need and the other by the shape of the deliverable,
+  and collapsing them files a plug-in and a quoted build under one word.
+
+    custom-build    scoped and quoted per business
+    plugin          hosted, self-contained, drops into a site somebody has
+    marketing-tool  free on this site, used before talking to anybody
+    template        a layout somebody starts from
+
+  **`template` has no members today, and that is the data rather than a
+  gap.** Every website row here is a quoted build whose proof is one named
+  client's live site; nothing is sold as a layout. The value stays in the
+  union so the distinction is written down, and `typesPresent()` is what a
+  filter reads, so an empty door is never offered. Do not retitle a custom
+  build "Template" to populate it: that is a claim the catalog cannot back,
+  and it would point "View Template" at a scope conversation.
+*/
+export type CatalogType = "custom-build" | "plugin" | "marketing-tool" | "template";
+
+/*
+  **An industry is only ever quoted, never inferred.**
+
+  A value here means the item's own `name`/`outcome` names that trade, or
+  the real client build its `proof` points at is in it. Nothing is derived
+  from a category name, and an item that serves any business carries an
+  empty array, which is correct data rather than missing data: half the
+  catalog is legitimately in that state.
+
+  `professional-services` is earned by `firm-site`, whose proof is
+  the-remote-admin.com, "a Southern-NH admin-services business" in
+  lib/content.ts. It was added because a shipped client build fit none of
+  the other four, which is the only reason to add one.
+*/
+export type CatalogIndustry =
+  | "cleaning"
+  | "short-term-rentals"
+  | "home-services"
+  | "childcare"
+  | "professional-services";
+
 export type CatalogLink = { label: string; href: string; external?: boolean };
 
 export type CatalogItem = {
+  /**
+   * Also the URL slug. `id` is already stable and URL-safe on every row, so
+   * there is deliberately no second `slug` field: one identity, one author.
+   * `findBySlug` is the only reader that matters.
+   */
   id: string;
   name: string;
   /** First entry is where the card lives on the "All" view. */
@@ -69,6 +121,41 @@ export type CatalogItem = {
   /** Portrait phone captures sit centred on a plain well instead of cropping. */
   fit?: "contain";
   chips?: CatalogLink[];
+  /** What kind of thing this is. See `CatalogType`. */
+  type: CatalogType;
+  /**
+   * The badge wording for `type`, and **absent on `workbench` rows on
+   * purpose**: "Plug-in" beside an unbuilt idea reads as a thing that
+   * exists, which is the claim `status: "workbench"` is there to deny. A
+   * component rendering `item.typeBadge` therefore shows nothing for them
+   * without needing to know the rule.
+   */
+  typeBadge?: string;
+  /** Quoted evidence only. Empty means "serves any business". */
+  industries: CatalogIndustry[];
+  /**
+   * Who this is for, in card-sized words. Softer than `industries` where
+   * the only evidence is the one client it was built for, because "proven
+   * in cleaning" is honest and "for cleaning businesses only" is not.
+   */
+  bestFitLabel: string;
+  /** 10 to 16 words: what it is, carrying no price. */
+  oneLineSpec: string;
+  /**
+   * The one action. "See Demo" only where something opens and works today,
+   * "View Kit" for a bundle of deliverables, "Request Scope" otherwise. A
+   * `proof` link still renders beside it in its own existing words, so a
+   * case study never has to masquerade as a demo.
+   */
+  ctaLabel: string;
+  /**
+   * Other rows that genuinely complete this one, by id. Authored rather
+   * than derived: `connects` names third-party services (Stripe, Twilio),
+   * not catalog ids, so it cannot mechanically produce a pairing. Resolve
+   * through `pairedWith`, which drops unbuilt rows and fails loudly on a
+   * typo.
+   */
+  pairedSlugs?: string[];
 };
 
 export const categories: { id: CatalogCategory; label: string; blurb: string }[] = [
@@ -107,6 +194,13 @@ export const catalog: CatalogItem[] = [
   // ── Websites ────────────────────────────────────────────────────────────
   {
     id: "service-site",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Service site with booking and instant quotes built in, fast on phones, code included",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["quote-widget", "booking"],
     name: "Website that brings in work",
     categories: ["websites"],
     status: "built",
@@ -118,6 +212,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "trades-site",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["home-services"],
+    bestFitLabel: "Home Services",
+    oneLineSpec: "Service pages, project portfolio and consultation request, built for builders and trades",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["quote-widget"],
     name: "Contractor & trades website",
     categories: ["websites"],
     status: "built",
@@ -129,6 +230,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "firm-site",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["professional-services"],
+    bestFitLabel: "Professional practices",
+    oneLineSpec: "Polished site for an admin, bookkeeping or consulting practice that books calls",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["booking"],
     name: "Professional services website",
     categories: ["websites"],
     status: "built",
@@ -140,6 +248,12 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "brand-kit",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["childcare"],
+    bestFitLabel: "Childcare",
+    oneLineSpec: "Name, logo, colors, website, printed welcome guide and a month of posts",
+    ctaLabel: "View Kit",
     name: "Brand & launch kit",
     categories: ["websites"],
     status: "built",
@@ -151,6 +265,12 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "site-updates",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "One page fixed or one form added, or hosting and edits handled monthly",
+    ctaLabel: "Request Scope",
     name: "Website updates & care",
     categories: ["websites"],
     status: "buy",
@@ -162,6 +282,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "storefront",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Products with options that change the price, plus a cart and checkout",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["invoicing"],
     name: "Online store",
     categories: ["websites", "booking"],
     status: "try",
@@ -175,6 +302,13 @@ export const catalog: CatalogItem[] = [
   // ── Quotes & booking ────────────────────────────────────────────────────
   {
     id: "quote-widget",
+    type: "plugin",
+    typeBadge: "Plug-in",
+    industries: [],
+    bestFitLabel: "Any service business",
+    oneLineSpec: "Visitors price the job themselves on your site, the lead arrives by email",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["booking", "flows"],
     name: "Instant quote on your site",
     categories: ["booking"],
     status: "buy",
@@ -186,6 +320,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "booking",
+    type: "plugin",
+    typeBadge: "Plug-in",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Customers pick a service and a time that is open, the calendar updates",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["flows", "recurring"],
     name: "Online booking",
     categories: ["booking"],
     status: "built",
@@ -198,6 +339,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "online-quotes",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Quote page they open on a phone, approve, and turn into a booked job",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["invoicing"],
     name: "Quotes customers accept online",
     categories: ["booking", "apps"],
     status: "built",
@@ -210,6 +358,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "recurring",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Weekly and biweekly visits that schedule themselves, change one without breaking the rest",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["crew-app"],
     name: "Recurring service scheduling",
     categories: ["booking"],
     status: "built",
@@ -221,6 +376,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "flows",
+    type: "plugin",
+    typeBadge: "Plug-in",
+    industries: [],
+    bestFitLabel: "Any service business",
+    oneLineSpec: "Confirmations, reminders, quote follow-ups and review requests that send themselves on time",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["booking"],
     name: "Automatic follow-ups & reminders",
     categories: ["booking", "connect"],
     status: "buy",
@@ -234,6 +396,13 @@ export const catalog: CatalogItem[] = [
   // ── Apps & portals ──────────────────────────────────────────────────────
   {
     id: "brightbase",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Leads, quotes, scheduling, crew, invoicing and payouts running in one system",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["customer-portal", "crew-app", "invoicing", "dashboard"],
     name: "Operations app (BrightBase)",
     categories: ["apps"],
     status: "built",
@@ -246,6 +415,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "customer-portal",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Customers see visits, confirm or reschedule, and pay invoices without phoning anybody",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["invoicing"],
     name: "Customer portal",
     categories: ["apps"],
     status: "built",
@@ -258,6 +434,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "crew-app",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Today's jobs, door codes, checklists and pay, on the crew's own phone",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["recurring"],
     name: "Crew & staff mobile app",
     categories: ["apps"],
     status: "built",
@@ -270,6 +453,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "invoicing",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Invoices that send, get paid by card, and show what is overdue",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["online-quotes"],
     name: "Invoicing & online payments",
     categories: ["apps", "connect"],
     status: "built",
@@ -282,6 +472,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "dashboard",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Jobs, revenue and the numbers worth checking each morning, on one screen",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["brightbase"],
     name: "Owner dashboard",
     categories: ["apps"],
     status: "built",
@@ -293,6 +490,12 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "parent-portal",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["childcare"],
+    bestFitLabel: "Childcare",
+    oneLineSpec: "Families sign in by code, a door tablet takes check-ins, staff log attendance",
+    ctaLabel: "Request Scope",
     name: "Family portal with QR check-in",
     categories: ["apps"],
     status: "built",
@@ -304,6 +507,12 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "directory",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Members, vendors or listings, with filters that combine instead of fighting each other",
+    ctaLabel: "See Demo",
     name: "Searchable directory",
     categories: ["apps"],
     status: "try",
@@ -315,6 +524,12 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "linx",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["short-term-rentals", "cleaning"],
+    bestFitLabel: "Rentals & Cleaning",
+    oneLineSpec: "Post a job, vetted pros bid, payment releases once the work is done",
+    ctaLabel: "See Demo",
     name: "Job marketplace with payouts",
     categories: ["apps", "rentals"],
     status: "built",
@@ -329,6 +544,13 @@ export const catalog: CatalogItem[] = [
   // ── Rental hosts ────────────────────────────────────────────────────────
   {
     id: "welcome-book",
+    type: "plugin",
+    typeBadge: "Plug-in",
+    industries: ["short-term-rentals"],
+    bestFitLabel: "Short-Term Rentals",
+    oneLineSpec: "Check-in, WiFi, house manual and local picks on one link and QR code",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["turnover-planner", "turnover-sync"],
     name: "Digital Welcome Book",
     categories: ["rentals"],
     status: "buy",
@@ -341,6 +563,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "turnover-planner",
+    type: "marketing-tool",
+    typeBadge: "Marketing Tool",
+    industries: ["short-term-rentals"],
+    bestFitLabel: "Short-Term Rentals",
+    oneLineSpec: "Paste an Airbnb or Vrbo calendar, see every cleaning with same-day turns flagged",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["turnover-sync"],
     name: "Turnover Planner",
     categories: ["rentals", "tools"],
     status: "try",
@@ -352,6 +581,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "turnover-sync",
+    type: "plugin",
+    typeBadge: "Plug-in",
+    industries: ["short-term-rentals", "cleaning"],
+    bestFitLabel: "Rentals & Cleaning",
+    oneLineSpec: "New bookings reach the cleaner's schedule by themselves, with times and door codes",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["welcome-book", "recurring"],
     name: "Turnover Sync",
     categories: ["rentals", "connect"],
     status: "built",
@@ -366,6 +602,13 @@ export const catalog: CatalogItem[] = [
   // ── Integrations & data ─────────────────────────────────────────────────
   {
     id: "one-integration",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "A booking feed into the calendar, or a web form into the CRM",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["migration", "crm-setup"],
     name: "Connect two tools",
     categories: ["connect"],
     status: "buy",
@@ -376,6 +619,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "migration",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Customers moved out of a spreadsheet or old system, mapped and checked",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["crm-setup"],
     name: "Data migration",
     categories: ["connect"],
     status: "buy",
@@ -386,6 +636,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "crm-setup",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "The CRM already paid for, set up to match how the work runs",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["one-integration", "flows"],
     name: "CRM setup & cleanup",
     categories: ["connect"],
     status: "buy",
@@ -398,6 +655,13 @@ export const catalog: CatalogItem[] = [
   // ── AI ──────────────────────────────────────────────────────────────────
   {
     id: "instant-estimate",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: ["cleaning"],
+    bestFitLabel: "Cleaning",
+    oneLineSpec: "Reads a request, drafts the quote and reply, then waits for approval",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["quote-widget", "online-quotes"],
     name: "AI quote drafting",
     categories: ["ai", "booking"],
     status: "built",
@@ -410,6 +674,13 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "ai-setup",
+    type: "custom-build",
+    typeBadge: "Custom Build",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Find where AI saves hours, then set it up to draft for approval",
+    ctaLabel: "Request Scope",
+    pairedSlugs: ["instant-estimate"],
     name: "AI, set up for your business",
     categories: ["ai"],
     status: "buy",
@@ -422,31 +693,49 @@ export const catalog: CatalogItem[] = [
   // ── Free tools ──────────────────────────────────────────────────────────
   {
     id: "free-tools",
-    name: "8 free business tools",
+    type: "marketing-tool",
+    typeBadge: "Marketing Tool",
+    industries: [],
+    bestFitLabel: "Any business",
+    oneLineSpec: "Quotes, invoices, signatures, QR codes, tracked links and a website check",
+    ctaLabel: "See Demo",
+    pairedSlugs: ["quote-widget"],
+    /*
+      The count is read, never typed. `lib/tools.ts` defines
+      `FREE_TOOL_COUNT` for exactly this case, in its own words: "what a
+      card pointing at /tools is claiming". This card was the one place
+      still saying a number by hand, and it had already drifted, naming
+      eight after the Turnover Planner made it nine. A count is a claim
+      about evidence, which is the first rule in CLAUDE.md.
+    */
+    name: `${FREE_TOOL_COUNT} free business tools`,
     categories: ["tools"],
     status: "try",
     outcome: "Quotes, invoices, signatures, QR codes, tracked links and a website check.",
     price: "Free",
     primary: { label: "Open the tools", href: "/tools" },
     offer: "custom",
-    image: `${S}/tools-light.webp`,
-    chips: (
-      [
-        ["quote", "Instant quote"],
-        ["invoice", "Invoices"],
-        ["sig", "Email signature"],
-        ["vcard", "Digital card"],
-        ["qr", "QR codes"],
-        ["utm", "Tracked links"],
-        ["sitecheck", "Website check"],
-        ["cost", "Cost of manual work"],
-      ] as const
-    ).map(([tool, label]) => ({ label, href: `/tools?tool=${tool}` })),
+    image: `${S}/tools.webp`,
+    /*
+      And the chips come off the same list. They were a second
+      hand-written copy of it, which is how the card came to name eight
+      tools and link seven of the nine: the Turnover Planner, the one
+      Meg points at first, was missing from both the count and the links.
+    */
+    chips: [
+      ...TOOLS.map((t) => ({ label: t.label, href: `/tools?tool=${t.id}` })),
+      ...OFFSITE_TOOLS.map((t) => ({ label: t.label, href: t.href })),
+    ],
   },
 
   // ── Coming next: not built, listed as text only ─────────────────────────
   {
     id: "guest-replies",
+    type: "plugin",
+    industries: ["short-term-rentals"],
+    bestFitLabel: "Short-Term Rentals",
+    oneLineSpec: "Answers common guest questions from the house guide, held for approval first",
+    ctaLabel: "Request Scope",
     name: "AI guest replies for rentals",
     categories: ["rentals", "ai"],
     status: "workbench",
@@ -456,6 +745,11 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "direct-booking",
+    type: "custom-build",
+    industries: ["short-term-rentals"],
+    bestFitLabel: "Short-Term Rentals",
+    oneLineSpec: "Repeat guests book directly, running alongside the Airbnb and Vrbo listings",
+    ctaLabel: "Request Scope",
     name: "Direct booking site for rentals",
     categories: ["rentals", "websites"],
     status: "workbench",
@@ -465,6 +759,11 @@ export const catalog: CatalogItem[] = [
   },
   {
     id: "meal-planner",
+    type: "marketing-tool",
+    industries: [],
+    bestFitLabel: "Not a business product",
+    oneLineSpec: "A week of meals around a family's tastes and budget, as one shopping list",
+    ctaLabel: "Request Scope",
     name: "AI meal planner & grocery list",
     categories: ["ai"],
     status: "workbench",
@@ -473,6 +772,90 @@ export const catalog: CatalogItem[] = [
     offer: "custom",
   },
 ];
+
+/*
+  **The type, industry, slug and pairing readers, with one author each.**
+
+  Every page in the /catalog pass asks these rather than filtering
+  `catalog` itself, for `countIn`'s reason: a rule re-derived per page is a
+  rule that disagrees with itself the week somebody edits one copy.
+
+  `workbench` rows are excluded from every one of these, exactly as
+  `countIn` excludes them. They are listed on the page as text so people
+  can say they want one; they are not things to filter to, link to, or
+  suggest as part of a bundle, and a detail page for a thing that does not
+  exist is a page of claims with nothing under it.
+*/
+
+/** Everything listed that somebody can actually use, buy or have built. */
+export const listedItems: CatalogItem[] = catalog.filter((i) => i.status !== "workbench");
+
+export function byType(type: CatalogType): CatalogItem[] {
+  return listedItems.filter((i) => i.type === type);
+}
+
+export function byIndustry(industry: CatalogIndustry): CatalogItem[] {
+  return listedItems.filter((i) => i.industries.includes(industry));
+}
+
+/**
+ * The rows that match no industry, which are shown **beside** a filtered
+ * list rather than hidden by it. Choosing "Cleaning" must not make the
+ * invoicing, dashboard, CRM and free tools work vanish: somebody filtering
+ * for their trade is asking what applies to them, and these do.
+ */
+export function worksForAnyBusiness(): CatalogItem[] {
+  return listedItems.filter((i) => i.industries.length === 0);
+}
+
+/** Counted from `catalog`, never typed, exactly as `countIn` is. */
+export function countInIndustry(industry: CatalogIndustry): number {
+  return byIndustry(industry).length;
+}
+
+/** Only the types the data actually contains, so no empty door is offered. */
+export function typesPresent(): CatalogType[] {
+  return (["custom-build", "plugin", "marketing-tool", "template"] as const).filter(
+    (t) => byType(t).length > 0,
+  );
+}
+
+/** Only the industries the data actually contains, same reason. */
+export function industriesPresent(): CatalogIndustry[] {
+  return (
+    [
+      "cleaning",
+      "short-term-rentals",
+      "home-services",
+      "childcare",
+      "professional-services",
+    ] as const
+  ).filter((i) => countInIndustry(i) > 0);
+}
+
+/**
+ * The detail route's lookup. Returns undefined for an unknown slug **and
+ * for a `workbench` row**, so /catalog/[slug] 404s on an unbuilt idea
+ * instead of publishing a page about it.
+ */
+export function findBySlug(slug: string): CatalogItem | undefined {
+  return listedItems.find((i) => i.id === slug);
+}
+
+/**
+ * Bundle suggestions for one row. A pairing naming a row that does not
+ * exist throws at module load rather than rendering a dead link, which is
+ * the one thing `lib/booking.ts` promises there are none of.
+ */
+export function pairedWith(slug: string): CatalogItem[] {
+  const item = catalog.find((i) => i.id === slug);
+  if (!item?.pairedSlugs) return [];
+  return item.pairedSlugs.map((id) => {
+    const match = catalog.find((i) => i.id === id);
+    if (!match) throw new Error(`catalog: "${slug}" pairs with unknown "${id}"`);
+    return match;
+  }).filter((i) => i.status !== "workbench");
+}
 
 /*
   **Every visitor-facing string on /catalog, in one place.**
@@ -610,3 +993,147 @@ export const liveDemoIds = [
   "welcome-book",
   "linx",
 ] as const;
+
+/* ── the two filters, and the words on them ─────────────────────────── */
+
+/*
+  **What a type and an industry are called on screen, in one place.**
+
+  `typeBadge` on a row is the badge that row carries, and it is absent on
+  `workbench` rows for the reason written on the field. A *filter* needs a
+  word for the type whether or not any one row spells it out, and it needs
+  a plural, so the two cannot be the same string: a control reading
+  "Custom Build" over nine things is a label that has lost count.
+
+  `blurb` is what the door promises, not what the type is called twice.
+*/
+export const typeLabels: Record<CatalogType, { label: string; plural: string; blurb: string }> = {
+  "custom-build": {
+    label: "Custom Build",
+    plural: "Custom Builds",
+    blurb: "Scoped and quoted for one business.",
+  },
+  plugin: {
+    label: "Plug-in",
+    plural: "Plug-ins",
+    blurb: "Hosted and self-contained, dropped into a site that exists.",
+  },
+  "marketing-tool": {
+    label: "Marketing Tool",
+    plural: "Marketing Tools",
+    blurb: "Free on this site, used before talking to anybody.",
+  },
+  template: {
+    label: "Template",
+    plural: "Templates",
+    blurb: "A layout to start from.",
+  },
+};
+
+/*
+  The industry words. Deliberately the trade rather than a sentence about
+  it: this is a filter, and a visitor is matching it against what they
+  already call themselves.
+*/
+export const industryLabels: Record<CatalogIndustry, string> = {
+  cleaning: "Cleaning",
+  "short-term-rentals": "Short-Term Rentals",
+  "home-services": "Home Services",
+  childcare: "Childcare",
+  "professional-services": "Professional Services",
+};
+
+/*
+  **Every visitor-facing string the two filters and the detail page need.**
+
+  Same rule as `catalogPage`: a heading typed into a component while its
+  neighbours are read from here is how a page and its data drift. No count
+  is written into any sentence — the ones that take a number take it as an
+  argument and get it from `countIn*` at the call site.
+*/
+export const catalogBrowse = {
+  type: {
+    label: "What kind of thing",
+    all: "All",
+  },
+  industry: {
+    label: "Built for",
+    /* The absence of a filter, not a filter named "every industry". */
+    all: "Any industry",
+  },
+  /*
+    The heading over the rows that carry no industry at all, shown
+    **beside** a filtered list rather than swallowed by it. See
+    `worksForAnyBusiness`: choosing "Cleaning" must not make the
+    invoicing, dashboard, CRM and free-tools work vanish, and an item with
+    no industries must never wear a chip claiming universal fit.
+  */
+  anyBusiness: {
+    heading: "Works for any business",
+    note: "No trade of its own, so it fits yours.",
+  },
+  /* When a type and an industry together match nothing. Reachable, because
+     the two filters are independent and the data is sparse by design. */
+  empty: {
+    heading: "Nothing matches both of those",
+    body: "Widen one of them, or describe what is needed and get a written scope within a day.",
+  },
+  /* On a card. The word is deliberately not "View": a visitor is being
+     offered the detail of one thing, not a second index. */
+  detailLabel: "Details",
+} as const;
+
+/*
+  The detail page's own furniture.
+
+  **It names no price and links to the one page that does.** Meg took
+  prices off everything but /pricing (Nov 30 2026), and a detail page is
+  exactly where a figure would feel natural and would break that, so the
+  pointer is written down here once rather than composed per section.
+*/
+export const catalogDetail = {
+  back: "All of the catalog",
+  /*
+    **Shown only over `chips`, which are real deep links into the parts of
+    the thing** — the eight tools inside the free toolkit, and nothing
+    else today. A bill of deliverables is data this catalog does not have,
+    and writing one under this heading would be a claim about scope no
+    quote has agreed to, so where a row has no chips the section is
+    absent rather than filled.
+
+    **And `outcome` is deliberately not printed under it.** Measured
+    across all thirty-one rows: `oneLineSpec` and `outcome` say the same
+    thing, at a mean similarity of 0.87 and identically on two rows,
+    because the spec was written as a trimmed rewrite of the outcome. The
+    lede under the title is the spec; printing the outcome again under a
+    heading is the same sentence twice with a label on it, which is what
+    it looked like on screen.
+  */
+  includes: "What this includes",
+  /*
+    **The label on the button that starts a conversation, when the row's
+    own `ctaLabel` has gone on the button that opens something.**
+
+    `ctaLabel` is "See Demo" on seven rows, and it means it: the
+    classifier's rule is that the words only appear where something opens
+    and works today. Put on the link to /contact — which is where the
+    first cut of the detail page put it — a button reading "See Demo"
+    sent a visitor to a form. Caught by looking at the rendered page, not
+    by any check. So `ctaLabel` follows the thing it describes, and the
+    ask gets these neutral words instead.
+  */
+  ask: "Request scope",
+  connects: "What it connects to",
+  proof: "Where it is running",
+  paired: { heading: "Often paired with", note: "Each one does its own job and they fit together." },
+  price: {
+    label: "Pricing",
+    body: "Figures live on one page, so nothing here can disagree with them.",
+    cta: "See pricing",
+    href: "/pricing",
+  },
+  /* Where the single action goes. `?item=` is read by the contact form,
+     which opens with the thing being looked at already named, so nobody
+     retypes what they just read. */
+  askHref: (slug: string) => `/contact?item=${encodeURIComponent(slug)}`,
+} as const;

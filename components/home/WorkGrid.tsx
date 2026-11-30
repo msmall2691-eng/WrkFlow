@@ -44,7 +44,12 @@ export const LABELS: Record<ServiceCategory, string> = {
   websites: "A website that gets you hired",
   leads: "Quotes and online booking",
   software: "Software a business runs on",
-  integrations: "Tools talking to each other",
+  /* **Nov 30 2026: "Tools talking to each other" went**, quoted back by
+     Meg as a line to remove. The chip is a filter and the card wears the
+     same string, so a sentence-shaped label was the one chip that read as
+     a claim rather than a category. The trade is named in
+     `lib/content.ts`: this is the plainer word, not the folksier one. */
+  integrations: "Integrations",
 };
 
 const ORDER: ServiceCategory[] = ["websites", "leads", "software", "integrations"];

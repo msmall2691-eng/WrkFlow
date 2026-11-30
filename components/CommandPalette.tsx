@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toggleTheme } from "@/lib/theme";
+import { industriesPresent, industryLabels, listedItems, typeLabels } from "@/lib/catalog";
 
 /*
   CommandPalette — a ⌘K / Ctrl-K launcher.
@@ -241,6 +242,47 @@ export default function CommandPalette() {
            where it lives now. Left open so it can be flipped back and forth. */
         run: () => toggleTheme(),
       },
+      /*
+        **Every product and every industry, Nov 30 2026 — appended, not
+        substituted.** Each command above still exists and still does what
+        it did; these are extra rows in two new groups.
+
+        They are generated from `listedItems` and `industriesPresent()`
+        rather than typed, which is the whole reason this is worth doing:
+        a hand-written list of thirty-one products in a search box is a
+        list that is wrong the week somebody adds the thirty-second, and
+        the palette is the one surface where being out of date is
+        invisible. `workbench` rows are excluded because `listedItems`
+        excludes them, so ⌘K cannot offer a page that 404s.
+
+        The industry rows land on a filtered /catalog URL, which works
+        only because the filter state is in the query string.
+      */
+      ...listedItems.map((i) => ({
+        id: `catalog-${i.id}`,
+        label: i.name,
+        hint: typeLabels[i.type].label,
+        group: "Products",
+        /* The spec and the best-fit label are what somebody actually
+           types — "lockbox", "cleaners", "rental" — so both are searched
+           alongside the name. */
+        keywords: `${i.oneLineSpec} ${i.bestFitLabel} ${i.industries.join(" ")} ${i.type}`.toLowerCase(),
+        run: () => {
+          close();
+          window.location.href = `/catalog/${i.id}`;
+        },
+      })),
+      ...industriesPresent().map((id) => ({
+        id: `industry-${id}`,
+        label: `For ${industryLabels[id].toLowerCase()} businesses`,
+        hint: "↗",
+        group: "Industries",
+        keywords: `${industryLabels[id]} industry filter catalog`.toLowerCase(),
+        run: () => {
+          close();
+          window.location.href = `/catalog?industry=${id}`;
+        },
+      })),
     ];
   }, [close]);
 

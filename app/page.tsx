@@ -1,10 +1,13 @@
+import Link from "next/link";
 import CommandPalette from "@/components/CommandPalette";
 import Contact from "@/components/Contact";
 import Ambient from "@/components/home/Ambient";
+import ProductLines from "@/components/home/ProductLines";
 import WorkGrid from "@/components/home/WorkGrid";
 import StageFooter from "@/components/stage/StageFooter";
 import StageMotion from "@/components/stage/StageMotion";
 import StageTopBar from "@/components/stage/StageTopBar";
+import { homeBands, homeHero } from "@/lib/content";
 import "./home.css";
 
 /*
@@ -53,11 +56,6 @@ import "./home.css";
   applied to each, rather than something smuggled into a redesign.
 */
 
-const NAV = [
-  { href: "#work", label: "The work" },
-  { href: "/tools", label: "Free tools" },
-] as const;
-
 export default function Page() {
   return (
     <div className="stage home">
@@ -67,7 +65,7 @@ export default function Page() {
       {/* One ambient layer for the whole page, behind everything, from
           Meg's own footage. See components/home/Ambient.tsx. */}
       <Ambient />
-      <StageTopBar nav={NAV} spy />
+      <StageTopBar spy />
       <main id="main">
         {/*
           **`id="top"` is load-bearing, not decoration.**
@@ -85,17 +83,38 @@ export default function Page() {
         */}
         <section id="top" className="home-hero">
           <div className="wrap">
-            <h1 data-reveal="">
-              Websites, web apps and custom tools for small businesses.
-            </h1>
+            {/* **The copy is `homeHero` now, not typed here.** This page
+                hardcoded its own headline and second line while
+                `lib/content.ts` held the hero's words for every other
+                reader of them, which is exactly the drift that file
+                exists to prevent: Meg quoted the live subheadline as a
+                line to remove and it was in neither place she would have
+                looked. */}
+            <h1 data-reveal="">{homeHero.headline}</h1>
             <p className="home-sub" data-reveal="">
-              {/* "Find a business like yours." belongs to the heading over
-                  the filter row, where it tells the reader what to do with
-                  the control underneath it. Saying it here too put the same
-                  sentence on screen twice, 130px apart, which is the exact
-                  redundancy this rebuild exists to remove. */}
-              Nine of them, every one a business somebody runs on.
+              {homeHero.sub}
             </p>
+            {/* Two things to do, in the order a visitor is likely to want
+                them: look first, talk second. Both land on this site. */}
+            <p className="home-cta" data-reveal="">
+              <Link href={homeHero.browse.href} className="btn btn-solid">
+                {homeHero.browse.label}
+              </Link>
+              <a href="#contact" className="btn btn-ghost">
+                {homeHero.primary}
+              </a>
+            </p>
+          </div>
+        </section>
+
+        {/* The four product lines. Names, blurbs and counts all read from
+            `lib/catalog.ts`; see components/home/ProductLines.tsx. */}
+        <section id="lines" className="home-lines-band">
+          <div className="wrap">
+            <h2 className="home-h2" data-reveal="">
+              {homeBands.lines.heading}
+            </h2>
+            <ProductLines />
           </div>
         </section>
 
@@ -110,7 +129,7 @@ export default function Page() {
                 the row below it, since that row is the page's only
                 interaction. */}
             <h2 className="home-h2" data-reveal="">
-              Find a business like yours.
+              {homeBands.work.gridHeading}
             </h2>
           </div>
           <WorkGrid />

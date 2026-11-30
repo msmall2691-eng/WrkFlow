@@ -6,15 +6,24 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { track } from "@vercel/analytics";
 import {
   catalog,
+  catalogBrowse,
   catalogPage,
   categories,
   availability,
   countIn,
   getAction,
+  industriesPresent,
+  industryLabels,
   legacyShelf,
+  listedItems,
+  typeLabels,
+  typesPresent,
+  worksForAnyBusiness,
   type CatalogCategory,
+  type CatalogIndustry,
   type CatalogItem,
   type CatalogLink,
+  type CatalogType,
 } from "@/lib/catalog";
 import { requestOffer } from "@/lib/offer";
 
@@ -87,6 +96,49 @@ function isCategory(v: string | null): v is CatalogCategory {
   return !!v && (ids as string[]).includes(v);
 }
 
+/*
+  ───────────────────────────────────────────────────────────────────────
+  **Nov 30 2026: two filters, and they refine rather than re-navigate.**
+
+  The map above answers "what do I need". It could not answer the two
+  questions a visitor asks next — *what kind of thing is this* (a quoted
+  build, something hosted that drops into a site I already have, something
+  free I can open now) and *has this been done for a business like mine* —
+  and both were in the data already, unread: `type` on every row and
+  `industries` on eighteen of them.
+
+  **Why they are not three doors in the same row as the seven.** That was
+  the first shape and it is the documented failure of this page: two
+  controls saying overlapping things is what read as a maze. So the map
+  navigates and these refine. With neither filter set the page is exactly
+  what it was. Set either one and the category grouping gives way to one
+  flat grid of what matches, because at that point the visitor has
+  stopped browsing shelves and started narrowing a list, and a grid
+  broken into seven headed sections with one card in some of them is the
+  same inventory printout this page was rebuilt away from.
+
+  **The URL is the state**, `?type=` and `?industry=`, for the reason
+  `?c=` already is: a filtered view is shareable, the back button works,
+  and a direct visit to a filtered link renders filtered rather than
+  rendering everything and then jumping. `typesPresent()` and
+  `industriesPresent()` decide which buttons exist, so no control offers
+  a door onto nothing.
+
+  **An unfiltered industry is "Any industry", not "All industries".** The
+  first is the absence of a filter; the second reads as a claim that
+  every item serves every trade, which is the opposite of what thirteen
+  empty `industries` arrays mean. Same reasoning as the missing chip on a
+  card, and it is why `worksForAnyBusiness()` is rendered as its own
+  labelled group under a filtered list instead of being hidden by it.
+  ───────────────────────────────────────────────────────────────────────
+*/
+function isType(v: string | null): v is CatalogType {
+  return !!v && (typesPresent() as string[]).includes(v);
+}
+function isIndustry(v: string | null): v is CatalogIndustry {
+  return !!v && (industriesPresent() as string[]).includes(v);
+}
+
 export default function CatalogBrowser() {
   const params = useSearchParams();
   const router = useRouter();
@@ -100,21 +152,66 @@ export default function CatalogBrowser() {
       ? legacyShelf[legacy]
       : "all";
 
-  function go(c: CatalogCategory | "all") {
+  const rawType = params.get("type");
+  const rawIndustry = params.get("industry");
+  const type: CatalogType | "all" = isType(rawType) ? rawType : "all";
+  const industry: CatalogIndustry | "all" = isIndustry(rawIndustry) ? rawIndustry : "all";
+  const filtering = type !== "all" || industry !== "all";
+
+  /* One writer for the query string, so the three controls cannot each
+     keep their own idea of what the URL means. `replace` rather than
+     `push` for the category map's own reason: a filter press is a change
+     of view, not a place in history to walk back through one tap at a
+     time — but the parameters are real, so the back button still steps
+     out of a filtered view to wherever the visitor came from. */
+  function write(patch: Record<string, string | null>) {
     const next = new URLSearchParams(params.toString());
     next.delete("for");
-    next.delete("type");
-    if (c === "all") next.delete("c");
-    else next.set("c", c);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) next.delete(k);
+      else next.set(k, v);
+    }
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
+  /* Setting a filter clears the open shelf. The two are different
+     questions and answering both at once leaves a visitor reading "Apps &
+     portals" above a grid that is neither all of that shelf nor all of
+     that filter, with no control on screen saying which. */
+  function goType(t: CatalogType | "all") {
+    write({ type: t === "all" ? null : t, c: null });
+  }
+  function goIndustry(i: CatalogIndustry | "all") {
+    write({ industry: i === "all" ? null : i, c: null });
+  }
+  function go(c: CatalogCategory | "all") {
+    write({ c: c === "all" ? null : c, type: null, industry: null });
+  }
+
   const ready = catalog.filter((i) => i.status !== "workbench");
+  /* Workbench ideas answer the filters too. A visitor who asked for
+     plug-ins for rentals and got a list of every unbuilt idea underneath
+     has been handed the one thing on this page that is not a product, as
+     though it were the rest of the answer. */
   const coming = catalog.filter(
-    (i) => i.status === "workbench" && (active === "all" || i.categories.includes(active)),
+    (i) =>
+      i.status === "workbench" &&
+      (type === "all" || i.type === type) &&
+      (industry === "all" || i.industries.includes(industry)) &&
+      (filtering || active === "all" || i.categories.includes(active)),
   );
-  const open = active === "all" ? null : categories.find((c) => c.id === active)!;
+  const open = filtering ? null : active === "all" ? null : categories.find((c) => c.id === active)!;
+
+  /* The filtered set, and the untagged rows kept beside it rather than
+     under it. `byIndustry`/`worksForAnyBusiness` are not used directly
+     because both halves also have to honour the type filter. */
+  const matchesType = (i: CatalogItem) => type === "all" || i.type === type;
+  const matched = listedItems.filter(
+    (i) => matchesType(i) && (industry === "all" || i.industries.includes(industry)),
+  );
+  const anyBusiness =
+    industry === "all" ? [] : worksForAnyBusiness().filter(matchesType);
 
   return (
     <div>
@@ -123,6 +220,22 @@ export default function CatalogBrowser() {
         with their own sizes on them need no heading above to say what they
         are; the label is the question they answer.
       */}
+      {/*
+        **The map is hidden while a filter is on, and that is a fix from
+        looking at the page rather than from reading the markup.** Visited
+        directly, `/catalog?type=plugin&industry=short-term-rentals`
+        rendered correctly filtered — and the first two screens at 1440
+        were the title, the live strip and seven shelf doors, so what a
+        visitor saw when they opened a shared filtered link was the
+        unfiltered page. The DOM said it worked; the screen did not.
+
+        Hiding it also says which axis is live. The two controls answer
+        different questions, and a map of seven doors sitting above a
+        grid that is neither one shelf nor all of them is the two-controls
+        -one-job noise this page was rebuilt to get rid of. `Show
+        everything` brings it back.
+      */}
+      {!filtering && (
       <nav aria-label={catalogPage.browse.label} className="scroll-mt-24" id="browse">
         <p className="m-0 text-[13px] font-semibold uppercase tracking-wider text-[color:var(--cp-faint)]">
           {catalogPage.browse.label}
@@ -158,6 +271,34 @@ export default function CatalogBrowser() {
           })}
         </ul>
       </nav>
+      )}
+
+      {/*
+        The two filters. Buttons with `aria-pressed`, not divs: these are
+        controls, and a screen reader has to be able to hear which one is
+        on. 44px minimum tap target, because a phone is where most of these
+        visitors arrive.
+      */}
+      <div
+        className={`flex flex-col gap-3 ${
+          filtering ? "" : "mt-9 border-t border-[color:var(--cp-hairline)] pt-6"
+        }`}
+      >
+        <FilterRow
+          label={catalogBrowse.type.label}
+          allLabel={catalogBrowse.type.all}
+          active={type}
+          options={typesPresent().map((t) => ({ id: t, label: typeLabels[t].plural }))}
+          onPick={goType}
+        />
+        <FilterRow
+          label={catalogBrowse.industry.label}
+          allLabel={catalogBrowse.industry.all}
+          active={industry}
+          options={industriesPresent().map((i) => ({ id: i, label: industryLabels[i] }))}
+          onPick={goIndustry}
+        />
+      </div>
 
       {/*
         The sticky strip, and it deliberately does not repeat the map.
@@ -192,14 +333,22 @@ export default function CatalogBrowser() {
           <button
             type="button"
             onClick={() => go("all")}
-            className="min-h-9 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[color:var(--cp-violet-ink)] hover:opacity-80"
+            className="min-h-11 shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[color:var(--cp-violet-ink)] hover:opacity-80"
           >
             <span aria-hidden="true">←</span> {catalogPage.browse.everything}
           </button>
         </div>
       )}
 
-      {open ? (
+      {filtering ? (
+        <FilteredView
+          matched={matched}
+          anyBusiness={anyBusiness}
+          type={type}
+          industry={industry}
+          onClear={() => write({ type: null, industry: null })}
+        />
+      ) : open ? (
         <CardSection
           id={open.id}
           blurb={open.blurb}
@@ -243,6 +392,164 @@ export default function CatalogBrowser() {
                 </div>
                 <AskLink item={i} label={catalogPage.coming.cta} cls={QUIET} />
               </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/* ── the filters ────────────────────────────────────────────────────── */
+
+/*
+  One row of a filter, used for both of them so the primary and the
+  secondary cannot drift into two interaction models. "All" is the first
+  option rather than a separate clear button, because the absence of a
+  filter is one of the choices and reads better as one.
+
+  Real `<button>`s with `aria-pressed`, a visible `:focus-visible` ring
+  from the scope's own token, and `min-h-11` for the 44px target.
+*/
+function FilterRow<T extends string>({
+  label,
+  allLabel,
+  active,
+  options,
+  onPick,
+}: {
+  label: string;
+  allLabel: string;
+  active: T | "all";
+  options: { id: T; label: string }[];
+  onPick: (v: T | "all") => void;
+}) {
+  const chip = (on: boolean) =>
+    `inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3.5 text-[13px] font-medium transition-opacity hover:opacity-80 ${
+      on
+        ? "border-[color:var(--cp-violet-line)] bg-[color:var(--cp-fill-strong)] text-[color:var(--cp-ink)]"
+        : "border-[color:var(--cp-hairline-strong)] bg-transparent text-[color:var(--cp-soft)]"
+    }`;
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* A group label, not a heading: this is a control, and the pressed
+          state is what says where the visitor is. */}
+      <span
+        id={`filt-${label.replace(/\s+/g, "-").toLowerCase()}`}
+        className="w-full text-[12px] font-semibold uppercase tracking-wider text-[color:var(--cp-faint)] sm:w-auto"
+      >
+        {label}
+      </span>
+      <div
+        role="group"
+        aria-labelledby={`filt-${label.replace(/\s+/g, "-").toLowerCase()}`}
+        className="flex flex-wrap gap-2"
+      >
+        <button type="button" aria-pressed={active === "all"} onClick={() => onPick("all")} className={chip(active === "all")}>
+          {allLabel}
+        </button>
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={active === o.id}
+            onClick={() => onPick(active === o.id ? "all" : o.id)}
+            className={chip(active === o.id)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/*
+  What a filtered view looks like: one flat grid, the untagged rows in
+  their own labelled group beneath it, and a refusal that says which two
+  things matched nothing rather than showing an empty page.
+*/
+function FilteredView({
+  matched,
+  anyBusiness,
+  type,
+  industry,
+  onClear,
+}: {
+  matched: CatalogItem[];
+  anyBusiness: CatalogItem[];
+  type: CatalogType | "all";
+  industry: CatalogIndustry | "all";
+  onClear: () => void;
+}) {
+  const named = [
+    type === "all" ? null : typeLabels[type].plural,
+    industry === "all" ? null : industryLabels[industry],
+  ].filter(Boolean) as string[];
+
+  return (
+    <div className="mt-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        {/* The count is counted, never written. */}
+        <h2 className="m-0 text-xl font-semibold tracking-tight text-[color:var(--cp-ink)]">
+          {named.join(" · ")}{" "}
+          <span className="font-mono text-[12px] font-normal tracking-wider text-[color:var(--cp-faint)]">
+            {matched.length} {catalogPage.browse.unit(matched.length)}
+          </span>
+        </h2>
+        <button
+          type="button"
+          onClick={onClear}
+          className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[color:var(--cp-violet-ink)] hover:opacity-80"
+        >
+          <span aria-hidden="true">←</span> {catalogPage.browse.everything}
+        </button>
+      </div>
+
+      {/*
+        **The refusal shows whenever nothing matched both, even when the
+        untagged group below is full.** Looked at in a browser first:
+        `?type=marketing-tool&industry=childcare` rendered "0 things" and
+        then, with no sentence between them, a heading reading "Works for
+        any business" — which a visitor reads as the answer to what they
+        asked rather than as the consolation beside it. Saying it outright
+        costs one paragraph.
+      */}
+      {matched.length === 0 ? (
+        <div className="mt-6 rounded-xl border border-[color:var(--cp-hairline-strong)] p-6">
+          <h3 className="m-0 text-[16px] font-semibold text-[color:var(--cp-ink)]">
+            {catalogBrowse.empty.heading}
+          </h3>
+          <p className="m-0 mt-1.5 max-w-xl text-[14px] leading-relaxed text-[color:var(--cp-muted)]">
+            {catalogBrowse.empty.body}
+          </p>
+          <Link
+            href={catalogPage.ask.href}
+            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-[color:var(--cp-ink)] px-5 text-[13.5px] font-semibold text-[color:var(--cp-on-ink)] no-underline hover:opacity-90"
+          >
+            {catalogPage.ask.cta}
+          </Link>
+        </div>
+      ) : (
+        <ul className="m-0 mt-5 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {matched.map((item) => (
+            <Card key={item.id} item={item} />
+          ))}
+        </ul>
+      )}
+
+      {anyBusiness.length > 0 && (
+        <section aria-labelledby="any-business" className="mt-12">
+          <h3 id="any-business" className="m-0 text-[16px] font-semibold text-[color:var(--cp-ink)]">
+            {catalogBrowse.anyBusiness.heading}
+          </h3>
+          <p className="m-0 mt-1 text-[13.5px] text-[color:var(--cp-muted)]">
+            {catalogBrowse.anyBusiness.note}
+          </p>
+          <ul className="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {anyBusiness.map((item) => (
+              <Card key={item.id} item={item} />
             ))}
           </ul>
         </section>
@@ -314,7 +621,7 @@ function ListSection({
             <button
               type="button"
               onClick={onSeeAll}
-              className="min-h-9 cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[color:var(--cp-violet-ink)] hover:opacity-80"
+              className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[color:var(--cp-violet-ink)] hover:opacity-80"
             >
               {catalogPage.seeAll(total, label)} <span aria-hidden="true">→</span>
             </button>
@@ -350,13 +657,21 @@ function CardSection({ id, blurb, items }: { id: string; blurb: string; items: C
   );
 }
 
-/* Styles, once: the one action, and the quieter link beside it. */
+/*
+  Styles, once: the one action, and the quieter link beside it.
+
+  **`min-h-11`, not `min-h-9`.** Measured at 390px: every action on this
+  page rendered 36px tall, under the 44px target this site builds to, on
+  the width most of Meg's buyers arrive at. It is one number in three
+  places because these three constants are where every action on the page
+  gets its height.
+*/
 const ACTION =
-  "inline-flex min-h-9 items-center text-[13px] font-semibold text-[color:var(--cp-violet-ink)] no-underline hover:opacity-80";
+  "inline-flex min-h-11 items-center text-[13px] font-semibold text-[color:var(--cp-violet-ink)] no-underline hover:opacity-80";
 const ACTION_STRONG =
-  "inline-flex min-h-9 items-center rounded-lg bg-[color:var(--cp-ink)] px-3.5 text-[13px] font-semibold text-[color:var(--cp-on-ink)] no-underline hover:opacity-90";
+  "inline-flex min-h-11 items-center rounded-lg bg-[color:var(--cp-ink)] px-3.5 text-[13px] font-semibold text-[color:var(--cp-on-ink)] no-underline hover:opacity-90";
 const QUIET =
-  "inline-flex min-h-9 items-center text-[13px] font-medium text-[color:var(--cp-soft)] no-underline hover:text-[color:var(--cp-ink)]";
+  "inline-flex min-h-11 items-center text-[13px] font-medium text-[color:var(--cp-soft)] no-underline hover:text-[color:var(--cp-ink)]";
 
 function TextLink({
   link,
@@ -463,6 +778,12 @@ function Row({ item }: { item: CatalogItem }) {
           {item.outcome}
         </p>
         <p className="m-0 mt-1 flex flex-wrap items-center gap-x-4">
+          {/* The row's way into the detail page, first, for the card's
+              reason: the sweeping view is where somebody decides which one
+              to look at properly. */}
+          <Link href={`/catalog/${item.id}`} className={ACTION}>
+            {catalogBrowse.detailLabel}
+          </Link>
           <Actions item={item} />
         </p>
       </div>
@@ -470,55 +791,95 @@ function Row({ item }: { item: CatalogItem }) {
   );
 }
 
+/*
+  **One card shape, everywhere a card is drawn.**
+
+  Nov 30 2026: type badge, title, the one-line spec, the best-fit tag, and
+  one action link. In that order, on every card, in the grouped view and
+  in the filtered one — because a grid whose cards carry different things
+  in different places is a grid a visitor has to re-read rather than scan,
+  and that was the state of this page when four rows had chips, five had a
+  `connects` line and the rest had neither.
+
+  What came off: `item.outcome`, `chips` and `connects`. Those are the
+  detail of one thing rather than a reason to choose it, and they are now
+  one tap away on /catalog/[slug], where there is room for them. What
+  replaced them is `oneLineSpec`, which was written to be exactly this —
+  ten to sixteen words, carrying no price.
+
+  **No price, and nothing that could become one.** `item.price` is live
+  data with one author and is not read here; /pricing is the one page that
+  shows a figure.
+
+  **The card is the link.** It was a tile with two links inside it, so the
+  86% of its area that was picture and text did nothing when tapped. The
+  whole card now goes to the detail page and the obtain action sits inside
+  it as its own link, which is why the action is rendered as a nested
+  anchor rather than a second tile-wide click target.
+*/
 function Card({ item }: { item: CatalogItem }) {
   return (
     <li className="cp-tile flex min-w-0 flex-col overflow-hidden !rounded-xl">
-      {item.image && (
-        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[color:var(--cp-hairline)] bg-[color:var(--cp-well)]">
-          <Image
-            src={item.image}
-            alt={`${item.name}, a real screen`}
-            fill
-            sizes="(min-width: 1280px) 280px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className={item.fit === "contain" ? "object-contain p-3" : "object-cover object-top"}
-          />
-        </div>
-      )}
-      <div className="flex flex-1 flex-col p-4">
-        <p className="m-0 text-[11.5px] font-medium text-[color:var(--cp-faint)]">
-          {availability[item.status]}
-        </p>
-        <h3 className="m-0 mt-1 text-[15px] font-semibold leading-snug text-[color:var(--cp-ink)]">
-          {item.name}
-        </h3>
-        <p className="m-0 mt-1.5 flex-1 text-[13px] leading-relaxed text-[color:var(--cp-muted)]">
-          {item.outcome}
-        </p>
-
-        {item.chips && (
-          <ul className="m-0 mt-3 flex list-none flex-wrap gap-1.5 p-0">
-            {item.chips.map((c) => (
-              <li key={c.href}>
-                <Link
-                  href={c.href}
-                  className="inline-flex min-h-7 items-center rounded-md border border-[color:var(--cp-hairline-strong)] px-2 text-[11.5px] text-[color:var(--cp-soft)] no-underline hover:text-[color:var(--cp-ink)]"
-                >
-                  {c.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+      <Link
+        href={`/catalog/${item.id}`}
+        className="flex min-w-0 flex-1 flex-col no-underline"
+      >
+        {item.image && (
+          <span className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[color:var(--cp-hairline)] bg-[color:var(--cp-well)]">
+            <Image
+              src={item.image}
+              alt={`${item.name}, a real screen`}
+              fill
+              sizes="(min-width: 1280px) 280px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className={item.fit === "contain" ? "object-contain p-3" : "object-cover object-top"}
+            />
+          </span>
         )}
+        <span className="flex flex-1 flex-col p-4">
+          {/* 1 — what kind of thing. From `typeLabels` rather than the row's
+              own `typeBadge`, which is deliberately absent on workbench
+              rows; those are a text list elsewhere and never a card, so the
+              map is simply the one that always has a word. */}
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="inline-flex items-center rounded-md border border-[color:var(--cp-hairline-strong)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--cp-soft)]">
+              {typeLabels[item.type].label}
+            </span>
+            <span className="text-[11.5px] text-[color:var(--cp-faint)]">
+              {availability[item.status]}
+            </span>
+          </span>
 
-        {item.connects && (
-          <p className="m-0 mt-3 text-[11.5px] text-[color:var(--cp-faint)]">
-            Works with {item.connects.join(", ")}
-          </p>
-        )}
+          {/* 2 — the title. */}
+          <span className="mt-2 block text-[15px] font-semibold leading-snug text-[color:var(--cp-ink)]">
+            {item.name}
+          </span>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[color:var(--cp-hairline)] pt-3">
-          <Actions item={item} strong />
-        </div>
+          {/* 3 — the one-line spec. */}
+          <span className="mt-1.5 block flex-1 text-[13px] leading-relaxed text-[color:var(--cp-muted)]">
+            {item.oneLineSpec}.
+          </span>
+
+          {/* 4 — who it is for. */}
+          <span className="mt-3 block text-[11.5px] font-medium text-[color:var(--cp-violet-ink)]">
+            {item.bestFitLabel}
+          </span>
+        </span>
+      </Link>
+
+      {/* 5 — the action, outside the card-wide link so the two do not nest
+          an anchor inside an anchor.
+
+          `Details` points at the same place the card does, which costs a
+          keyboard user one extra stop per card and is worth it: without a
+          visible affordance, nothing on a tile carrying two other links
+          says the tile itself goes anywhere, and the whole picture-and-
+          title area reads as decoration. It is the solid action, so it is
+          also the obvious thing to press. */}
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[color:var(--cp-hairline)] px-4 py-3">
+        <Link href={`/catalog/${item.id}`} className={ACTION_STRONG}>
+          {catalogBrowse.detailLabel}
+        </Link>
+        <Actions item={item} />
       </div>
     </li>
   );

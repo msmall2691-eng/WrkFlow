@@ -1,7 +1,7 @@
 import Link from "next/link";
 import BookCall from "../BookCall";
 import PaletteButton from "./PaletteButton";
-import { siteNav } from "@/lib/content";
+import SiteNav from "../SiteNav";
 
 /*
   PanelHeader — the V2 header, on the routes this site has not converted
@@ -19,10 +19,11 @@ import { siteNav } from "@/lib/content";
 
   The links themselves moved to `lib/content.ts` as `siteNav` when the
   second component started rendering them: two copies of a nav is how a
-  link quietly disappears from half a site. The record of why there are
-  six went with them.
+  link quietly disappears from half a site. The record of why went with
+  them, and on Nov 30 2026 the rendering followed, because two of the five
+  items now carry a dropdown and two copies of a keyboard handler is the
+  same failure one layer up. See `components/SiteNav.tsx`.
 */
-const NAV = siteNav;
 
 export default function PanelHeader({
   current,
@@ -77,30 +78,10 @@ export default function PanelHeader({
         </span>
         Studio
       </Link>
-      {/*
-        Tighter links between md and lg, the designed gap-6 from 1024 up.
-
-        The sixth link put the header's contents 47px over the line at
-        exactly 768, which is the md breakpoint where the nav first appears
-        and iPad portrait, so the whole header wrapped to a second row
-        there and nowhere else. Measured: 81px tall at 820 and above, 129px
-        at 768. A 14px gap in that one band puts it back on one row without
-        crowding the desktop nav, which is where it is actually read.
-      */}
-      <nav aria-label="Main" className="hidden flex-wrap gap-3.5 text-[14px] md:flex lg:gap-6">
-        {NAV.map((n) => (
-          <Link
-            key={n.href}
-            href={n.href}
-            aria-current={current === n.href ? "page" : undefined}
-            className={`no-underline transition-colors duration-150 hover:text-[color:var(--cp-ink)] ${
-              current === n.href ? "text-[color:var(--cp-ink)]" : "text-[color:var(--cp-soft)]"
-            }`}
-          >
-            {n.label}
-          </Link>
-        ))}
-      </nav>
+      {/* The list, its dropdowns and their keyboard are shared with
+          `StageTopBar`. The panel shell's own type size and colours are
+          the `variant`, which is the only thing the two disagree about. */}
+      <SiteNav variant="panel" current={current} />
       <div className="flex flex-wrap items-center gap-2.5">
         <PaletteButton
           label="Search the site or run a tool"

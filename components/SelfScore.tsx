@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /*
@@ -64,14 +65,18 @@ export default function SelfScore() {
     <>
       <span ref={sentinel} aria-hidden="true" className="block h-px w-px" />
       {score != null && (
-        <a
+        /* `Link`, not `<a>`: adding /catalog/[slug] turned /catalog into a
+           route family the Next lint rule checks, and a raw anchor at a
+           known route is a full document reload where a client navigation
+           belongs. */
+        <Link
           href="/catalog"
           title="From one of the free tools on this site. Run it on your own."
           className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-base px-3 py-1.5 text-xs text-muted transition-colors hover:border-signal/50 hover:text-signal"
         >
           <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal motion-reduce:animate-none" />
           this page: {score}/100
-        </a>
+        </Link>
       )}
     </>
   );
