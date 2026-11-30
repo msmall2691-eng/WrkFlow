@@ -2317,6 +2317,134 @@ test("the ocean art claims nothing countable", () => {
   back in is how a 2.8MB download returns without anybody deciding to
   bring it back.
 */
+/*
+  **The homepage's words, which nothing checked until now.**
+
+  The first rule in CLAUDE.md is "no made-up stats, testimonials, client
+  names, logos, outcome numbers, addresses or phone numbers, anywhere",
+  and Meg's standing instruction since Nov 28 is to leave pricing off
+  until the shape of the site is settled. Both were enforced on the
+  pictures and on the artwork and on neither word of the prose.
+
+  This was found rather than imagined. Planting "Trusted by 400+ Maine
+  businesses. Sites from $1,500." in the hero left all 77 tests green:
+  "every picture on the homepage is a real capture of something real"
+  polices images, "the homepage's art carries no claim" polices the
+  ocean artwork, and "it says nothing about how many people use it"
+  does not exist here. The page could have said anything.
+
+  **Money is the half that is exact, and it is the one worth leaning
+  on.** `linx`'s landing page learned the same thing the hard way: a
+  wording sweep cannot catch a fabricated board, so the rule there was
+  moved onto the prices, which a fabricated listing cannot avoid
+  carrying. The homepage shows no amount at all right now, so "none"
+  is a line that can be drawn exactly rather than argued about.
+
+  **The claim sweep is a heuristic and says so**, in the way
+  `calendars.BLOCK_MARKERS` is allowed to be one: its failure mode is a
+  sentence somebody rephrases, not a silent falsehood. It looks for the
+  shapes a marketer reaches for, and it is deliberately digit-based.
+  Spelled numbers are not swept because this page legitimately says
+  "Nine of them" about work that is counted from `lib/content.ts`, and
+  describes a real client as an "eight-year-old cleaning company". A
+  sweep that caught those would be turned off within a week, and a
+  guard nobody can leave on is not a guard.
+
+  **Scope is the homepage, deliberately.** `/services`, `/catalog`,
+  `/welcome-book` and `/tools` all still render amounts, and whether
+  they should is Meg's decision rather than this test's. Widening this
+  to the whole site is the thing to do the day that is settled, and is
+  one line.
+*/
+test("the homepage states no price and claims no volume", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  /* Everything a visitor can read, the footer and the contact band
+     included, not just `main`: a claim in the footer is still a claim. */
+  const text = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+
+  expect(
+    text.length,
+    "the homepage rendered no text at all, so this test would assert nothing",
+  ).toBeGreaterThan(400);
+
+  /* A currency symbol followed by a digit, or a digit followed by a
+     currency word. Nothing on this page may carry one while prices are
+     off the site. */
+  const money = text.match(/\$\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:dollars|usd)\b/gi);
+  expect(
+    money ?? [],
+    `the homepage shows an amount while prices are off the site: ${JSON.stringify(money)}`,
+  ).toEqual([]);
+
+  /*
+    **Every pattern carries a sentence it must match, and that is the
+    load-bearing part of this list.**
+
+    The first version of this guard was verified by planting three
+    things on the page: a price, a star rating and "trusted by". All
+    three were caught, the test went green, and eight patterns had
+    never been run against anything at all. Codex then found that one
+    of the eight could not fire: `/\b(?:#1|number one)\b/i` puts `\b`
+    before `#`, and a word boundary needs a word character on one side,
+    so "Maine's #1 web studio", "The #1 choice" and "#1 in Southern
+    Maine" all passed clean. It matched only "studio#1", which nobody
+    writes. The guard against unbackable claims silently allowed the
+    most familiar claim there is.
+
+    A regex that cannot match is this file's own recurring failure in
+    another costume: a test that cannot fail. So the examples below are
+    asserted first, every run. A pattern that stops matching its own
+    example fails here rather than going quiet, and adding a pattern
+    without an example does not compile.
+  */
+  const CLAIMS: { re: RegExp; name: string; example: string }[] = [
+    { re: /\btrusted by\b/i, name: "trusted by", example: "Trusted by 400+ Maine businesses" },
+    { re: /\bjoin\s+\d/i, name: "join <n>", example: "Join 300 Maine businesses" },
+    {
+      re: /\bover\s+\d[\d,]*\s*(?:\+\s*)?(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i,
+      name: "over <n> clients",
+      example: "Over 120 clients served",
+    },
+    {
+      re: /\b\d[\d,]*\s*\+\s*(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i,
+      name: "<n>+ clients",
+      example: "400+ businesses and counting",
+    },
+    {
+      re: /\b\d[\d,]*\s+(?:happy|satisfied)\s+(?:clients|customers|businesses)\b/i,
+      name: "<n> happy clients",
+      example: "120 happy clients",
+    },
+    { re: /\b\d(?:\.\d)?\s*(?:\/\s*5|-?\s*star)\b/i, name: "a star rating", example: "Rated 4.9/5 by local owners" },
+    {
+      re: /\b\d[\d,]*\s?%\s*(?:satisfaction|happy|success|uptime)\b/i,
+      name: "a satisfaction percentage",
+      example: "100% satisfaction guaranteed",
+    },
+    /* Two patterns, because `#` is not a word character and so cannot
+       sit behind the same `\b` as a word can. `(?!\d)` keeps it off
+       "Suite #12". */
+    { re: /#\s?1(?!\d)/, name: "#1", example: "Maine's #1 web studio" },
+    { re: /\bnumber one\b/i, name: "number one", example: "The number one choice for contractors" },
+    { re: /\baward[- ]winning\b/i, name: "award-winning", example: "an award-winning studio" },
+    { re: /\bbest[- ]in[- ](?:class|state|maine)\b/i, name: "best in class", example: "best-in-class support" },
+    { re: /\bindustry[- ]leading\b/i, name: "industry leading", example: "industry-leading speed" },
+  ];
+
+  const inert = CLAIMS.filter((c) => !c.re.test(c.example)).map((c) => c.name);
+  expect(
+    inert,
+    `these patterns cannot match their own example, so they guard nothing: ${JSON.stringify(inert)}`,
+  ).toEqual([]);
+
+  const found = CLAIMS.filter((c) => c.re.test(text)).map((c) => c.name);
+  expect(
+    found,
+    `the homepage makes a claim it cannot back: ${JSON.stringify(found)}`,
+  ).toEqual([]);
+});
+
 test("the homepage's art carries no claim", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
