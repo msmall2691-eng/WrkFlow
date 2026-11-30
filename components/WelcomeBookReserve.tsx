@@ -1,5 +1,6 @@
 "use client";
 
+import { earlyClientRateOpen } from "@/lib/content";
 import { useState } from "react";
 
 /*
@@ -38,7 +39,19 @@ export default function WelcomeBookReserve() {
           message:
             // No figure: the prop is gone, and the rate has one author in
             // lib/content.ts rather than a copy inside an email body.
-            "Digital Welcome Book request, early client rate." +
+            //
+            // **And the label is gated, which the first version of this
+            // line was not.** It read "early client rate" unconditionally
+            // while the comment above it claimed the rate had one author,
+            // so with the switch off every submission would still have
+            // been stored by `storeLead` and emailed as a request for a
+            // rate that had closed. That is the third place this gate
+            // leaked, after the FAQ answer and the pricing note, and the
+            // pattern is the same each time: the switch reached the
+            // markup and not the strings. Codex caught this one on #184.
+            (earlyClientRateOpen
+              ? "Digital Welcome Book request, early client rate."
+              : "Digital Welcome Book request.") +
             (listing ? `\n\nListing: ${listing}` : "") +
             (note ? `\n\nNote: ${note}` : ""),
         }),

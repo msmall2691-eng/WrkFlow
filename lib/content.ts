@@ -1103,7 +1103,14 @@ export const marketItems: MarketItem[] = [
     ],
     /* No amount: every reader of this field is dormant today, and a figure
        sitting here is a figure that renders the day one wakes up. */
-    price: "Early client rate, quoted in writing",
+    /* Not "Early client rate" here. This array is dormant: every reader
+       of it is a component with no caller, so nothing renders this
+       string today. That is exactly why it should not name the rate.
+       A conditional claim sitting in data nothing reads is a hole
+       waiting for whoever restores a caller, and they would have no
+       reason to know the label needs gating. The rate is named only
+       where `earlyClientRateOpen` can reach. */
+    price: "Quoted in writing",
     liveUrl: "https://keystonestay.maineclean.co",
     /*
       No `featured` flag: /marketplace now gives the welcome book its own
