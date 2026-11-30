@@ -31,6 +31,20 @@ import StackedHeading from "@/components/StackedHeading";
   own `#contact`.
 */
 /*
+  **This is the one page on the site that may show a price, Nov 30 2026.**
+  Meg: "Let's do no pricing anywhere and let's make them I guess just in the
+  catalogue section or one section maybe not on the homepage."
+
+  It is this route rather than /catalog, for two reasons. /catalog is the
+  browse-everything index and is in the nav, so it is where somebody lands
+  first; putting the list there would make a price the first thing a visitor
+  meets, which is the half of the instruction about the homepage. /catalog
+  was also rebuilt around the absence: with prices gone, "Free" beside a
+  product name read as "this product costs nothing", so the cards switched to
+  availability wording that names no money at all. The list would undo that.
+  This page, meanwhile, already is a price list and nothing else, so one
+  section carrying every figure needed moving nothing here.
+
   **Unlisted rather than removed, Nov 28 2026.** Meg: "leave pricing off
   for now till we figure out the set up of the site". The page is kept so
   she can send somebody the URL, and nothing on the site points at it: no

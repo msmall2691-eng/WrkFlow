@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import CommandPalette from "@/components/CommandPalette";
 import LinxMark from "@/components/LinxMark";
 import WelcomeBookReserve from "@/components/WelcomeBookReserve";
-import { siteNav, welcomeBook } from "@/lib/content";
+import { EARLY_CLIENT_LIMIT, earlyClientRateOpen, siteNav, welcomeBook } from "@/lib/content";
 import StackedHeading from "@/components/StackedHeading";
 
 const wb = welcomeBook;
@@ -15,7 +15,10 @@ export const metadata: Metadata = pageMeta({
   // The root template appends " · M Studio"; this used to add "| M Studio" too.
   title: "Digital Welcome Book for Short-Term Rentals",
   description:
-    "A digital welcome book your Airbnb guests actually open: check-in, WiFi, house manual, and your local picks on one link, plus a printable QR code. Built for you, yours to keep. Founding price $99.",
+    // No price in the description: this string is the search snippet and the
+    // link preview, so a figure here is a figure in front of somebody who
+    // has not opened the page. Prices live on /pricing only.
+    "A digital welcome book your Airbnb guests actually open: check-in, WiFi, house manual, and your local picks on one link, plus a printable QR code. Built for you, yours to keep.",
   path: "/welcome-book",
   ogTitle: "Digital Welcome Book for Short-Term Rentals",
   ogDescription:
@@ -51,18 +54,38 @@ export default function WelcomeBookPage() {
                               <p className="mt-6 max-w-xl text-[1rem] leading-relaxed text-muted">
                   {wb.hero.sub}
                 </p>
+                              {/*
+                                The hero pill carried the figure, the word
+                                "founding price" and the regular price struck
+                                through. All three are gone.
+
+                                The figures went because prices now live on
+                                /pricing alone. The strike-through went for a
+                                second reason that outlives this change: a
+                                crossed-out number is only honest if the
+                                higher price is what somebody pays once the
+                                rate closes, and presenting it as a saving on
+                                a landing page is the fake-urgency move the
+                                site refuses. What is left is the rate's name
+                                and the two terms a host actually asks about.
+                              */}
                               <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-baseline gap-2 rounded-full border border-signal/40 bg-signal/10 px-4 py-2">
-                    <span className="font-display text-lg font-semibold text-ink">
-                      ${wb.introPrice}
+                  {/* **Gated, because this page is the one most likely to be
+                      shared.** The rate was named here unconditionally while
+                      the only switch lived on the pricing page, so the
+                      eleventh client would still have been met by "the first
+                      10". One boolean in lib/content.ts now turns every
+                      mention off at once, here and there. */}
+                  {earlyClientRateOpen && (
+                    <span className="inline-flex items-baseline gap-2 rounded-full border border-signal/40 bg-signal/10 px-4 py-2">
+                      <span className="text-xs font-medium text-signal">
+                        Early client rate
+                      </span>
+                      <span className="text-xs text-faint">
+                        first {EARLY_CLIENT_LIMIT} clients
+                      </span>
                     </span>
-                    <span className="text-xs font-medium text-signal">
-                      founding price
-                    </span>
-                    <span className="font-mono text-[11px] text-faint line-through">
-                      ${wb.regularPrice}
-                    </span>
-                  </span>
+                  )}
                   <span className="text-xs text-faint">
                     one-time · yours to keep
                   </span>
@@ -213,13 +236,18 @@ export default function WelcomeBookPage() {
                               <h2 className="display text-2xl text-ink sm:text-3xl">
                   Want one for your place?
                 </h2>
+                              {/* Named, not priced, and written about the
+                                  reader rather than the maker: the old
+                                  sentence quoted a figure and said "me". */}
                               <p className="mx-auto mt-4 max-w-lg text-[1rem] leading-relaxed text-muted">
-                  Founding price of ${wb.introPrice} for the first few. One-time,
-                  no monthly app fee, and the book is yours to keep. Tell me about
-                  your rental and I&apos;ll take it from there.
+                  {earlyClientRateOpen
+                    ? `The early client rate applies to the first ${EARLY_CLIENT_LIMIT} clients. `
+                    : ""}
+                  One-time, no monthly app fee, and the book is yours to keep. Send
+                  a few details about your rental and the rest is handled.
                 </p>
             </div>
-                          <WelcomeBookReserve price={wb.introPrice} />
+                          <WelcomeBookReserve />
           </div>
         </section>
         </main>

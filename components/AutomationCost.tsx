@@ -9,7 +9,15 @@ import { useLocalStorage } from "@/lib/useLocalStorage";
 
   People × hours/week of repetitive work × loaded hourly cost → the annual cost
   of doing it by hand, and what's recoverable once it's automated. Mirrors the
-  conversation we have before building a workflow.
+  conversation that happens before a workflow gets built.
+
+  **Every figure on this tool is the visitor's own**, which is why it keeps
+  them while prices moved to one page: their headcount, their hourly cost,
+  their budget. The one that was not clearly theirs was the ROI line, which
+  read "A $3,000 automation pays for itself in" — the same sentence a reader
+  would get from a quote, so the default budget was doing duty as M Studio's
+  price for an automation. The amount is no longer spoken back; the input is
+  labelled as a budget the reader sets, and the payback is the answer.
 */
 
 const money = (n: number) =>
@@ -46,7 +54,7 @@ export default function AutomationCost() {
     `Hours/week each:       ${hours}`,
     `Loaded hourly cost:    ${money(rate)}/hr`,
     `Share automatable:     ${automatable}%`,
-    `Automation setup:      ${money(invest)} (one-time)`,
+    `Your automation budget: ${money(invest)} (one-time)`,
     "",
     `Manual hours/year:     ${Math.round(annualHours).toLocaleString()}`,
     `Annual cost of manual: ${money(annualCost)}`,
@@ -81,7 +89,7 @@ export default function AutomationCost() {
             {/* Break-even / ROI */}
             {breakEvenMonths != null && (
               <div className="mt-5 rounded-xl border border-signal/30 bg-signal/10 p-4">
-                <p className="text-xs text-white/55">A {money(invest)} automation pays for itself in</p>
+                <p className="text-xs text-white/55">At the budget you set, it pays for itself in</p>
                 <p className="mt-0.5 font-display text-2xl text-[#6fd3c6]">{breakEvenLabel}</p>
                 <p className="mt-1 text-xs text-white/45">
                   then nets {money(firstYearNet)} back in the first year.
@@ -113,7 +121,7 @@ export default function AutomationCost() {
             <Slider label="Hours/week each (repetitive work)" value={hours} min={1} max={40} suffix=" hrs" onChange={setHours} />
             <MoneyInput label="Loaded hourly cost (wage + overhead)" value={rate} onChange={setRate} />
             <Slider label="Share that's automatable" value={automatable} min={10} max={95} suffix="%" onChange={setAutomatable} />
-            <MoneyInput label="Automation setup (one-time)" value={invest} step={500} suffix="" onChange={setInvest} />
+            <MoneyInput label="Budget you'd put to automating it (one-time)" value={invest} step={500} suffix="" onChange={setInvest} />
           </div>
         </div>
     </div>

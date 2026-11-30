@@ -8,7 +8,12 @@ import { useState } from "react";
   tagged so the lead is obviously a Digital Welcome Book request. No payment
   now — this captures interest and routes to a real conversation.
 */
-export default function WelcomeBookReserve({ price }: { price: number }) {
+/*
+  No `price` prop any more. The button label was the page's fourth copy of
+  the figure, and a price on a submit button is also the one place it reads
+  as a charge: nothing is taken here, which the line below the button says.
+*/
+export default function WelcomeBookReserve() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [listing, setListing] = useState("");
@@ -31,7 +36,9 @@ export default function WelcomeBookReserve({ price }: { price: number }) {
           email,
           botField: hp,
           message:
-            `Digital Welcome Book request (founding price $${price}).` +
+            // No figure: the prop is gone, and the rate has one author in
+            // lib/content.ts rather than a copy inside an email body.
+            "Digital Welcome Book request, early client rate." +
             (listing ? `\n\nListing: ${listing}` : "") +
             (note ? `\n\nNote: ${note}` : ""),
         }),
@@ -116,7 +123,7 @@ export default function WelcomeBookReserve({ price }: { price: number }) {
         disabled={state === "sending"}
         className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-signal px-5 py-3.5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 disabled:opacity-50"
       >
-        {state === "sending" ? "Sending…" : `Get my welcome book — $${price} →`}
+        {state === "sending" ? "Sending…" : "Get my welcome book →"}
       </button>
       <p className="mt-3 text-center text-xs text-faint">
         No payment now. You&apos;ll hear back to go over the details and start your book.
