@@ -2377,20 +2377,68 @@ test("the homepage states no price and claims no volume", async ({ page }) => {
     `the homepage shows an amount while prices are off the site: ${JSON.stringify(money)}`,
   ).toEqual([]);
 
-  const CLAIMS: [RegExp, string][] = [
-    [/\btrusted by\b/i, "trusted by"],
-    [/\bjoin\s+\d/i, "join <n>"],
-    [/\bover\s+\d[\d,]*\s*(?:\+\s*)?(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i, "over <n> clients"],
-    [/\b\d[\d,]*\s*\+\s*(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i, "<n>+ clients"],
-    [/\b\d[\d,]*\s+(?:happy|satisfied)\s+(?:clients|customers|businesses)\b/i, "<n> happy clients"],
-    [/\b\d(?:\.\d)?\s*(?:\/\s*5|-?\s*star)\b/i, "a star rating"],
-    [/\b\d[\d,]*\s?%\s*(?:satisfaction|happy|success|uptime)\b/i, "a satisfaction percentage"],
-    [/\b(?:#1|number one)\b/i, "#1"],
-    [/\baward[- ]winning\b/i, "award-winning"],
-    [/\bbest[- ]in[- ](?:class|state|maine)\b/i, "best in class"],
-    [/\bindustry[- ]leading\b/i, "industry leading"],
+  /*
+    **Every pattern carries a sentence it must match, and that is the
+    load-bearing part of this list.**
+
+    The first version of this guard was verified by planting three
+    things on the page: a price, a star rating and "trusted by". All
+    three were caught, the test went green, and eight patterns had
+    never been run against anything at all. Codex then found that one
+    of the eight could not fire: `/\b(?:#1|number one)\b/i` puts `\b`
+    before `#`, and a word boundary needs a word character on one side,
+    so "Maine's #1 web studio", "The #1 choice" and "#1 in Southern
+    Maine" all passed clean. It matched only "studio#1", which nobody
+    writes. The guard against unbackable claims silently allowed the
+    most familiar claim there is.
+
+    A regex that cannot match is this file's own recurring failure in
+    another costume: a test that cannot fail. So the examples below are
+    asserted first, every run. A pattern that stops matching its own
+    example fails here rather than going quiet, and adding a pattern
+    without an example does not compile.
+  */
+  const CLAIMS: { re: RegExp; name: string; example: string }[] = [
+    { re: /\btrusted by\b/i, name: "trusted by", example: "Trusted by 400+ Maine businesses" },
+    { re: /\bjoin\s+\d/i, name: "join <n>", example: "Join 300 Maine businesses" },
+    {
+      re: /\bover\s+\d[\d,]*\s*(?:\+\s*)?(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i,
+      name: "over <n> clients",
+      example: "Over 120 clients served",
+    },
+    {
+      re: /\b\d[\d,]*\s*\+\s*(?:happy\s+|satisfied\s+)?(?:clients|customers|businesses|companies|projects|sites|builds)\b/i,
+      name: "<n>+ clients",
+      example: "400+ businesses and counting",
+    },
+    {
+      re: /\b\d[\d,]*\s+(?:happy|satisfied)\s+(?:clients|customers|businesses)\b/i,
+      name: "<n> happy clients",
+      example: "120 happy clients",
+    },
+    { re: /\b\d(?:\.\d)?\s*(?:\/\s*5|-?\s*star)\b/i, name: "a star rating", example: "Rated 4.9/5 by local owners" },
+    {
+      re: /\b\d[\d,]*\s?%\s*(?:satisfaction|happy|success|uptime)\b/i,
+      name: "a satisfaction percentage",
+      example: "100% satisfaction guaranteed",
+    },
+    /* Two patterns, because `#` is not a word character and so cannot
+       sit behind the same `\b` as a word can. `(?!\d)` keeps it off
+       "Suite #12". */
+    { re: /#\s?1(?!\d)/, name: "#1", example: "Maine's #1 web studio" },
+    { re: /\bnumber one\b/i, name: "number one", example: "The number one choice for contractors" },
+    { re: /\baward[- ]winning\b/i, name: "award-winning", example: "an award-winning studio" },
+    { re: /\bbest[- ]in[- ](?:class|state|maine)\b/i, name: "best in class", example: "best-in-class support" },
+    { re: /\bindustry[- ]leading\b/i, name: "industry leading", example: "industry-leading speed" },
   ];
-  const found = CLAIMS.filter(([re]) => re.test(text)).map(([, name]) => name);
+
+  const inert = CLAIMS.filter((c) => !c.re.test(c.example)).map((c) => c.name);
+  expect(
+    inert,
+    `these patterns cannot match their own example, so they guard nothing: ${JSON.stringify(inert)}`,
+  ).toEqual([]);
+
+  const found = CLAIMS.filter((c) => c.re.test(text)).map((c) => c.name);
   expect(
     found,
     `the homepage makes a claim it cannot back: ${JSON.stringify(found)}`,
