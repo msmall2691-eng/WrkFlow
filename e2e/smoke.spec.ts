@@ -2851,7 +2851,7 @@ test("the header says which page you are on", async ({ page }) => {
   old 12.6-screen page opened on a full-bleed looping clip. The page that
   replaced it opens on two lines of type, and the only moving footage is
   one ambient layer behind the whole page — `components/home/Ambient.tsx`,
-  `.home-amb`, Meg's own `reef-band.mp4`. That layer is what now carries
+  `.home-amb`, Meg's own `moorings-band.mp4`. That layer is what now carries
   every promise this test and the three below it were written for, so the
   locators move and the promises do not.
 
@@ -2869,13 +2869,13 @@ test("the header says which page you are on", async ({ page }) => {
   and the request on the wire confirms it arrived at the network.
 
   **`currentTime` is deliberately not asserted, and that is a real
-  limitation rather than a softening.** `reef-band.mp4` ships as H.264
+  limitation rather than a softening.** `moorings-band.mp4` ships as H.264
   only — there is no WebM of it in the repo — and the Chromium this suite
   drives has no AVC decoder (`canPlayType('video/mp4; codecs="avc1…"')`
   returns `""`, `networkState` settles at NO_SOURCE). A check demanding
   the playhead move would fail on the runner and pass nowhere a visitor
   can see, which is the same trade the start band's clip already makes
-  below. Giving `reef-band` a WebM sibling is what would buy that
+  below. Giving `moorings-band` a WebM sibling is what would buy that
   assertion back.
 */
 test("the hero actually plays, and stops for anyone who asks it to", async ({
@@ -2885,7 +2885,7 @@ test("the hero actually plays, and stops for anyone who asks it to", async ({
 
   const clipRequests: string[] = [];
   page.on("request", (r) => {
-    if (/\/ocean\/reef-band\.mp4/.test(r.url())) clipRequests.push(r.url());
+    if (/\/ocean\/moorings-band\.mp4/.test(r.url())) clipRequests.push(r.url());
   });
 
   await page.goto("/");
@@ -2934,7 +2934,7 @@ test("the hero actually plays, and stops for anyone who asks it to", async ({
     .locator(".stage.home .home-amb")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(poster, "a still should sit under the ambient clip").toContain(
-    "reef-band-poster",
+    "moorings-band-poster",
   );
 });
 
@@ -2987,7 +2987,7 @@ test("a visitor who asked for no motion gets the frame, not the loop", async ({
     .locator(".stage.home .home-amb")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(poster, "the still should carry the ambient layer instead").toContain(
-    "reef-band-poster",
+    "moorings-band-poster",
   );
 
   await ctx.close();
@@ -3115,7 +3115,7 @@ test("turning reduced motion on mid-visit stops the hero", async ({ page }) => {
   at the top of the page used to be "the hero and nothing else"; it is
   now "the ambient layer and nothing else", because the ambient clip is
   fixed behind the whole page and on screen from the first paint, so
-  fetching it immediately is the point of it. `reef-band` is therefore
+  fetching it immediately is the point of it. `moorings-band` is therefore
   the one filename allowed on the wire before a scroll, exactly as
   `shot-one` was.
 
@@ -3154,7 +3154,7 @@ test("the start band's clip costs nothing before it is reached", async ({
   /* Nothing but the ambient layer may be on the wire from the top of the
      page. */
   expect(
-    videoRequests.filter((u) => !u.startsWith("reef-band")),
+    videoRequests.filter((u) => !u.startsWith("moorings-band")),
     "a visitor who has not scrolled must not pay for the start band's clip",
   ).toEqual([]);
 

@@ -95,7 +95,7 @@ export default function Ambient() {
       ref={host}
       className="home-amb"
       aria-hidden="true"
-      style={{ backgroundImage: "url('/ocean/reef-band-poster.webp')" }}
+      style={{ backgroundImage: "url('/ocean/moorings-band-poster.webp')" }}
     >
       {motion && (
         <video
@@ -103,10 +103,21 @@ export default function Ambient() {
           loop
           playsInline
           preload="none"
-          poster="/ocean/reef-band-poster.webp"
+          poster="/ocean/moorings-band-poster.webp"
           tabIndex={-1}
         >
-          <source src="/ocean/reef-band.mp4" type="video/mp4" />
+          {/*
+            **Moorings, not the reef, Dec 1 2026.** Meg asked for a
+            cinematic loop in the header that is "cool but not over
+            taking", and the reef clip is a close-up octopus: a subject
+            competing with the headline for the same square inch. This
+            one is pilings, rope and light through water — atmosphere
+            with no face in it, and a 1920x840 letterbox frame that is
+            already the shape of a header. The octopus clips keep their
+            job as the motion elsewhere on the site, which is what she
+            asked for in the same breath.
+          */}
+          <source src="/ocean/moorings-band.mp4" type="video/mp4" />
         </video>
       )}
       {/* Chromatic ambiance: two slow colour fields in the accent and its
