@@ -262,8 +262,11 @@ a.home-hit:hover .home-title {
   object-fit: cover;
   /* Dark and desaturated so it is weather behind the work rather than a
      second thing to read. The cards sit over it at full contrast. */
-  filter: brightness(0.32) saturate(0.28) contrast(1.02);
-  opacity: 0.22;
+  /* Raised from 0.32/0.22 after looking at the live page: at that
+     setting the clip read as a dark smudge rather than a shot, which
+     is the opposite of cinematic. Still well under the headline. */
+  filter: brightness(0.46) saturate(0.5) contrast(1.04);
+  opacity: 0.4;
 }
 .home-amb-wash,
 .home-amb-scrim {
@@ -356,7 +359,19 @@ a.home-hit:hover .home-title {
 }
 @media (min-width: 980px) {
   .home-lines {
-    grid-template-columns: repeat(4, 1fr);
+    /*
+      **Was `repeat(4, 1fr)` for four product types, and only three
+      have work behind them.** `typesPresent()` drops the fourth, so
+      the row rendered three cards into a four-column grid and left a
+      whole empty column against the right edge — about 280px of dead
+      space that read as a broken layout rather than as breathing
+      room. Looked at on the live site, not in the markup.
+
+      `auto-fit` means the row fills whatever it is given, so the day
+      a template lands it becomes four and nothing has to be
+      remembered.
+    */
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   }
 }
 .home-line {
@@ -471,11 +486,190 @@ a.home-hit:hover .home-title {
   The hero's own clip is dimmer too, 0.22 over 0.36 and less saturated,
   because it is read against the headline rather than on its own.
 */
-.home-lines-band,
 .home-work,
 .stage .start,
 .stage > footer {
   position: relative;
   z-index: 1;
   background: var(--ink);
+}
+/*
+  The first band after the hero fades in rather than butting against
+  it. Confining the ambient to the hero left a hard horizontal line
+  straight across the page at the top of this band — the clip simply
+  stopped. A gradient over the first 140px lets the water dissolve
+  into the page instead of being cut off with a ruler.
+*/
+.home-lines-band {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(to bottom, transparent 0, var(--ink) 140px);
+}
+
+/*
+  ── the work rail ───────────────────────────────────────────────────
+
+  A coverflow, in the sense Meg asked for: the nine cards on one rail
+  with the active one facing front and the rest turned away. It
+  replaces a three-deep grid that was 1356px tall, forty-four per cent
+  of the homepage.
+
+  `--o` is the card's distance from the active one, written by
+  `WorkGrid`. Everything here is a function of it, so the component
+  decides which card is active and the stylesheet decides what that
+  looks like — one author each.
+
+  Transform and opacity only, one duration and one curve, as the
+  motion rules require. No width, no top, no left: a rail that
+  animated layout would thrash nine cards at once.
+*/
+.home-rail {
+  display: block;
+  position: relative;
+  height: 430px;
+  margin-top: 28px;
+  perspective: 1400px;
+  overflow: hidden;
+  /* It takes arrow keys, so it must show where focus is. */
+  outline-offset: 6px;
+}
+.home-rail .home-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(430px, 76vw);
+  margin-left: calc(min(430px, 76vw) / -2);
+  transform-origin: 50% 50%;
+  transition:
+    transform 320ms var(--ease),
+    opacity 320ms var(--ease);
+  /* abs(--o) without abs(): max of it and its negation. */
+  --d: max(var(--o), calc(var(--o) * -1));
+  transform: translate3d(calc(var(--o) * 46%), 0, calc(var(--d) * -170px))
+    rotateY(calc(var(--o) * -34deg)) scale(calc(1 - var(--d) * 0.04));
+  /* The front card is highest; each step back is one layer down. */
+  z-index: calc(20 - var(--d));
+  opacity: calc(1 - var(--d) * 0.22);
+}
+.home-rail .home-card:not([data-near]) {
+  display: none;
+}
+.home-rail .home-card[data-at] {
+  opacity: 1;
+}
+/*
+  **A turned card is art only.** Its label, title and blurb were
+  still painted, at an angle, directly over the front card's own
+  words — the two collided in the middle of the rail and the front
+  card's title was unreadable. Looked at rather than reasoned about:
+  it is obvious in a screenshot and invisible in the markup.
+
+  Hidden with opacity rather than `display`, so the text stays in the
+  accessibility tree and in the page for search, and comes back the
+  moment the card is brought forward.
+*/
+.home-rail .home-card:not([data-at]) .home-label,
+.home-rail .home-card:not([data-at]) .home-title,
+.home-rail .home-card:not([data-at]) .home-blurb {
+  opacity: 0;
+  transition: opacity 200ms var(--ease);
+}
+
+@media (max-width: 720px) {
+  .home-rail {
+    height: 400px;
+  }
+  .home-rail .home-card {
+    transform: translate3d(calc(var(--o) * 62%), 0, calc(var(--d) * -120px))
+      rotateY(calc(var(--o) * -22deg)) scale(calc(1 - var(--d) * 0.06));
+  }
+}
+
+/*
+  **Reduced motion gets the grid back, not a frozen rail.** A
+  coverflow with its transitions removed is still a stack of turned
+  cards that must be clicked through one at a time, which is a worse
+  page, not a calmer one. So the layout returns to the thing it
+  replaced: all nine visible, nothing moving, nothing to operate. The
+  page is long again for this visitor, and long is the right trade
+  against unreachable.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .home-rail {
+    display: grid;
+    gap: 26px 20px;
+    grid-template-columns: 1fr;
+    height: auto;
+    perspective: none;
+    overflow: visible;
+  }
+  .home-rail .home-card:not([data-near]) {
+    display: block;
+  }
+  .home-rail .home-card {
+    position: static;
+    width: auto;
+    margin-left: 0;
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+  .home-rail .home-card:not([data-at]) .home-label,
+  .home-rail .home-card:not([data-at]) .home-title,
+  .home-rail .home-card:not([data-at]) .home-blurb {
+    opacity: 1;
+  }
+  @media (min-width: 640px) {
+    .home-rail {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 980px) {
+    .home-rail {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+  }
+}
+
+/* The rail's controls. Plain buttons: the arrows and the slivers both
+   still work, these are the ones a visitor can see. */
+.home-rail-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 18px;
+}
+.home-rail-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* 44px: a thumb target, which the phone menu rule already set as the
+     floor for anything on this site you are meant to press. */
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  transition: opacity 150ms var(--ease);
+}
+.home-rail-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.home-rail-pos {
+  min-width: 4ch;
+  text-align: center;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.78rem;
+  color: var(--fg-3);
+}
+/* With the grid back there is nothing to step through. */
+@media (prefers-reduced-motion: reduce) {
+  .home-rail-ctl {
+    display: none;
+  }
 }

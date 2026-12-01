@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { services, work, type ServiceCategory } from "@/lib/content";
 
 /*
@@ -173,6 +173,102 @@ export default function WorkGrid() {
   const [only, setOnly] = useState<ServiceCategory | null>(null);
   const shown = work.filter((w) => w.shot && (only === null || w.category === only));
 
+  /*
+    ── the rail ──────────────────────────────────────────────────────
+
+    **Why this stopped being a grid.** The work section measured 1356px
+    of a 3090px page: forty-four per cent of the homepage and by a long
+    way the tallest thing on it. Meg's note was that the page feels
+    long and big and that the samples should move. Nine cards stacked
+    three deep is the length; nine on a rail is one screen.
+
+    **The markup is deliberately unchanged.** `ul.home-grid`,
+    `li.home-card`, `a.home-hit` and `.home-label` are what the filter
+    test, the category test and the shot-provenance tests all reach
+    for, and renaming them would have meant rewriting nine passing
+    tests to prove the same facts. This is presentation only: the
+    cards are placed by transform around an active index.
+
+    **Every card stays in the DOM and stays reachable.** The ones off
+    centre are turned and pushed back, not hidden, not `inert`, not
+    unmounted. Tab still walks all nine and focusing one brings it to
+    the front, so the reading order and the visual order cannot
+    disagree.
+  */
+  const [at, setAt] = useState(0);
+  const rail = useRef<HTMLUListElement>(null);
+  /*
+    **The active card before the pointer touched anything.**
+
+    Clicking a turned card focuses its link first and `click` only
+    after, so `onFocusCapture` had already moved `at` onto that card by
+    the time the click handler asked whether it was the active one.
+    The answer was yes, the guard stood down, and the card navigated
+    instead of coming forward — the exact behaviour the guard exists to
+    stop, defeated by the focus handler sitting next to it. Codex found
+    it on #189.
+
+    Recorded on pointerdown, which runs before focus, so the decision
+    is made against the selection the visitor could actually see.
+  */
+  const before = useRef<number | null>(null);
+
+  /*
+    **Whether the rail is a rail at all.**
+
+    `prefers-reduced-motion: reduce` puts the cards back in a plain
+    grid, and the stylesheet was the only thing that knew. The click
+    handler went on treating every card but one as a background card
+    to bring forward, so a reduced-motion visitor had to click a
+    project twice to open it: once to "select" a card that was already
+    fully visible and not going anywhere, once to follow the link.
+    Codex found it on #189.
+
+    The same fact now has one reader on each side of the boundary and
+    they key on the same query, which is the closest CSS and
+    JavaScript get to a single author. `false` on the server matches
+    the markup that ships; the effect corrects it before paint.
+  */
+  const [calm, setCalm] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const read = () => setCalm(q.matches);
+    read();
+    q.addEventListener("change", read);
+    return () => q.removeEventListener("change", read);
+  }, []);
+
+  /* Filtering changes which cards exist, so the active index has to
+     come back inside the new set or the rail opens on an empty slot. */
+  useEffect(() => {
+    setAt(0);
+  }, [only]);
+
+  const step = (d: number) =>
+    setAt((n) => Math.min(shown.length - 1, Math.max(0, n + d)));
+
+  /*
+    **Focus follows the rail, so Enter opens what is on screen.**
+
+    Arrowing with a card's link focused moved the rail and left focus
+    behind: the front card said one project and Enter opened another,
+    and enough presses pushed the focused link outside the rendered
+    window, which loses focus to the body. Moving focus with the
+    selection is what keeps the two from disagreeing — the same single
+    author lesson as the tools page.
+
+    Only when focus is already inside the rail: a filter press or a
+    click elsewhere must not yank the page.
+  */
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    if (calm) return;
+    const active = document.activeElement;
+    if (!active || active === el || !el.contains(active)) return;
+    el.querySelector<HTMLElement>('.home-card[data-at] .home-hit')?.focus();
+  }, [at, calm]);
+
   return (
     <div className="wrap">
       <div className="home-filters" role="group" aria-label="Filter the work">
@@ -197,8 +293,57 @@ export default function WorkGrid() {
         ))}
       </div>
 
-      <ul className="home-grid">
-        {shown.map((w) => {
+      {/*
+        **Buttons, because a turned card is mostly underneath the one
+        in front.** Only a sliver of each neighbour is actually
+        clickable: the rest of its box sits behind the active card, so
+        a pointer aimed at the middle of it hits the front card
+        instead. Arrow keys already moved the rail and the slivers
+        still work, but neither is visible, and a carousel whose only
+        discoverable control is "guess that this drags" is a carousel
+        most people look at once. Found by driving it rather than by
+        reading it: the click landed on the wrong element.
+      */}
+      <div className="home-rail-ctl" hidden={calm}>
+        <button
+          type="button"
+          className="home-rail-btn"
+          onClick={() => step(-1)}
+          disabled={at === 0}
+          aria-label="Previous project"
+        >
+          ←
+        </button>
+        <span className="home-rail-pos" aria-hidden="true">
+          {at + 1} / {shown.length}
+        </span>
+        <button
+          type="button"
+          className="home-rail-btn"
+          onClick={() => step(1)}
+          disabled={at >= shown.length - 1}
+          aria-label="Next project"
+        >
+          →
+        </button>
+      </div>
+
+      <ul
+        className="home-grid home-rail"
+        ref={rail}
+        /* One control, one tab stop, arrows moving within it. */
+        tabIndex={0}
+        role="group"
+        aria-label="Selected work. Use the left and right arrow keys to move along it."
+        onKeyDown={(e) => {
+          if (calm) return;
+          const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          step(d);
+        }}
+      >
+        {shown.map((w, idx) => {
           const href = w.caseStudy ? `/work/${w.caseStudy}` : w.page ?? w.url;
           const v4 = V4_SHOTS[w.title];
           const inner = (
@@ -265,7 +410,43 @@ export default function WorkGrid() {
             </>
           );
           return (
-            <li key={w.title} className="home-card">
+            <li
+              key={w.title}
+              className="home-card"
+              /* `--o` is this card's distance from the active one. The
+                 CSS turns that into a position, so one place decides
+                 what an offset looks like. */
+              style={{ ["--o" as string]: idx - at }}
+              data-at={idx === at ? "" : undefined}
+              /*
+                **A window, because a card far from the front turns
+                almost edge-on.** At four steps out it measured 13px
+                wide and was still a link: an unhittable tap target,
+                which the phone sweep caught. Cards outside the window
+                are not rendered at all rather than shrunk, so there is
+                no sliver to mis-tap and nothing invisible holding a
+                place in the tab order. The buttons still step through
+                every one of them.
+              */
+              data-near={Math.abs(idx - at) <= 2 ? "" : undefined}
+              onFocusCapture={() => setAt(idx)}
+              onPointerDownCapture={() => {
+                before.current = at;
+              }}
+              onClick={(e) => {
+                /* A turned card is a target to bring forward, not a
+                   link to follow. Clicking the visible edge of a card
+                   at the back and landing on another page is the thing
+                   that makes a carousel feel broken. */
+                const was = before.current ?? at;
+                before.current = null;
+                /* In the grid every card is a plain link again. */
+                if (!calm && idx !== was) {
+                  e.preventDefault();
+                  setAt(idx);
+                }
+              }}
+            >
               {href ? (
                 <a href={href} className="home-hit">
                   {inner}
