@@ -213,6 +213,31 @@ export default function WorkGrid() {
   */
   const before = useRef<number | null>(null);
 
+  /*
+    **Whether the rail is a rail at all.**
+
+    `prefers-reduced-motion: reduce` puts the cards back in a plain
+    grid, and the stylesheet was the only thing that knew. The click
+    handler went on treating every card but one as a background card
+    to bring forward, so a reduced-motion visitor had to click a
+    project twice to open it: once to "select" a card that was already
+    fully visible and not going anywhere, once to follow the link.
+    Codex found it on #189.
+
+    The same fact now has one reader on each side of the boundary and
+    they key on the same query, which is the closest CSS and
+    JavaScript get to a single author. `false` on the server matches
+    the markup that ships; the effect corrects it before paint.
+  */
+  const [calm, setCalm] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const read = () => setCalm(q.matches);
+    read();
+    q.addEventListener("change", read);
+    return () => q.removeEventListener("change", read);
+  }, []);
+
   /* Filtering changes which cards exist, so the active index has to
      come back inside the new set or the rail opens on an empty slot. */
   useEffect(() => {
@@ -238,10 +263,11 @@ export default function WorkGrid() {
   useEffect(() => {
     const el = rail.current;
     if (!el) return;
+    if (calm) return;
     const active = document.activeElement;
     if (!active || active === el || !el.contains(active)) return;
     el.querySelector<HTMLElement>('.home-card[data-at] .home-hit')?.focus();
-  }, [at]);
+  }, [at, calm]);
 
   return (
     <div className="wrap">
@@ -278,7 +304,7 @@ export default function WorkGrid() {
         most people look at once. Found by driving it rather than by
         reading it: the click landed on the wrong element.
       */}
-      <div className="home-rail-ctl">
+      <div className="home-rail-ctl" hidden={calm}>
         <button
           type="button"
           className="home-rail-btn"
@@ -310,6 +336,7 @@ export default function WorkGrid() {
         role="group"
         aria-label="Selected work. Use the left and right arrow keys to move along it."
         onKeyDown={(e) => {
+          if (calm) return;
           const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
           if (!d) return;
           e.preventDefault();
@@ -413,7 +440,8 @@ export default function WorkGrid() {
                    that makes a carousel feel broken. */
                 const was = before.current ?? at;
                 before.current = null;
-                if (idx !== was) {
+                /* In the grid every card is a plain link again. */
+                if (!calm && idx !== was) {
                   e.preventDefault();
                   setAt(idx);
                 }

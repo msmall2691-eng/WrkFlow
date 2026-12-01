@@ -4000,3 +4000,36 @@ test("arrowing the rail takes the keyboard with it", async ({ page }) => {
     "Enter must open the project on screen, so focus has to move with the rail",
   ).toBe(shown);
 });
+
+/*
+  Without animation, a project opens on the first click.
+
+  `prefers-reduced-motion: reduce` puts the cards back in a plain
+  grid, and for a while the stylesheet was the only thing that knew
+  it. The click handler kept treating every card but one as a
+  background card to bring forward, so a reduced-motion visitor had
+  to click a project twice: once to select a card that was already
+  fully visible, once to follow the link. Codex found it on #189.
+
+  Asserted as the thing the visitor experiences — one click, one
+  navigation — rather than on the flag that now carries it.
+*/
+test("with motion off, one click opens the project", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/");
+
+  /* Deliberately not the first card: the bug only showed on a card
+     that was not already the selected one. */
+  const card = page.locator(".home-card").nth(2);
+  await card.scrollIntoViewIfNeeded();
+  const link = card.locator("a.home-hit");
+  const href = await link.getAttribute("href");
+  expect(href, "the third card should be a real link to a project").toBeTruthy();
+
+  await link.click();
+  await page.waitForURL((u) => u.pathname + u.search === href, { timeout: 10000 });
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(href);
+
+  await context.close();
+});
