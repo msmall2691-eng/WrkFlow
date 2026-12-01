@@ -262,8 +262,11 @@ a.home-hit:hover .home-title {
   object-fit: cover;
   /* Dark and desaturated so it is weather behind the work rather than a
      second thing to read. The cards sit over it at full contrast. */
-  filter: brightness(0.32) saturate(0.28) contrast(1.02);
-  opacity: 0.22;
+  /* Raised from 0.32/0.22 after looking at the live page: at that
+     setting the clip read as a dark smudge rather than a shot, which
+     is the opposite of cinematic. Still well under the headline. */
+  filter: brightness(0.46) saturate(0.5) contrast(1.04);
+  opacity: 0.4;
 }
 .home-amb-wash,
 .home-amb-scrim {
@@ -356,7 +359,19 @@ a.home-hit:hover .home-title {
 }
 @media (min-width: 980px) {
   .home-lines {
-    grid-template-columns: repeat(4, 1fr);
+    /*
+      **Was `repeat(4, 1fr)` for four product types, and only three
+      have work behind them.** `typesPresent()` drops the fourth, so
+      the row rendered three cards into a four-column grid and left a
+      whole empty column against the right edge — about 280px of dead
+      space that read as a broken layout rather than as breathing
+      room. Looked at on the live site, not in the markup.
+
+      `auto-fit` means the row fills whatever it is given, so the day
+      a template lands it becomes four and nothing has to be
+      remembered.
+    */
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   }
 }
 .home-line {
@@ -471,13 +486,24 @@ a.home-hit:hover .home-title {
   The hero's own clip is dimmer too, 0.22 over 0.36 and less saturated,
   because it is read against the headline rather than on its own.
 */
-.home-lines-band,
 .home-work,
 .stage .start,
 .stage > footer {
   position: relative;
   z-index: 1;
   background: var(--ink);
+}
+/*
+  The first band after the hero fades in rather than butting against
+  it. Confining the ambient to the hero left a hard horizontal line
+  straight across the page at the top of this band — the clip simply
+  stopped. A gradient over the first 140px lets the water dissolve
+  into the page instead of being cut off with a ruler.
+*/
+.home-lines-band {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(to bottom, transparent 0, var(--ink) 140px);
 }
 
 /*

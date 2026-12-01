@@ -197,6 +197,21 @@ export default function WorkGrid() {
   */
   const [at, setAt] = useState(0);
   const rail = useRef<HTMLUListElement>(null);
+  /*
+    **The active card before the pointer touched anything.**
+
+    Clicking a turned card focuses its link first and `click` only
+    after, so `onFocusCapture` had already moved `at` onto that card by
+    the time the click handler asked whether it was the active one.
+    The answer was yes, the guard stood down, and the card navigated
+    instead of coming forward — the exact behaviour the guard exists to
+    stop, defeated by the focus handler sitting next to it. Codex found
+    it on #189.
+
+    Recorded on pointerdown, which runs before focus, so the decision
+    is made against the selection the visitor could actually see.
+  */
+  const before = useRef<number | null>(null);
 
   /* Filtering changes which cards exist, so the active index has to
      come back inside the new set or the rail opens on an empty slot. */
@@ -206,6 +221,27 @@ export default function WorkGrid() {
 
   const step = (d: number) =>
     setAt((n) => Math.min(shown.length - 1, Math.max(0, n + d)));
+
+  /*
+    **Focus follows the rail, so Enter opens what is on screen.**
+
+    Arrowing with a card's link focused moved the rail and left focus
+    behind: the front card said one project and Enter opened another,
+    and enough presses pushed the focused link outside the rendered
+    window, which loses focus to the body. Moving focus with the
+    selection is what keeps the two from disagreeing — the same single
+    author lesson as the tools page.
+
+    Only when focus is already inside the rail: a filter press or a
+    click elsewhere must not yank the page.
+  */
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const active = document.activeElement;
+    if (!active || active === el || !el.contains(active)) return;
+    el.querySelector<HTMLElement>('.home-card[data-at] .home-hit')?.focus();
+  }, [at]);
 
   return (
     <div className="wrap">
@@ -367,12 +403,17 @@ export default function WorkGrid() {
               */
               data-near={Math.abs(idx - at) <= 2 ? "" : undefined}
               onFocusCapture={() => setAt(idx)}
+              onPointerDownCapture={() => {
+                before.current = at;
+              }}
               onClick={(e) => {
                 /* A turned card is a target to bring forward, not a
                    link to follow. Clicking the visible edge of a card
                    at the back and landing on another page is the thing
                    that makes a carousel feel broken. */
-                if (idx !== at) {
+                const was = before.current ?? at;
+                before.current = null;
+                if (idx !== was) {
                   e.preventDefault();
                   setAt(idx);
                 }

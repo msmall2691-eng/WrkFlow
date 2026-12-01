@@ -3928,3 +3928,75 @@ test("the nav menu still works after picking a tool in the directory", async ({ 
     "QR code",
   );
 });
+
+/*
+  The rail's selection and the keyboard's focus are the same thing.
+
+  Two findings from Codex on #189, one root: the active card and the
+  focused link could drift apart.
+
+  Clicking a turned card focuses its link before `click` fires, so the
+  focus handler had already made it active and the guard that stops a
+  background card navigating stood down. Arrowing with a link focused
+  moved the rail and left focus behind, so the front card said one
+  project and Enter opened another.
+
+  Both are asserted on what the visitor gets — which card is forward,
+  and where the browser actually went — rather than on the handlers.
+*/
+test("clicking a card at the back brings it forward instead of opening it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const rail = page.locator(".home-rail");
+  await rail.scrollIntoViewIfNeeded();
+
+  const front = page.locator(".home-card[data-at] .home-title");
+  const first = (await front.innerText()).trim();
+
+  /*
+    A card behind the front one, clicked on the sliver a visitor can
+    actually reach. Which edge that is depends on the side: the cards
+    to the right of centre are overlapped on their left, so their
+    right edge is what is exposed. Aiming at the covered side lands on
+    the front card instead — which is what the first version of this
+    test did, and it reported a working guard as broken.
+  */
+  const front0 = (await page.locator(".home-card[data-at]").boundingBox())!;
+  const back = page.locator(".home-card:not([data-at])").first();
+  const box = (await back.boundingBox())!;
+  const onRight = box.x > front0.x;
+  await page.mouse.click(onRight ? box.x + box.width - 8 : box.x + 8, box.y + box.height / 2);
+  await page.waitForTimeout(500);
+
+  expect(
+    new URL(page.url()).pathname,
+    "a card at the back must come forward, not navigate",
+  ).toBe("/");
+  expect(
+    (await front.innerText()).trim(),
+    "and the card that was clicked should now be the front one",
+  ).not.toBe(first);
+});
+
+test("arrowing the rail takes the keyboard with it", async ({ page }) => {
+  await page.goto("/");
+  const rail = page.locator(".home-rail");
+  await rail.scrollIntoViewIfNeeded();
+
+  /* Focus a card's link, the way Tab would land on it. */
+  await page.locator(".home-card[data-at] .home-hit").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(500);
+
+  const shown = (await page.locator(".home-card[data-at] .home-title").innerText()).trim();
+  const focused = await page.evaluate(() => {
+    const card = (document.activeElement as HTMLElement | null)?.closest(".home-card");
+    return card?.querySelector(".home-title")?.textContent?.trim() ?? null;
+  });
+
+  expect(
+    focused,
+    "Enter must open the project on screen, so focus has to move with the rail",
+  ).toBe(shown);
+});
