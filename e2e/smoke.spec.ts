@@ -3810,6 +3810,10 @@ test("choosing a tool from the nav switches it on the tools page", async ({ page
 
   const choose = async (label: string) => {
     const button = page.getByRole("button", { name: /^Free tools/ }).first();
+    /* Switching scrolls the bench into view and the bar is in flow on
+       this page, so it is above the viewport by the second switch. A
+       visitor scrolls up to reach it; so does this. */
+    await button.scrollIntoViewIfNeeded();
     const bb = (await button.boundingBox())!;
     await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
     const panel = page.locator(".navpanel").first();
@@ -3825,5 +3829,56 @@ test("choosing a tool from the nav switches it on the tools page", async ({ page
   await choose("Website check");
   await expect(openTool, "and again, so this is reacting rather than coinciding").toContainText(
     "Website check",
+  );
+});
+
+/*
+  The directory and the nav menu cannot disagree about the open tool.
+
+  Codex's second finding on #186, and the one I had already waved
+  through: open `?tool=qr`, pick a different tool from the in-page
+  directory — which used to set state and leave the query alone — then
+  choose the original from the nav menu. That row points at `?tool=qr`,
+  which is still the URL, so there is no navigation and nothing to
+  react to. The menu does nothing, with no feedback.
+
+  The fix is that selecting in the directory writes the query too, so
+  this is really asserting one thing: the URL is the single author of
+  which tool is open. Written as the three-step sequence rather than
+  as "selecting updates the URL", because the URL agreeing is the
+  mechanism and the visitor getting the tool they asked for is the
+  promise.
+*/
+test("the nav menu still works after picking a tool in the directory", async ({ page }) => {
+  await page.goto("/tools?tool=qr");
+
+  const openTool = page.locator('[aria-current="true"], [aria-selected="true"], button[aria-pressed="true"]').first();
+  await expect(openTool).toContainText("QR code");
+
+  /* Step two: the in-page directory, not the menu. */
+  await page.getByRole("button", { name: /Invoice maker/ }).first().click();
+  await expect(openTool, "the directory should open the tool it names").toContainText(
+    "Invoice maker",
+  );
+  await expect(page, "and the URL should follow it, or the menu goes stale").toHaveURL(
+    /[?&]tool=invoice\b/,
+  );
+
+  /* Step three: back to the tool we started on, from the menu. This is
+     the click that used to do nothing. */
+  const button = page.getByRole("button", { name: /^Free tools/ }).first();
+  /* Opening a tool scrolls the bench into view, and /tools carries the
+     bar in flow rather than fixed, so by now it is above the viewport.
+     A real visitor scrolls back up to use it; the test has to as well,
+     or it measures a button that is not on screen. */
+  await button.scrollIntoViewIfNeeded();
+  const bb = (await button.boundingBox())!;
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  const panel = page.locator(".navpanel").first();
+  await expect(panel).toBeVisible();
+  await panel.getByRole("link", { name: "QR code" }).click();
+
+  await expect(openTool, "the menu must open the tool it names, every time").toContainText(
+    "QR code",
   );
 });

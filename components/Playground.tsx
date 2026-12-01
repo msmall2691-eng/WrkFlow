@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AutomationCost from "./AutomationCost";
@@ -96,40 +96,54 @@ export default function Playground() {
   const clicked = useRef(false);
 
   /*
-    **`?tool=` is read on every navigation, not only on mount.**
+    **The query says which tool is open. Nothing else does.**
 
-    This was `useEffect(..., [])` reading `window.location.search` once,
-    which was right while every link to a tool came from somewhere else:
-    the homepage panel, the catalog chips, ⌘K. Each of those is a real
-    navigation onto this page, so mount and arrival were the same moment.
+    This went through two wrong shapes before this one, and both
+    failures were the same failure: the open tool lived in React state
+    and the URL was a hint that sometimes agreed with it.
 
-    Giving the nav bar a menu of the tools broke that assumption, because
-    it put tool links on /tools itself. Those are client-side navigations
-    within one page: the URL becomes `?tool=quote`, this component is
-    never unmounted, the mount effect does not run again, and the tool
-    the visitor asked for does not open. Codex found it on #186 and it
-    reproduces exactly — from `?tool=qr`, choosing Instant quote leaves
-    the QR tool on screen under a URL that says otherwise.
+    First it was `useEffect(..., [])` reading `window.location.search`
+    once. Correct while every link to a tool arrived from another page,
+    broken the moment the nav bar put tool links on /tools itself.
 
-    Keyed on the parameter, so it fires once per change and not per
-    render. It deliberately does not fight the in-page buttons: those
-    leave the query alone, so `q` does not change and this does not run.
+    Then it read the parameter on every change, which fixed that one
+    path and left a dead end Codex found next: open `?tool=qr`, pick
+    Invoice maker from the directory — which set state and left the
+    query alone — then choose QR code from the menu. That link points
+    at `?tool=qr`, which is still the current URL, so there is no
+    navigation, no change to react to, and the menu silently does
+    nothing. I had reasoned about exactly this case in the PR and
+    talked myself into calling it minor. It is not minor: it is the
+    menu failing with no feedback.
+
+    So the directory writes the query too, and this effect is the one
+    place that opens a tool. Both routes in now go through the same
+    door, which is why there is no third shape of this bug left to
+    find: there is no longer a way for the two to disagree.
+
+    `lastOpened` keeps the analytics honest across that merge. A
+    menu-driven switch is now a real open and is counted, which it was
+    not before, and arrival is still counted exactly once rather than
+    twice by both this and a separate mount effect.
   */
+  const router = useRouter();
+  const pathname = usePathname();
   const q = useSearchParams().get("tool");
+  const lastOpened = useRef<Tool | null>(null);
 
   useEffect(() => {
     const hit = TOOLS.find((t) => t.id === q);
-    if (hit && hit.id !== tool) setTool(hit.id);
+    /* An absent or unrecognised `?tool=` leaves the page on its default
+       rather than snapping it somewhere, so a stray query cannot blank
+       the tool a visitor is using. */
+    const target = hit ? hit.id : tool;
+    if (target !== tool) setTool(target);
+    if (lastOpened.current !== target) {
+      trackTool(target, "opened");
+      lastOpened.current = target;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
-
-  // Track the default tool as "opened" once on mount, then again on every
-  // switch — so Meg can see which free tools get looked at.
-  useEffect(() => {
-    const hit = TOOLS.find((t) => t.id === q);
-    trackTool(hit ? hit.id : tool, "opened");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   /*
     Bring the workbench into view, if the visitor is not already looking
@@ -182,6 +196,16 @@ export default function Playground() {
     clicked.current = true;
     setTool(id);
     trackTool(id, "opened");
+    lastOpened.current = id;
+    /*
+      **And the URL follows.** Without this the directory and the query
+      drift apart, and a menu row pointing at the stale query is a link
+      that goes nowhere. `replace`, not `push`: picking tools is
+      browsing one page, not a trail of pages to walk back through.
+      `scroll: false` because `showBench` already decides where the
+      page should be looking.
+    */
+    router.replace(`${pathname}?tool=${id}`, { scroll: false });
   }
 
   return (
