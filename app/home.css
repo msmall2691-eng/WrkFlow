@@ -13,8 +13,16 @@
   font-size: clamp(2rem, 1.1rem + 4.4vw, 4rem);
   max-width: 20ch;
 }
-.home-sub {
-  margin-top: 0.9rem;
+/* `.stage .home-sub`, not `.home-sub`: `.stage p { margin: 0 }` is one
+   element more specific and silently won, which is why bumping the
+   value alone changed nothing on screen. Measured rather than eyeballed
+   — the computed margin was still 0px after the first attempt. */
+.stage .home-sub {
+  /* 0.9rem put this into the headline's descenders at 1440, where the
+     display face is large enough that its own line box is tight. The
+     hero read as cramped for that reason rather than for want of
+     space around it. */
+  margin-top: 1.6rem;
   color: var(--fg-2);
   max-width: 46ch;
 }
@@ -239,8 +247,8 @@ a.home-hit:hover .home-title {
   object-fit: cover;
   /* Dark and desaturated so it is weather behind the work rather than a
      second thing to read. The cards sit over it at full contrast. */
-  filter: brightness(0.42) saturate(0.4) contrast(1.05);
-  opacity: 0.36;
+  filter: brightness(0.32) saturate(0.28) contrast(1.02);
+  opacity: 0.22;
 }
 .home-amb-wash,
 .home-amb-scrim {
@@ -422,4 +430,34 @@ a.home-hit:hover .home-title {
   text-transform: uppercase;
   background: color-mix(in oklab, var(--acc) 22%, transparent);
   color: var(--acc);
+}
+
+/*
+  **Dec 1 2026: the background stops at the hero.**
+
+  `.home-amb` is `position: fixed; inset: 0`, so the reef sat behind the
+  whole page rather than behind the opening. Scrolling kept creatures
+  moving under the product lines, under nine work cards that are
+  themselves panning, and under the contact form. Meg's words were that
+  the background, graphics and overall organisation could be much
+  simpler, and this is the largest part of it: the page had no quiet
+  ground anywhere.
+
+  Every band below the hero now paints its own opaque ground and sits a
+  layer above the ambient. The reef is still there and still moving, in
+  the one screen where it is the subject rather than interference, and
+  the rest of the page is near-black with the work on it. Nothing is
+  deleted and nothing is re-laid-out: it is the same page with somewhere
+  to rest.
+
+  The hero's own clip is dimmer too, 0.22 over 0.36 and less saturated,
+  because it is read against the headline rather than on its own.
+*/
+.home-lines-band,
+.home-work,
+.stage .start,
+.stage > footer {
+  position: relative;
+  z-index: 1;
+  background: var(--ink);
 }

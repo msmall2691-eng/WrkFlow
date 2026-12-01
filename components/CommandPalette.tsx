@@ -126,7 +126,7 @@ export default function CommandPalette() {
       */
       {
         id: "turnover",
-        label: "Turnover Planner",
+        label: "Airbnb Cleaning Scheduler",
         hint: "↗",
         group: "Navigate",
         keywords:

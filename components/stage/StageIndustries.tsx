@@ -53,7 +53,7 @@ const SECTORS: Sector[] = [
   {
     id: "rentals",
     sector: "Short-term rentals",
-    build: "The Keystone House · Welcome Book · Turnover Planner",
+    build: "The Keystone House · Welcome Book · Airbnb Cleaning Scheduler",
     flow: "Booking lands → turnover scheduled → cleaner assigned → guest gets the book.",
     href: "/welcome-book",
     shot: "/shots/keystone.webp",
