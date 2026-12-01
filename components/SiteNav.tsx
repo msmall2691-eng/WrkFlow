@@ -191,8 +191,8 @@ function Dropdown({
           id={id}
           className={
             variant === "stage"
-              ? "navpanel animate-menu-in"
-              : "animate-menu-in absolute left-0 top-full z-20 mt-2 grid min-w-[232px] rounded-[10px] border border-[color:var(--cp-hairline-strong)] bg-[color:var(--cp-well)] p-1.5"
+              ? "navpanel animate-menu-in nav-bridge"
+              : "nav-bridge animate-menu-in absolute left-0 top-full z-20 mt-2 grid min-w-[232px] rounded-[10px] border border-[color:var(--cp-hairline-strong)] bg-[color:var(--cp-well)] p-1.5"
           }
         >
           {items.map((it) => (

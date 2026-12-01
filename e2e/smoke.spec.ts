@@ -3671,3 +3671,71 @@ test("the free-tools card and /tools agree on how many tools there are", async (
     `the catalog card claims ${claimed} free tools and /tools shows ${stated}`,
   ).toBe(stated);
 });
+
+/*
+  A dropdown you can open and cannot reach.
+
+  `.navgroup` wraps only the button and the panel is absolutely
+  positioned below it, so the 10px between them was inside neither
+  element. A mouse travelling from the button to a row crossed that
+  strip, `mouseleave` fired on the group, and the menu unmounted before
+  the pointer arrived. Every dropdown in the nav, on every page
+  carrying it. Codex found it on #185; `.nav-bridge` is the fix.
+
+  This walks the pointer in steps and then CLICKS, rather than asking
+  whether the menu rendered. The menu rendered the whole time, which is
+  why nothing caught this: the failure was in the travel, not the
+  markup. Playwright's own `click()` would also have passed, because it
+  jumps straight to the target and never crosses the gap. Same lesson
+  as the tap-scroll test that could not fail.
+*/
+for (const route of ["/", "/catalog"]) {
+  test(`a mouse can reach a nav dropdown link on ${route}`, async ({ page }) => {
+    await page.goto(route);
+    const button = page.getByRole("button", { name: /^Catalog/ }).first();
+    await expect(button, "the nav should carry a Catalog dropdown").toBeVisible();
+
+    const bb = (await button.boundingBox())!;
+    await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+
+    const panel = page.locator(".navpanel, .nav-bridge").first();
+    await expect(panel, "hovering the button should open the panel").toBeVisible();
+
+    const link = panel.getByRole("link").first();
+    const target = (await link.boundingBox())!;
+    expect(
+      target.y - (bb.y + bb.height),
+      "there should be a gap, which is exactly what the bridge has to cover",
+    ).toBeGreaterThan(0);
+
+    // Travel like a hand does, through the gap, not around it.
+    const sx = bb.x + bb.width / 2;
+    const sy = bb.y + bb.height / 2;
+    const tx = target.x + target.width / 2;
+    const ty = target.y + target.height / 2;
+    for (let i = 1; i <= 12; i++) {
+      await page.mouse.move(sx + ((tx - sx) * i) / 12, sy + ((ty - sy) * i) / 12);
+    }
+
+    await expect(
+      panel,
+      "the panel should survive the trip from the button to its own rows",
+    ).toBeVisible();
+
+    const href = await link.getAttribute("href");
+    await page.mouse.down();
+    await page.mouse.up();
+    /*
+      `waitForURL`, not `waitForLoadState`. These rows are client-side
+      navigations, so no new document loads and "domcontentloaded"
+      resolves at once against the page we are still on. The first cut
+      of this test read the URL in that instant and reported a working
+      link as broken.
+    */
+    await page.waitForURL((u) => u.pathname + u.search === href);
+    expect(
+      new URL(page.url()).pathname + new URL(page.url()).search,
+      "clicking the row should actually go there",
+    ).toBe(href);
+  });
+}
