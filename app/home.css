@@ -23,6 +23,8 @@
      hero read as cramped for that reason rather than for want of
      space around it. */
   margin-top: 1.6rem;
+  font-size: 1.06rem;
+  line-height: 1.6;
   color: var(--fg-2);
   max-width: 46ch;
 }
@@ -167,17 +169,27 @@
   /* 0.72rem was 11.5px, and this string carries the whole taxonomy: it is
      how a visitor recognizes that a card is about a business like theirs.
      The smallest thing on the page should not be the one doing that job. */
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
+  /*
+    **Dec 1 2026: quieter.** This was 0.82rem of bright accent in
+    uppercase at 0.08em over every card, four of them reading the same
+    word down a column. Meg's note was that the sub-headers are bold
+    and ugly, and that is what they were doing: a label shouting louder
+    than the name of the thing it labels. Muted and a shade smaller, it
+    still sorts the grid at a glance and stops competing with the title
+    underneath it.
+  */
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.085em;
   text-transform: uppercase;
-  color: var(--acc);
+  color: var(--fg-3);
 }
 .home-title {
   display: block;
   margin-top: 0.25rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  font-size: 1.05rem;
+  letter-spacing: -0.015em;
+  font-size: 1.1rem;
 }
 a.home-hit:hover .home-title {
   text-decoration: underline;
@@ -186,9 +198,12 @@ a.home-hit:hover .home-title {
 .home-blurb {
   display: block;
   margin-top: 0.3rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
-  color: var(--fg-3);
+  /* `--fg-3` is #7e8691 on near-black, which is the dimmest text on
+     the page carrying the most words. Up one step and given more
+     leading: this is the part a visitor actually reads. */
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--fg-2);
 }
 
 /*
@@ -365,11 +380,14 @@ a.home-hit:hover .home-title {
   border-color: var(--acc);
 }
 .home-line-h {
-  font-size: 1rem;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
   color: var(--fg);
 }
 .home-line-b {
-  font-size: 0.86rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
   color: var(--fg-2);
 }
 /* The count, in the mono this design gives data rather than prose. */
