@@ -95,7 +95,7 @@ export default function Ambient() {
       ref={host}
       className="home-amb"
       aria-hidden="true"
-      style={{ backgroundImage: "url('/ocean/moorings-band-poster.webp')" }}
+      style={{ backgroundImage: "url('/ocean/shot-one-poster.webp')" }}
     >
       {motion && (
         <video
@@ -103,21 +103,24 @@ export default function Ambient() {
           loop
           playsInline
           preload="none"
-          poster="/ocean/moorings-band-poster.webp"
+          poster="/ocean/shot-one-poster.webp"
           tabIndex={-1}
         >
           {/*
-            **Moorings, not the reef, Dec 1 2026.** Meg asked for a
-            cinematic loop in the header that is "cool but not over
-            taking", and the reef clip is a close-up octopus: a subject
-            competing with the headline for the same square inch. This
-            one is pilings, rope and light through water — atmosphere
-            with no face in it, and a 1920x840 letterbox frame that is
-            already the shape of a header. The octopus clips keep their
-            job as the motion elsewhere on the site, which is what she
-            asked for in the same breath.
+            **`shot-one`, the move over the octopus into the reef.**
+
+            Meg named this clip directly after seeing the moorings cut:
+            the camera pushes in on him and then travels over him down
+            into the reef floor. It is nine seconds against the band
+            clips' three, which is what makes it read as a shot rather
+            than a texture, and it is the one clip in the folder that
+            ships a WebM beside the H.264 — the sibling the ambient
+            test's own note said was missing and worth having. The
+            source order matters: a browser takes the first type it
+            can play, so WebM goes first and Safari falls to the MP4.
           */}
-          <source src="/ocean/moorings-band.mp4" type="video/mp4" />
+          <source src="/ocean/video/shot-one.webm" type="video/webm" />
+          <source src="/ocean/video/shot-one.mp4" type="video/mp4" />
         </video>
       )}
       {/* Chromatic ambiance: two slow colour fields in the accent and its

@@ -632,11 +632,35 @@ test("the homepage's work section is unique, resolves, and shows real captures",
     found,
     `the work section should show ${expected.length} captures, one per project`,
   ).toBe(expected.length);
+  /*
+    **Stepped through the rail rather than scrolled to.** The work
+    section is a coverflow as of Dec 1 2026: only a window of cards
+    around the active one is rendered, so `scrollIntoViewIfNeeded` on
+    the tenth image waits forever for something that is not in the
+    layout. Walking the rail is what a visitor does and is the only way
+    to put every capture on screen — and the guarantee is unchanged,
+    which is the point: all nine still have to load, not just the ones
+    that happen to be in view at rest.
+  */
+  const next = section.getByRole("button", { name: "Next project" });
   for (let i = 0; i < found; i++) {
-    await shots.nth(i).scrollIntoViewIfNeeded();
+    const shot = shots.nth(i);
+    /* Advance until this card is inside the window. The button
+       disables at the end, so a rail that stopped moving cannot spin
+       here forever. */
+    for (let guard = 0; guard < found + 2; guard++) {
+      if (await shot.isVisible()) break;
+      if (!(await next.isEnabled())) break;
+      await next.click();
+      await page.waitForTimeout(120);
+    }
+    await expect(
+      shot,
+      `capture ${i + 1} should be reachable by stepping the rail`,
+    ).toBeVisible();
     await expect
       .poll(
-        () => shots.nth(i).evaluate((el: HTMLImageElement) => el.naturalWidth),
+        () => shot.evaluate((el: HTMLImageElement) => el.naturalWidth),
         { message: `capture ${i + 1} should have loaded`, timeout: 15000 },
       )
       .toBeGreaterThan(0);
@@ -2851,7 +2875,7 @@ test("the header says which page you are on", async ({ page }) => {
   old 12.6-screen page opened on a full-bleed looping clip. The page that
   replaced it opens on two lines of type, and the only moving footage is
   one ambient layer behind the whole page — `components/home/Ambient.tsx`,
-  `.home-amb`, Meg's own `moorings-band.mp4`. That layer is what now carries
+  `.home-amb`, Meg's own `shot-one.mp4`. That layer is what now carries
   every promise this test and the three below it were written for, so the
   locators move and the promises do not.
 
@@ -2868,15 +2892,15 @@ test("the header says which page you are on", async ({ page }) => {
   `load()`, so finding `"auto"` here *is* the fetch having been ordered,
   and the request on the wire confirms it arrived at the network.
 
-  **`currentTime` is deliberately not asserted, and that is a real
-  limitation rather than a softening.** `moorings-band.mp4` ships as H.264
-  only — there is no WebM of it in the repo — and the Chromium this suite
-  drives has no AVC decoder (`canPlayType('video/mp4; codecs="avc1…"')`
-  returns `""`, `networkState` settles at NO_SOURCE). A check demanding
-  the playhead move would fail on the runner and pass nowhere a visitor
-  can see, which is the same trade the start band's clip already makes
-  below. Giving `moorings-band` a WebM sibling is what would buy that
-  assertion back.
+  **`currentTime` is asserted now, and the note that used to sit here
+  is why.** It read: the hero clip ships as H.264 only, the Chromium
+  this suite drives has no AVC decoder, a check demanding the playhead
+  move would fail on the runner and pass nowhere a visitor can see —
+  and "giving it a WebM sibling is what would buy that assertion
+  back". The hero is `shot-one` as of Dec 1 2026, which is the one
+  clip in the folder that already had a WebM, and it is listed first
+  so the runner decodes it. The comment named its own price and the
+  change happened to pay it.
 */
 test("the hero actually plays, and stops for anyone who asks it to", async ({
   page,
@@ -2885,7 +2909,7 @@ test("the hero actually plays, and stops for anyone who asks it to", async ({
 
   const clipRequests: string[] = [];
   page.on("request", (r) => {
-    if (/\/ocean\/moorings-band\.mp4/.test(r.url())) clipRequests.push(r.url());
+    if (/\/ocean\/video\/shot-one\.(?:webm|mp4)/.test(r.url())) clipRequests.push(r.url());
   });
 
   await page.goto("/");
@@ -2917,6 +2941,28 @@ test("the hero actually plays, and stops for anyone who asks it to", async ({
     })
     .toBe(false);
 
+  /*
+    And the playhead actually moves — the assertion the old note said a
+    WebM sibling would buy back. `paused === false` only proves `play()`
+    was called; a clip whose codec the browser cannot decode sits at
+    zero while reporting itself unpaused, which is exactly the state
+    this suite used to be stuck in. Comparing two readings a moment
+    apart is the difference between "it was started" and "it is
+    running".
+  */
+  const t0 = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await expect
+    .poll(
+      async () => (await video.evaluate((v: HTMLVideoElement) => v.currentTime)) > t0,
+      {
+        message:
+          "the ambient clip reports itself playing but the playhead has not moved: " +
+          "started, not running",
+        timeout: 15000,
+      },
+    )
+    .toBe(true);
+
   /* And it ordered the fetch, which is the other half the attribute
      cannot do: authored `preload="none"`, rewritten on start. */
   await expect(video).toHaveJSProperty("preload", "auto");
@@ -2934,7 +2980,7 @@ test("the hero actually plays, and stops for anyone who asks it to", async ({
     .locator(".stage.home .home-amb")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(poster, "a still should sit under the ambient clip").toContain(
-    "moorings-band-poster",
+    "shot-one-poster",
   );
 });
 
@@ -2987,7 +3033,7 @@ test("a visitor who asked for no motion gets the frame, not the loop", async ({
     .locator(".stage.home .home-amb")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(poster, "the still should carry the ambient layer instead").toContain(
-    "moorings-band-poster",
+    "shot-one-poster",
   );
 
   await ctx.close();
@@ -3115,11 +3161,11 @@ test("turning reduced motion on mid-visit stops the hero", async ({ page }) => {
   at the top of the page used to be "the hero and nothing else"; it is
   now "the ambient layer and nothing else", because the ambient clip is
   fixed behind the whole page and on screen from the first paint, so
-  fetching it immediately is the point of it. `moorings-band` is therefore
-  the one filename allowed on the wire before a scroll, exactly as
-  `shot-one` was.
+  fetching it immediately is the point of it. `shot-one` is therefore
+  the one filename allowed on the wire before a scroll, as each hero
+  clip before it has been.
 
-  The half worth keeping is the other one. The moorings clip is 1MB,
+  The half worth keeping is the other one. The start band's clip is 1MB,
   which is fine as something a visitor descends into and indefensible as
   something every visitor downloads to look at two lines of type.
   `preload="none"` plus `StageMotion`'s observer is what makes that true,
@@ -3154,7 +3200,7 @@ test("the start band's clip costs nothing before it is reached", async ({
   /* Nothing but the ambient layer may be on the wire from the top of the
      page. */
   expect(
-    videoRequests.filter((u) => !u.startsWith("moorings-band")),
+    videoRequests.filter((u) => !u.startsWith("shot-one")),
     "a visitor who has not scrolled must not pay for the start band's clip",
   ).toEqual([]);
 
