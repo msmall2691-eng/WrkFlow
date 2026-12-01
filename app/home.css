@@ -298,6 +298,92 @@ a.home-hit:hover .home-title {
   );
 }
 
+/*
+  The hero's two buttons. `.btn`, `.btn-solid` and `.btn-ghost` are the
+  design's own, from `app/globals.css`, so these inherit the one hover
+  (a 2px lift, transform only) rather than growing a third button style.
+  Wrapping rather than shrinking at 390: a button that has to hold still
+  at 44px is more important than one row.
+*/
+.home-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 1.5rem;
+}
+
+/*
+  The four product lines. One column on a phone, two at 640, four at 980,
+  which is the grid the work below it already uses so the page has one
+  rhythm rather than two.
+*/
+.home-lines-band {
+  padding-bottom: 5vh;
+}
+.home-lines {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr;
+  padding-top: 1.2rem;
+}
+@media (min-width: 640px) {
+  .home-lines {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 980px) {
+  .home-lines {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.home-line {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  height: 100%;
+  /* 44px is the floor and these clear it several times over; the padding
+     is what makes the whole card the hit area rather than the words. */
+  padding: 16px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--fill);
+  transition:
+    transform 0.25s var(--ease),
+    border-color 0.25s var(--ease);
+  will-change: transform;
+}
+.home-line:hover {
+  transform: translateY(-2px);
+  border-color: var(--acc);
+}
+.home-line-h {
+  font-size: 1rem;
+  color: var(--fg);
+}
+.home-line-b {
+  font-size: 0.86rem;
+  color: var(--fg-2);
+}
+/* The count, in the mono this design gives data rather than prose. */
+.home-line-n {
+  margin-top: 4px;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The end state is the resting one: these lift on hover and nothing
+     else, so there is no entrance to land. */
+  .home-line,
+  .home-line:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-chip {
     transition: none;
@@ -320,4 +406,20 @@ a.home-hit:hover .home-title {
   .home-amb-wash {
     animation: none;
   }
+}
+
+/*
+  The "Free" tag on the planner button. A separate span rather than
+  part of the label so the word is read as a fact about the tool, not
+  as part of its name, and so screen readers get it as its own token.
+*/
+.stage .btn-note {
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in oklab, var(--acc) 22%, transparent);
+  color: var(--acc);
 }

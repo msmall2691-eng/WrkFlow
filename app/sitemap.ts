@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { caseStudies } from "@/lib/content";
+import { listedItems } from "@/lib/catalog";
 
 const SITE_URL = "https://mlinx.studio";
 
@@ -33,6 +34,30 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.8,
+    },
+    /*
+      One entry per thing in the catalog, driven by `listedItems` so a new
+      row ships with its sitemap entry exactly as a case study does — and
+      so a `workbench` row never gets one, since `listedItems` excludes
+      them and the route 404s on them. These are the pages that answer a
+      search for a specific thing ("airbnb welcome book", "cleaning
+      booking form"), which /catalog as an index cannot.
+
+      Below the case studies on purpose: a study is the deeper proof.
+    */
+    ...listedItems.map((i) => ({
+      url: `${SITE_URL}/catalog/${i.id}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
+    /* /contact is the form on a route of its own rather than a hash on the
+       homepage, so it is indexable for the first time. */
+    {
+      url: `${SITE_URL}/contact`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.7,
     },
     {
       url: `${SITE_URL}/brightbase`,

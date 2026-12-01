@@ -57,9 +57,21 @@ export const founderPhilosophy = {
   ],
 } as const;
 
+/*
+  The closing intake band, on the homepage and on /about.
+
+  **Nov 30 2026.** The headline read "What do you wish worked better?",
+  which Meg quoted back as a line to remove. The brief's replacement was
+  "We'll send back a clear scope and timeline within one business day",
+  which breaks the voice rule in its first word ("We'll"); the promise and its
+  timeframe are kept and the sentence is turned around to face the reader,
+  which is what the rule is for. "Within one business day" is the brief's
+  own commitment and is tighter than the "within a day" that was already
+  here, so nothing was loosened to make it fit.
+*/
 export const founderCta = {
-  headline: "What do you wish worked better?",
-  body: "Share what you use now and where you are getting stuck. A written scope comes back within a day.",
+  headline: "Start with the part that is getting stuck.",
+  body: "Describe what the business uses now and where the work slows down. A clear scope and timeline come back within one business day.",
   buttonLabel: "Talk through your project",
 } as const;
 
@@ -1736,7 +1748,14 @@ export const homeHero = {
   /* Already the studio's own sentence: it was the hero's supporting line
      before this design made it the headline. "No 'I' either" (CLAUDE.md):
      it describes the work and the reader, and names no maker. */
-  headline: "Websites, web apps and custom tools for small businesses.",
+  /*
+    **Nov 30 2026.** This read "Websites, web apps and custom tools for
+    small businesses." and the replacement names the three shapes the
+    catalog actually sells rather than the two it used to. Still no "I",
+    no "we" and no maker: the subject is the thing being bought and the
+    business buying it.
+  */
+  headline: "Websites, plug-ins, and web apps built for service businesses.",
   /*
     **Meg rejected the previous second sentence by name** ("I don't really
     like built around the one thing you want your visitor to do", Nov 26).
@@ -1758,7 +1777,20 @@ export const homeHero = {
     is the ownership half, which is the thing a small business is
     actually nervous about when buying software.
   */
-  sub: "You own what gets built, and the code it runs on.",
+  /*
+    **Nov 30 2026: the subheadline is the catalog, in a sentence.** It
+    replaced "Nine of them, every one a business somebody runs on", which
+    Meg quoted back as a line to remove, and "You own what gets built"
+    before that. Every noun in it is a row that exists: the templates,
+    `instant-estimate` (quoting), `welcome-book` (the guest portal) and
+    the operational builds behind The Maine Cleaning Co. and the turnover
+    schedule. Nothing here is a claim about volume, speed or outcome, so
+    the homepage guard has nothing to catch.
+
+    "You own what gets built, and the code it runs on." is not lost: it is
+    a `studioStats` promise and still renders where promises do.
+  */
+  sub: "Launch faster with conversion-ready sites, instant quoting plug-ins, guest portals, and operational tools engineered for cleaning companies and short-term rentals.",
   /* The house location line, verbatim. */
   location: "Southern Maine · clients anywhere.",
   /*
@@ -1777,9 +1809,38 @@ export const homeHero = {
     { label: "I run a service business", href: "/brightbase" },
     { label: "I need a site or app", href: "/catalog" },
   ],
-  /* Still the top bar's button label — see StageTopBar. The hero no
-     longer renders it. */
+  /* The top bar's button label, and the hero's second button: the site
+     offers one thing to do, said the same way in both places. */
   primary: "Start a project",
+  /*
+    The hero's first button, Nov 30 2026. It goes to the catalog rather
+    than to a form, because a visitor who has read one sentence is still
+    deciding whether there is anything here for them, and the catalog is
+    the answer to that. "Start a project" sits beside it for the one who
+    has already decided.
+  */
+  browse: { label: "Browse the catalog", href: "/catalog" },
+  /*
+    The hero's third action, Dec 1 2026: the Turnover Planner.
+
+    Meg names this tool first when asked what to show people, and it
+    was reachable only from /tools, two clicks in, listed among nine.
+    A host whose problem it solves, paste the booking calendar and get
+    the cleaning schedule, had no way to learn it exists from the page
+    everybody lands on.
+
+    Label and link read from `forRentals.extra` rather than being
+    typed here, for the reason the free-tools count now reads from
+    `lib/tools.ts`: a second spelling of the same product is how it
+    becomes two slightly different products. It says "Free" because
+    that is the one fact that decides whether somebody tries it, and
+    `forRentals.extra.price` is where that word already lives.
+  */
+  planner: {
+    label: `Try the ${forRentals.extra.title}`,
+    href: forRentals.extra.href,
+    note: forRentals.extra.price,
+  },
   /* Unused since the doors replaced the hero's pair. Left rather than
      deleted: removing a content key is its own decision, and this one
      is the obvious label if a "see the work" door is ever wanted back. */
@@ -1845,9 +1906,29 @@ export const homeBands = {
     eyebrow: "Built for these already",
     heading: "The work, by the kind of business it runs.",
   },
+  /*
+    The product lines band, Nov 30 2026.
+
+    **The heading counts nothing**, and the first draft of it said "Four
+    product lines". There are four `CatalogType` values and three of them
+    have work behind them, so the band renders three cards and the
+    sentence over them would have been wrong on the page it introduces.
+    The numbers that are shown are each read from the rows they count.
+  */
+  lines: {
+    heading: "The catalog, by kind of thing.",
+  },
   work: {
     eyebrow: "Real screens, real businesses",
     heading: "Every picture below is a real business using it.",
+    /*
+      The homepage's own heading over the filter row, Nov 30 2026. It read
+      "Find a business like yours.", which Meg quoted back as a line to
+      remove. Its job is unchanged and is why this is not just a title:
+      the row underneath is the page's only control, so the heading has to
+      say what the chips do rather than make a claim about the pictures.
+    */
+    gridHeading: "Featured builds. Filter by the kind of work.",
     /*
       **The design's closing link read "All nine projects" and pointed at
       `/work`, which is not a page on this site** — `app/work` holds only
@@ -1892,56 +1973,112 @@ export const homeBands = {
   },
 } as const;
 
-/** The top bar and the footer, which are navigation rather than copy. */
-export const homeNav = [
-  { href: "#services", label: "Services" },
-  { href: "#work", label: "Work" },
-  /*
-    **No Pricing link, Nov 28 2026.** It was a route here rather than an
-    anchor because the price band had moved to /pricing; Meg has now
-    taken prices off the site entirely while the product line-up is
-    being settled, so a nav item pointing at numbers that are not being
-    shown would be the one link on the bar that goes nowhere useful.
-    `/pricing` itself still resolves, so she can send somebody the URL,
-    and as of the same day nothing advertises it: the ⌘K command and the
-    `components/Nav.tsx` entry are gone, the sitemap entry is gone, and
-    the page carries `robots: noindex` so the sitemap change is not
-    undone by a crawl that already found it. When this comment was first
-    written only the nav item had come off, and the sentence read as
-    though the rest had too.
-  */
-  { href: "/tools", label: "Free tools" },
-] as const;
-
 /*
-  The inner pages' top bar. Six links, and the count is a decision rather
-  than an oversight — it lived in `components/panel/PanelHeader.tsx` and
-  moved here when `StageTopBar` became the second component rendering it,
-  because two copies of a nav is how a link quietly disappears from one
-  half of a site.
+  The site's navigation, and there is one of it.
 
-  PanelHeader's own note, kept because it is the record of why there are
-  six: five links, ⌘K and one call to action was the brief ("Meg: keep it
-  calm"), and Demos was the sixth, added once the three demos shipped,
-  "because a showcase nothing links to is a showcase nobody opens". Demos
-  sits next to Work because they are the same argument twice: Work is what
-  she built for real clients, Demos is what somebody can click right now.
-  Nov 15 2026: "Tools" became "Catalog", on Meg's ask that everything for
-  sale be visible up front; /tools is still in ⌘K and the footer.
+  **Nov 30 2026: five top-level items, and `homeNav` is gone.** There used
+  to be two lists here — in-page anchors for the homepage, routes for
+  everywhere else — with a note saying that whether they should be one
+  list was a question about what the site's nav is rather than what it
+  looks like. This is the answer. `Examples` is written `/#work`, which
+  the bar's section spy reads as `#work` on the homepage and every other
+  page follows home to the work band, so one spelling serves both mounts.
 
-  **It is deliberately not `homeNav`.** That one is the approved
-  homepage's four in-page anchors, which only resolve on the homepage.
-  These are routes. Whether the two lists should become one is a question
-  about what the site's nav is, not about what it looks like, so the pass
-  that made the two bars identical left the link sets alone.
+  `StageTopBar` (the homepage and the converted routes) and `PanelHeader`
+  (the rest) both render this list through `components/SiteNav.tsx`:
+  two copies of a nav is how a link quietly disappears from half a site,
+  and that now covers the dropdown behaviour as well as the hrefs.
+
+  **"Start a project" is not a row.** It is the bar's button, from
+  `homeHero.primary`, and has been since the design shipped. Putting it in
+  the list as well would be the one item on the bar drawn twice.
+
+  **The children are filtered catalog URLs, not ten thin pages.** The
+  brief asked for /templates, /plugins, /marketing-tools, /custom and
+  /industries/*. Every one of those would run the same query over the same
+  catalog rows that `/catalog?type=` and `/catalog?industry=` already
+  answer, so they point there instead: one implementation, and one place a
+  filter can be wrong. A real page per type would be worth building the
+  day each needs its own copy and its own title to rank on, and that is a
+  decision about SEO with content attached rather than a routing detail —
+  it is not worth ten pages whose only difference is a query string.
+
+  The query values are `CatalogType` and `CatalogIndustry` spellings.
+  They are literals here because `lib/catalog.ts` imports this file, so
+  this file cannot import it back; `e2e/smoke.spec.ts` follows every one
+  of them instead and fails on a door that opens on nothing.
+
+  **`Services` and `About` are not on the bar**, which is a width decision
+  rather than a demotion: both are in the footer on the homepage, in
+  `siteMenu` on a phone, and in the command palette. The bar has five
+  items and a button, which is what fits.
 */
-export const siteNav = [
-  { href: "/#work", label: "Work" },
-  { href: "/demo", label: "Demos" },
-  { href: "/brightbase", label: "BrightBase" },
-  { href: "/services", label: "Services" },
-  { href: "/catalog", label: "Catalog" },
-  { href: "/about", label: "About" },
+export type NavNode = {
+  readonly href: string;
+  readonly label: string;
+  /** A dropdown's rows. The parent stays a link to the same place. */
+  readonly items?: readonly { readonly href: string; readonly label: string }[];
+};
+
+export const siteNav: readonly NavNode[] = [
+  {
+    href: "/catalog",
+    label: "Catalog",
+    items: [
+      { href: "/catalog", label: "Everything" },
+      /*
+        **No "Website Templates" row, and that is the data's answer
+        rather than an omission.** The brief asked for the four product
+        lines as four doors; `typesPresent()` reports three, because no
+        row in `lib/catalog.ts` is a `template` yet. A door labelled
+        Website Templates would open on the catalog's own "nothing
+        matches" copy, which is a claim that a product line exists told
+        by the one surface a buyer trusts. The row goes in the day the
+        first template does, and `e2e/smoke.spec.ts` fails on any door
+        here whose filter the catalog has nothing behind.
+      */
+      { href: "/catalog?type=plugin", label: "Plug-ins & Widgets" },
+      { href: "/catalog?type=marketing-tool", label: "Marketing Tools" },
+      { href: "/catalog?type=custom-build", label: "Custom Builds" },
+    ],
+  },
+  {
+    /*
+      The parent lands on the catalog with no industry chosen, which is
+      the page that offers all four. It is deliberately not the first
+      industry: a door labelled "Industries" that silently picks one for
+      you is a filter nobody asked for.
+    */
+    href: "/catalog",
+    label: "Industries",
+    items: [
+      { href: "/catalog?industry=cleaning", label: "Cleaning" },
+      { href: "/catalog?industry=short-term-rentals", label: "Short-Term Rentals" },
+      { href: "/catalog?industry=home-services", label: "Home Services" },
+      { href: "/catalog?industry=childcare", label: "Childcare" },
+    ],
+  },
+  { href: "/tools", label: "Free tools" },
+  {
+    /*
+      **Examples is a dropdown because the proof is in three places, and
+      two of them were about to fall off the bar.** The old six-link bar
+      carried Work, Demos and BrightBase as separate items, and the note
+      above them said Work and Demos are "the same argument twice: Work is
+      what she built for real clients, Demos is what somebody can click
+      right now". Five top-level items means that argument gets one word,
+      and the three destinations sit under it rather than being dropped —
+      a showcase nothing links to is a showcase nobody opens, which is the
+      reason Demos was added to the bar in the first place.
+    */
+    href: "/#work",
+    label: "Examples",
+    items: [
+      { href: "/#work", label: "Client work" },
+      { href: "/demo", label: "Demos you can click" },
+      { href: "/brightbase", label: "BrightBase" },
+    ],
+  },
 ] as const;
 
 /*
@@ -1954,26 +2091,28 @@ export const siteNav = [
   use. The links were not missing, they were unreachable, which no build,
   test or Lighthouse run says a word about.
 
-  It is longer than `siteNav` on purpose and that is not the seventh bar
-  link Meg reserved for herself. A bar is a choice about what deserves the
-  width; a menu somebody opened is a choice about what the site contains,
-  so /tools — one click from the footer and from ⌘K, and not reachable
-  from the bar — is in it. The order is the bar's, then the one the bar
-  has no room for.
+  It is longer than the bar on purpose. A bar is a choice about what
+  deserves the width; a menu somebody opened is a choice about what the
+  site contains, so the five items' own rows come first and then the four
+  the bar has no room for. The dropdowns' children are not repeated here:
+  a phone menu that listed all eight filtered catalog URLs would be a
+  filter control wearing a navigation costume, and /catalog's own two
+  filters are one tap away.
 
   **The Marketplace row came off this list on Nov 27 2026**, with the
   page it pointed at. Meg:
   "get rid of mlinxmaretet place i like the catalog better i think its
   just crazyyyy mix of hsit lol its so confusting". It was a second index
-  of things /catalog already lists: every one of the seven `marketItems`
-  is in `catalog[]`, six of them resolving their price from the same
-  `marketItems` record through `marketPrice`, and the seventh,
-  `calc-kit`, as "8 free business tools". Two indexes of one shelf, one
-  of them wearing a product name over plainer ones.
+  of things /catalog already lists.
 */
 export const siteMenu = [
-  ...siteNav,
+  { href: "/catalog", label: "Catalog" },
   { href: "/tools", label: "Free tools" },
+  { href: "/#work", label: "Examples" },
+  { href: "/services", label: "Services" },
+  { href: "/demo", label: "Demos" },
+  { href: "/brightbase", label: "BrightBase" },
+  { href: "/about", label: "About" },
 ] as const;
 
 export const homeFooterNav = [

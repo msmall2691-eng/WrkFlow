@@ -9,6 +9,11 @@ import { trackLead } from "@/lib/track";
 import { delay } from "./stage/reveal";
 import { founderCta, homeBands, homeHero, resumeUrl } from "@/lib/content";
 import {
+  contactContext,
+  contactIndustries,
+  industryLine,
+} from "@/lib/contactContext";
+import {
   OFFER_EVENT,
   isOfferKey,
   prefillFor,
@@ -38,9 +43,22 @@ type Status = "idle" | "submitting" | "success" | "error";
 */
 export default function Contact({
   variant = "panel",
+  askIndustry = false,
 }: {
   /** "stage" is the approved homepage; "panel" is every other page. */
   variant?: "panel" | "stage";
+  /**
+   * Ask which kind of business this is (see `contactIndustries`).
+   *
+   * **Opt-in rather than always on**, for the reason the two shells exist
+   * at all: /contact is a page somebody arrived at to describe a project,
+   * so one more question costs nothing, while the homepage form is part of
+   * an approved design and the forms on /services, /pricing and
+   * /brightbase sit under copy that has already said which trade is being
+   * discussed. A question asked in four places and used in one is how a
+   * form gets long enough to abandon.
+   */
+  askIndustry?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("idle");
   /*
@@ -59,6 +77,9 @@ export default function Contact({
   */
   const [offer, setOffer] = useState<OfferKey | null>(null);
   const [message, setMessage] = useState("");
+  /* Empty means "not answered". It is written into the message on submit,
+     never posted as a field of its own — see `contactIndustries`. */
+  const [industry, setIndustry] = useState("");
 
   useEffect(() => {
     const apply = ({ offer: key, text }: OfferDetail) => {
@@ -67,8 +88,24 @@ export default function Contact({
       setStatus("idle");
     };
 
-    const param = new URLSearchParams(window.location.search).get("offer");
+    const search = new URLSearchParams(window.location.search);
+    const param = search.get("offer");
     if (isOfferKey(param)) apply({ offer: param, text: takeStashedOffer(param) });
+
+    /*
+      **`?item=` and `?tier=`, which is how a detail page hands its thing
+      over.** Read after `?offer=` and allowed to win, because it is the
+      more specific of the two: a link carrying both named one row of the
+      catalog, and the row's own offer is what `contactContext` returns, so
+      the attribution the `?offer=` branch would have set is kept rather
+      than replaced. A URL naming nothing resolvable leaves the box empty.
+    */
+    const ctx = contactContext(search);
+    if (ctx) {
+      if (ctx.offer) setOffer(ctx.offer);
+      setMessage(ctx.message);
+      setStatus("idle");
+    }
 
     const onOffer = (e: Event) => apply((e as CustomEvent<OfferDetail>).detail);
     window.addEventListener(OFFER_EVENT, onOffer);
@@ -82,6 +119,19 @@ export default function Contact({
 
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
+
+    /*
+      The industry answer joins the message rather than riding as a sixth
+      key. The API validates a fixed set of names and `storeLead` writes a
+      fixed set of columns, so a field it does not know about would post
+      cleanly and be dropped — the visitor answers and nobody reads it.
+      Prepended, so it is the first thing in the email, and composed here
+      rather than in the textarea's own value so answering twice cannot
+      stack two lines.
+    */
+    if (industry) {
+      data.message = `${industryLine(industry)}\n\n${String(data.message ?? "")}`.trim();
+    }
 
     try {
       const res = await fetch("/api/contact", {
@@ -102,6 +152,11 @@ export default function Contact({
       form.reset();
       setMessage("");
       setOffer(null);
+      /* `form.reset()` restores the select's default markup value, which is
+         the empty option; this keeps React's copy in step with it, or
+         "Send another" would open with the last answer still selected and
+         silently prepend it to a second, unrelated message. */
+      setIndustry("");
     } catch (err) {
       setStatus("error");
       setError(
@@ -533,6 +588,35 @@ export default function Contact({
                       optional
                     />
                   </div>
+
+                  {/*
+                    A real <select> rather than a row of chips: four options
+                    on a phone is exactly what the platform's own picker is
+                    good at, it is labelled, keyboard-reachable and 44px
+                    tall without a single new behaviour to get wrong, and
+                    its answer is written into the message on submit.
+                  */}
+                  {askIndustry && (
+                    <div>
+                      <FieldLabel htmlFor="industry" label="What kind of business?" optional />
+                      <select
+                        id="industry"
+                        /* Deliberately unnamed: an unnamed control posts
+                           nothing, which is what keeps the API's field list
+                           and this question from quietly disagreeing. */
+                        value={industry}
+                        onChange={(e) => setIndustry(e.target.value)}
+                        className="min-h-11 w-full rounded-lg border border-[var(--panel-line)] bg-[var(--panel-input-bg)] px-4 py-3 text-sm text-[color:var(--panel-ink)] focus:border-signal/70 focus:outline-none"
+                      >
+                        <option value="">Pick one</option>
+                        {contactIndustries.map((i) => (
+                          <option key={i} value={i}>
+                            {i}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div>
                     <FieldLabel htmlFor="message" label="What are you trying to solve?" />

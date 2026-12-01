@@ -5,9 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import BookCall from "../BookCall";
 import PaletteButton from "../panel/PaletteButton";
-import { homeHero, homeNav, siteMenu } from "@/lib/content";
-
-type NavItem = { readonly href: string; readonly label: string };
+import SiteNav from "../SiteNav";
+import { homeHero, siteMenu, siteNav, type NavNode } from "@/lib/content";
 
 /*
   The site's header.
@@ -75,7 +74,7 @@ type NavItem = { readonly href: string; readonly label: string };
   carried a reduced-motion fallback since the nav it was written for.
 */
 export default function StageTopBar({
-  nav = homeNav,
+  nav = siteNav,
   here,
   inFlow = false,
   spy = false,
@@ -83,8 +82,8 @@ export default function StageTopBar({
   cta,
   bookHref,
 }: {
-  /** The bar's links. Defaults to the approved homepage's four anchors. */
-  nav?: readonly NavItem[];
+  /** The bar's links. Defaults to the one list in `lib/content.ts`. */
+  nav?: readonly NavNode[];
   /** The page's own name, shown beside the wordmark. */
   here?: string;
   /** In the flow and already grounded, for a page that is not the hero. */
@@ -235,29 +234,9 @@ export default function StageTopBar({
           </span>
         )}
 
-        <nav className="topnav" aria-label="Main">
-          {nav.map((n) =>
-            n.href.startsWith("#") ? (
-              <a
-                key={n.href}
-                href={n.href}
-                aria-current={isHere(n.href) ? "true" : undefined}
-                className={isHere(n.href) ? "on" : undefined}
-              >
-                {n.label}
-              </a>
-            ) : (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={isHere(n.href) ? "page" : undefined}
-                className={isHere(n.href) ? "on" : undefined}
-              >
-                {n.label}
-              </Link>
-            ),
-          )}
-        </nav>
+        {/* The list itself, the dropdowns and their keyboard are
+            `components/SiteNav.tsx`, shared with `PanelHeader`. */}
+        <SiteNav variant="stage" nav={nav} spy={spy} section={section} />
 
         {palette && (
           <PaletteButton label="Search the site or run a tool" className="topkey">

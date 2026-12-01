@@ -2595,14 +2595,21 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
   gap: 21px;
   align-items: center;
 }
-.stage .topnav a {
+/* The dropdown parents are `<button>`s rather than links, for the reason
+   written in components/SiteNav.tsx: Space does not open a link and Enter
+   on one navigates away from the menu being read. They are listed beside
+   the anchors here so a bar item looks like a bar item whichever it is,
+   rather than growing a second set of rules that can drift. */
+.stage .topnav a,
+.stage .topnav .navtop {
   position: relative;
   padding-block: 4px;
   font-size: 0.85rem;
   color: var(--fg-2);
   transition: color 0.2s var(--ease);
 }
-.stage .topnav a:hover {
+.stage .topnav a:hover,
+.stage .topnav .navtop:hover {
   color: var(--fg);
 }
 /*
@@ -2612,7 +2619,8 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
   well as the hover — one mark, two meanings, which is what stops the
   active state needing a second colour nobody has chosen.
 */
-.stage .topnav a::after {
+.stage .topnav a::after,
+.stage .topnav .navtop::after {
   content: "";
   position: absolute;
   left: 0;
@@ -2626,11 +2634,120 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 }
 .stage .topnav a:hover::after,
 .stage .topnav a:focus-visible::after,
-.stage .topnav a.on::after {
+.stage .topnav a.on::after,
+.stage .topnav .navtop:hover::after,
+.stage .topnav .navtop:focus-visible::after,
+.stage .topnav .navtop.on::after {
   transform: scaleX(1);
 }
-.stage .topnav a.on {
+.stage .topnav a.on,
+.stage .topnav .navtop.on {
   color: var(--fg);
+}
+
+/*
+  The two dropdowns.
+
+  The group is the positioning context and the hover target, so the panel
+  hangs off the item rather than off the bar, and a pointer travelling
+  from the word down into the rows never leaves the thing it opened.
+
+  The panel's ground is the bar's own: `--ink` at the opacity the phone
+  menu uses, with the same hairline. It is not a new surface, it is the
+  header continuing downward. Only `transform` and `opacity` move, on the
+  site's `animate-menu-in`, which has carried a reduced-motion branch
+  since the nav it was written for.
+*/
+.stage .navgroup {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.stage .topnav .navtop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 0.85rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.stage .navtop .caret {
+  display: inline-flex;
+  /* The arrow turns over. Transform only, one curve. */
+  transition: transform 0.25s var(--ease);
+}
+.stage .navtop .caret.up {
+  transform: rotate(180deg);
+}
+.stage .navpanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -14px;
+  z-index: 2;
+  display: grid;
+  min-width: 232px;
+  padding: 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: rgba(8, 7, 12, 0.97);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/*
+  The 10px above the panel belongs to the panel.
+
+  `.navgroup` wraps only the button, and the panel is absolutely
+  positioned below it, so the gap between them is inside neither. A
+  mouse travelling from the button to a row crosses it, `mouseleave`
+  fires on the group, and the menu unmounts before the pointer arrives:
+  the dropdowns could be opened and not reached. Codex found it on #185
+  and it reproduced on / and /catalog at 1440px.
+
+  This pseudo-element covers that strip. It is a descendant of the
+  group, so crossing it is not leaving, and `mouseleave` does not fire.
+  A close delay would do it too, with a timer to cancel on unmount and
+  on every path out; a bridge has no state to get wrong. The gap still
+  looks the same, which is the point: the design is unchanged and only
+  the dead strip is gone.
+
+  `bottom: 100%` ties the height to wherever the panel sits, so moving
+  the panel cannot leave the bridge behind pointing at the old offset.
+*/
+.nav-bridge::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  /* Taller than either gap (10px stage, 8px panel), so one value
+     covers both and neither can outgrow it unnoticed. */
+  height: 12px;
+}
+
+.stage .navrow {
+  display: flex;
+  align-items: center;
+  /* 44px, the floor the site survey set for a coarse pointer. These rows
+     are reachable by touch on a tablet, where the bar's links do show. */
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  color: var(--fg-2);
+  transition:
+    color 0.2s var(--ease),
+    background-color 0.2s var(--ease);
+}
+.stage .navrow:hover {
+  color: var(--fg);
+  background: var(--fill);
+}
+/* The rows are inside `.topnav`, so the bar's growing hairline would
+   otherwise draw under each one. */
+.stage .navrow::after {
+  content: none;
 }
 .stage .btn {
   display: inline-flex;
@@ -2700,6 +2817,16 @@ html[data-js] .stage [data-reveal]:not([data-revealed]) {
 */
 .stage.bar-host {
   overflow: visible;
+  /*
+    **The in-flow bar has to sit above the page, not only beside it.**
+    It is in the document flow, so a dropdown hanging off it was painted
+    under the first section's own headline: the panel's ground was there
+    and a 90px h1 showed straight through it. The fixed mount never had
+    this, which is why it only appeared once the nav grew a panel and
+    only on the converted routes. Measured by looking, on /catalog.
+  */
+  position: relative;
+  z-index: 40;
 }
 .stage .topbar.inflow {
   position: relative;
