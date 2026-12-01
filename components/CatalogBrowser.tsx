@@ -325,10 +325,11 @@ export default function CatalogBrowser() {
             id={`sec-${open.id}`}
             className="m-0 min-w-0 flex-1 text-[15px] font-semibold tracking-tight text-[color:var(--cp-ink)]"
           >
-            {open.label}{" "}
-            <span className="font-mono text-[12px] font-normal tracking-wider text-[color:var(--cp-faint)]">
-              {countIn(open.id)} {catalogPage.browse.unit(countIn(open.id))}
-            </span>
+            {/* The second tally, found by the no-counts test rather
+                than by reading: this one said "28 things" over the
+                open section while the other said it over the filtered
+                heading. Both came off together. */}
+            {open.label}
           </h2>
           <button
             type="button"
@@ -491,12 +492,15 @@ function FilteredView({
   return (
     <div className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        {/* The count is counted, never written. */}
+        {/* The "N things" tally came off on Dec 1 2026, with the
+            homepage's "N builds" and the tools page's big numeral:
+            Meg's instruction was to stop counting, and a filtered view
+            reading "2 things" is the site telling a buyer how little
+            is behind the door they just opened. The empty case is
+            still handled further down, so a filter that matches
+            nothing still says so rather than showing a blank grid. */}
         <h2 className="m-0 text-xl font-semibold tracking-tight text-[color:var(--cp-ink)]">
-          {named.join(" · ")}{" "}
-          <span className="font-mono text-[12px] font-normal tracking-wider text-[color:var(--cp-faint)]">
-            {matched.length} {catalogPage.browse.unit(matched.length)}
-          </span>
+          {named.join(" · ")}
         </h2>
         <button
           type="button"

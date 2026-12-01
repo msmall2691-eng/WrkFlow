@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AutomationCost from "./AutomationCost";
@@ -94,26 +95,55 @@ export default function Playground() {
      it. */
   const clicked = useRef(false);
 
-  // Track the default tool as "opened" once on mount, then again on every
-  // switch — so Meg can see which free tools get looked at.
+  /*
+    **The query says which tool is open. Nothing else does.**
+
+    This went through two wrong shapes before this one, and both
+    failures were the same failure: the open tool lived in React state
+    and the URL was a hint that sometimes agreed with it.
+
+    First it was `useEffect(..., [])` reading `window.location.search`
+    once. Correct while every link to a tool arrived from another page,
+    broken the moment the nav bar put tool links on /tools itself.
+
+    Then it read the parameter on every change, which fixed that one
+    path and left a dead end Codex found next: open `?tool=qr`, pick
+    Invoice maker from the directory — which set state and left the
+    query alone — then choose QR code from the menu. That link points
+    at `?tool=qr`, which is still the current URL, so there is no
+    navigation, no change to react to, and the menu silently does
+    nothing. I had reasoned about exactly this case in the PR and
+    talked myself into calling it minor. It is not minor: it is the
+    menu failing with no feedback.
+
+    So the directory writes the query too, and this effect is the one
+    place that opens a tool. Both routes in now go through the same
+    door, which is why there is no third shape of this bug left to
+    find: there is no longer a way for the two to disagree.
+
+    `lastOpened` keeps the analytics honest across that merge. A
+    menu-driven switch is now a real open and is counted, which it was
+    not before, and arrival is still counted exactly once rather than
+    twice by both this and a separate mount effect.
+  */
+  const router = useRouter();
+  const pathname = usePathname();
+  const q = useSearchParams().get("tool");
+  const lastOpened = useRef<Tool | null>(null);
+
   useEffect(() => {
-    // /tools?tool=sitecheck opens that tool directly — the homepage panel,
-    // the catalog's chips and ⌘K link straight to a tool rather than to
-    // the top of this page.
-    let start: Tool = tool;
-    try {
-      const q = new URLSearchParams(window.location.search).get("tool");
-      const hit = TOOLS.find((t) => t.id === q);
-      if (hit) {
-        start = hit.id;
-        setTool(hit.id);
-      }
-    } catch {
-      /* ignore */
+    const hit = TOOLS.find((t) => t.id === q);
+    /* An absent or unrecognised `?tool=` leaves the page on its default
+       rather than snapping it somewhere, so a stray query cannot blank
+       the tool a visitor is using. */
+    const target = hit ? hit.id : tool;
+    if (target !== tool) setTool(target);
+    if (lastOpened.current !== target) {
+      trackTool(target, "opened");
+      lastOpened.current = target;
     }
-    trackTool(start, "opened");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [q]);
 
   /*
     Bring the workbench into view, if the visitor is not already looking
@@ -166,6 +196,16 @@ export default function Playground() {
     clicked.current = true;
     setTool(id);
     trackTool(id, "opened");
+    lastOpened.current = id;
+    /*
+      **And the URL follows.** Without this the directory and the query
+      drift apart, and a menu row pointing at the stale query is a link
+      that goes nowhere. `replace`, not `push`: picking tools is
+      browsing one page, not a trail of pages to walk back through.
+      `scroll: false` because `showBench` already decides where the
+      page should be looking.
+    */
+    router.replace(`${pathname}?tool=${id}`, { scroll: false });
   }
 
   return (

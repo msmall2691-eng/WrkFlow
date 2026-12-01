@@ -30,9 +30,9 @@ import { byType, typeLabels, typesPresent, type CatalogType } from "@/lib/catalo
   **The order is written and the membership is not.** `typesPresent()`
   decides which lines render, so a type with no rows behind it never
   appears: there are four `CatalogType` values and three of them have
-  work today, and a card reading "Templates · 0 builds" is an empty shelf
-  with a label on it. The day the first template lands it appears here
-  with its own count and nothing has to be remembered.
+  work today, and a card for a type with nothing behind it is an empty
+  shelf with a label on it. The day the first template lands it appears
+  here and nothing has to be remembered.
 */
 const ORDER: CatalogType[] = ["template", "plugin", "marketing-tool", "custom-build"];
 const LINES = ORDER.filter((t) => typesPresent().includes(t));
@@ -42,7 +42,6 @@ export default function ProductLines() {
     <ul className="home-lines">
       {LINES.map((type) => {
         const t = typeLabels[type];
-        const n = byType(type).length;
         return (
           /* No per-card delay written here: `components/stage/reveal.ts`
              writes `--d` itself, and a second author for the same custom
@@ -51,11 +50,18 @@ export default function ProductLines() {
             <Link href={`/catalog?type=${type}`} className="home-line">
               <span className="home-line-h">{t.plural}</span>
               <span className="home-line-b">{t.blurb}</span>
-              {/* The plural is the data's, and the singular case is real:
-                  a line with one row must not read "1 builds". */}
-              <span className="home-line-n">
-                {n} {n === 1 ? "build" : "builds"}
-              </span>
+              {/*
+                **Dec 1 2026: the count came off.** It read "5 builds",
+                "2 builds", "21 builds", and Meg's instruction was to
+                stop counting and stop making the site look small.
+                She is right about what it was doing: a number is only
+                impressive above some threshold a visitor sets, and
+                below it the card argues against itself. The line
+                still only renders when the type has work behind it,
+                which is `typesPresent()`'s job above, so the honesty
+                the count was carrying is kept and only the
+                advertisement of smallness goes.
+              */}
             </Link>
           </li>
         );

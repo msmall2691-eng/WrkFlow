@@ -4,12 +4,13 @@ import { pageMeta } from "@/lib/seo";
 import StageTopBar from "@/components/stage/StageTopBar";
 import Footer from "@/components/Footer";
 import CommandPalette from "@/components/CommandPalette";
+import { Suspense } from "react";
+import { TOOLS } from "@/lib/tools";
 import Playground from "@/components/Playground";
 import StackedHeading from "@/components/StackedHeading";
 import Reveal from "@/components/Reveal";
 import LivingFrame from "@/components/ocean/LivingFrame";
 import { siteNav, toolsPage } from "@/lib/content";
-import { FREE_TOOL_COUNT } from "@/lib/tools";
 
 /*
   /tools — the free M Linx tools, on their own page.
@@ -113,29 +114,18 @@ export default function ToolsPage() {
                 </div>
 
                 {/*
-                  **The count, and it is read rather than typed.**
-                  `FREE_TOOL_COUNT` adds the switcher's eight to the one
-                  free tool that has a route of its own, so this number and
-                  the list below it cannot disagree — the rule CLAUDE.md
-                  sets for the project count under each service door, where
-                  a count is a claim about evidence.
+                  **Dec 1 2026: the big numeral came off.** It set
+                  `FREE_TOOL_COUNT` in 2.75rem type beside the heading
+                  with "free tools below" under it. Meg's instruction
+                  was to stop counting and stop making the site look
+                  small, and this was the loudest instance on the site:
+                  a single-digit number at display size is an argument
+                  about scale that a visitor settles against you.
 
-                  It also does a plain layout job. The heading left about
-                  700px of empty right-hand column at 1440, which is what
-                  the video used to be answering; one fact in the corner
-                  closes the line without putting a picture between the
-                  visitor and the tools.
+                  The layout job it was also doing is real and is now
+                  done by the heading's own measure rather than by a
+                  statistic parked in the empty column.
                 */}
-                <p className="shrink-0 text-sm text-faint lg:text-right">
-                  <span className="block font-mono text-[2.75rem] leading-none text-ink">
-                    {FREE_TOOL_COUNT}
-                  </span>
-                  {/* "below", not "on this page": one of the nine is the
-                      Turnover Planner, which is listed here and opens on
-                      its own route. A count is only honest if the sentence
-                      around it is. */}
-                  <span className="mt-2 block">free tools below</span>
-                </p>
               </div>
             </div>
           </section>
@@ -169,7 +159,33 @@ export default function ToolsPage() {
             the one change that is true in both models.
           */}
           <div className="relative bg-[var(--color-base)]">
-            <Playground />
+            {/*
+              `Playground` reads `?tool=` with `useSearchParams` so a nav
+              link can switch tools from this page, and that hook needs a
+              Suspense boundary or the whole route opts out of static
+              generation at build. Same shape `app/catalog/page.tsx` uses
+              for `CatalogBrowser`.
+
+              The fallback is the tool list as plain links rather than
+              nothing, so the names and destinations are in the HTML
+              before any JavaScript runs — which this page did not have
+              before.
+            */}
+            <Suspense
+              fallback={
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {TOOLS.map((t) => (
+                    <li key={t.id}>
+                      <a href={`/tools?tool=${t.id}`} className="text-ink underline-offset-4 hover:underline">
+                        {t.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              }
+            >
+              <Playground />
+            </Suspense>
           </div>
 
           {/*

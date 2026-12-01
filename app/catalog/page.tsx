@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import CommandPalette from "@/components/CommandPalette";
 import CatalogBrowser from "@/components/CatalogBrowser";
 import StackedHeading from "@/components/StackedHeading";
-import { catalog, catalogPage, categories, liveDemoIds, readyCount } from "@/lib/catalog";
+import { catalog, catalogPage, categories, liveDemoIds } from "@/lib/catalog";
 import { siteNav } from "@/lib/content";
 
 /*
@@ -106,7 +106,7 @@ export default function CatalogPage() {
         <section className="border-b border-[var(--cp-line)] pb-9 pt-8 md:pb-11 md:pt-12">
           <div className="mx-auto max-w-6xl px-6">
             <p className="m-0 text-[13px] font-medium text-[color:var(--cp-faint)]">
-              Catalog · {readyCount} things to use, buy or have built
+              Catalog · everything to use, buy or have built
             </p>
             <StackedHeading
               as="h1"
