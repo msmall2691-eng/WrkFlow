@@ -103,6 +103,13 @@ export default function Page() {
               <a href="#contact" className="btn btn-ghost">
                 {homeHero.primary}
               </a>
+              {/* The planner, third and deliberately on the hero. It is
+                  the tool Meg points at first, and it lived two clicks
+                  in among nine others. */}
+              <Link href={homeHero.planner.href} className="btn btn-ghost">
+                {homeHero.planner.label}
+                <span className="btn-note">{homeHero.planner.note}</span>
+              </Link>
             </p>
           </div>
         </section>

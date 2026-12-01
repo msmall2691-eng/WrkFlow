@@ -1820,6 +1820,27 @@ export const homeHero = {
     has already decided.
   */
   browse: { label: "Browse the catalog", href: "/catalog" },
+  /*
+    The hero's third action, Dec 1 2026: the Turnover Planner.
+
+    Meg names this tool first when asked what to show people, and it
+    was reachable only from /tools, two clicks in, listed among nine.
+    A host whose problem it solves, paste the booking calendar and get
+    the cleaning schedule, had no way to learn it exists from the page
+    everybody lands on.
+
+    Label and link read from `forRentals.extra` rather than being
+    typed here, for the reason the free-tools count now reads from
+    `lib/tools.ts`: a second spelling of the same product is how it
+    becomes two slightly different products. It says "Free" because
+    that is the one fact that decides whether somebody tries it, and
+    `forRentals.extra.price` is where that word already lives.
+  */
+  planner: {
+    label: `Try the ${forRentals.extra.title}`,
+    href: forRentals.extra.href,
+    note: forRentals.extra.price,
+  },
   /* Unused since the doors replaced the hero's pair. Left rather than
      deleted: removing a content key is its own decision, and this one
      is the obvious label if a "see the work" door is ever wanted back. */

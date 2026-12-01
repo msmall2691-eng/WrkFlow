@@ -407,3 +407,19 @@ a.home-hit:hover .home-title {
     animation: none;
   }
 }
+
+/*
+  The "Free" tag on the planner button. A separate span rather than
+  part of the label so the word is read as a fact about the tool, not
+  as part of its name, and so screen readers get it as its own token.
+*/
+.stage .btn-note {
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in oklab, var(--acc) 22%, transparent);
+  color: var(--acc);
+}
