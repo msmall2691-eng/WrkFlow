@@ -1790,7 +1790,21 @@ export const homeHero = {
     "You own what gets built, and the code it runs on." is not lost: it is
     a `studioStats` promise and still renders where promises do.
   */
-  sub: "Launch faster with conversion-ready sites, instant quoting plug-ins, guest portals, and operational tools engineered for cleaning companies and short-term rentals.",
+  /*
+    Dec 1 2026. This read "Launch faster with conversion-ready sites,
+    instant quoting plug-ins, guest portals, and operational tools
+    engineered for cleaning companies and short-term rentals." Meg
+    read the page back and called the wording cringey, and this line
+    was the densest instance: "launch faster", "conversion-ready" and
+    "engineered for" are three claims in one sentence, none of them
+    about anything a visitor can check. It is the register every
+    agency site uses, which is the opposite of the point.
+
+    What replaces it says what the work is and who it is for, in the
+    words a customer would use. The rule is the one already in
+    CLAUDE.md: write about the reader and the work.
+  */
+  sub: "Quote a job, take a booking, and run the work from one place. Built inside a working cleaning company and a working rental.",
   /* The house location line, verbatim. */
   location: "Southern Maine · clients anywhere.",
   /*
@@ -1916,7 +1930,8 @@ export const homeBands = {
     The numbers that are shown are each read from the rows they count.
   */
   lines: {
-    heading: "The catalog, by kind of thing.",
+    /* "by kind of thing" was the childish half of this heading. */
+    heading: "What gets built.",
   },
   work: {
     eyebrow: "Real screens, real businesses",
@@ -1928,7 +1943,9 @@ export const homeBands = {
       the row underneath is the page's only control, so the heading has to
       say what the chips do rather than make a claim about the pictures.
     */
-    gridHeading: "Featured builds. Filter by the kind of work.",
+    /* Was "Featured builds. Filter by the kind of work." Two
+       sentences to say one thing, and "kind of work" again. */
+    gridHeading: "Recent work.",
     /*
       **The design's closing link read "All nine projects" and pointed at
       `/work`, which is not a page on this site** — `app/work` holds only

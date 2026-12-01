@@ -9,7 +9,6 @@ import StackedHeading from "@/components/StackedHeading";
 import Reveal from "@/components/Reveal";
 import LivingFrame from "@/components/ocean/LivingFrame";
 import { siteNav, toolsPage } from "@/lib/content";
-import { FREE_TOOL_COUNT } from "@/lib/tools";
 
 /*
   /tools — the free M Linx tools, on their own page.
@@ -113,29 +112,18 @@ export default function ToolsPage() {
                 </div>
 
                 {/*
-                  **The count, and it is read rather than typed.**
-                  `FREE_TOOL_COUNT` adds the switcher's eight to the one
-                  free tool that has a route of its own, so this number and
-                  the list below it cannot disagree — the rule CLAUDE.md
-                  sets for the project count under each service door, where
-                  a count is a claim about evidence.
+                  **Dec 1 2026: the big numeral came off.** It set
+                  `FREE_TOOL_COUNT` in 2.75rem type beside the heading
+                  with "free tools below" under it. Meg's instruction
+                  was to stop counting and stop making the site look
+                  small, and this was the loudest instance on the site:
+                  a single-digit number at display size is an argument
+                  about scale that a visitor settles against you.
 
-                  It also does a plain layout job. The heading left about
-                  700px of empty right-hand column at 1440, which is what
-                  the video used to be answering; one fact in the corner
-                  closes the line without putting a picture between the
-                  visitor and the tools.
+                  The layout job it was also doing is real and is now
+                  done by the heading's own measure rather than by a
+                  statistic parked in the empty column.
                 */}
-                <p className="shrink-0 text-sm text-faint lg:text-right">
-                  <span className="block font-mono text-[2.75rem] leading-none text-ink">
-                    {FREE_TOOL_COUNT}
-                  </span>
-                  {/* "below", not "on this page": one of the nine is the
-                      Turnover Planner, which is listed here and opens on
-                      its own route. A count is only honest if the sentence
-                      around it is. */}
-                  <span className="mt-2 block">free tools below</span>
-                </p>
               </div>
             </div>
           </section>

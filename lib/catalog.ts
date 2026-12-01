@@ -1,5 +1,5 @@
 import { marketItems, smallProjects } from "@/lib/content";
-import { FREE_TOOL_COUNT, OFFSITE_TOOLS, TOOLS } from "@/lib/tools";
+import { OFFSITE_TOOLS, TOOLS } from "@/lib/tools";
 import type { OfferKey } from "@/lib/offer";
 
 /*
@@ -701,14 +701,16 @@ export const catalog: CatalogItem[] = [
     ctaLabel: "See Demo",
     pairedSlugs: ["quote-widget"],
     /*
-      The count is read, never typed. `lib/tools.ts` defines
-      `FREE_TOOL_COUNT` for exactly this case, in its own words: "what a
-      card pointing at /tools is claiming". This card was the one place
-      still saying a number by hand, and it had already drifted, naming
-      eight after the Turnover Planner made it nine. A count is a claim
-      about evidence, which is the first rule in CLAUDE.md.
+      **No count in the name.** This read "${FREE_TOOL_COUNT} free
+      business tools", which was itself a fix: the card had said "8"
+      by hand while the page said nine. Meg's instruction on Dec 1
+      2026 went further and is the better answer — stop counting.
+      A card that names a number is a card a buyer sizes you by, and
+      the tools are worth opening whether there are nine or ninety.
+      The chips below still come off the same list, so the card
+      cannot offer a set the page does not have.
     */
-    name: `${FREE_TOOL_COUNT} free business tools`,
+    name: "Free business tools",
     categories: ["tools"],
     status: "try",
     outcome: "Quotes, invoices, signatures, QR codes, tracked links and a website check.",
@@ -1011,7 +1013,7 @@ export const typeLabels: Record<CatalogType, { label: string; plural: string; bl
   "custom-build": {
     label: "Custom Build",
     plural: "Custom Builds",
-    blurb: "Scoped and quoted for one business.",
+    blurb: "Built for one business, quoted to its scope.",
   },
   plugin: {
     label: "Plug-in",
@@ -1021,7 +1023,7 @@ export const typeLabels: Record<CatalogType, { label: string; plural: string; bl
   "marketing-tool": {
     label: "Marketing Tool",
     plural: "Marketing Tools",
-    blurb: "Free on this site, used before talking to anybody.",
+    blurb: "Free to use here, no signup and no sales call.",
   },
   template: {
     label: "Template",

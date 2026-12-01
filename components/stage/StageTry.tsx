@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { demos, forRentals, homeBands, marketItems } from "@/lib/content";
-import { TOOL_COUNT } from "@/lib/tools";
 
 const delay = (s: number) => ({ "--d": `${s}s` }) as React.CSSProperties;
 
@@ -39,7 +38,7 @@ export default function StageTry() {
     {
       key: "tools",
       cat: "Free · no signup",
-      title: `${TOOL_COUNT} free business tools`,
+      title: "Free business tools",
       body: "Quote, rate and site checks. They run in the page, and nothing is saved or emailed.",
       href: "/tools",
       shot: "/shots/tools.webp",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { work, type ServiceCategory } from "@/lib/content";
+import { services, work, type ServiceCategory } from "@/lib/content";
 
 /*
   Candidate B — the work IS the navigation.
@@ -40,17 +40,30 @@ import { work, type ServiceCategory } from "@/lib/content";
   branch lands on a real end state instead of a cropped strip.
 */
 
-export const LABELS: Record<ServiceCategory, string> = {
-  websites: "A website that gets you hired",
-  leads: "Quotes and online booking",
-  software: "Software a business runs on",
-  /* **Nov 30 2026: "Tools talking to each other" went**, quoted back by
-     Meg as a line to remove. The chip is a filter and the card wears the
-     same string, so a sentence-shaped label was the one chip that read as
-     a claim rather than a category. The trade is named in
-     `lib/content.ts`: this is the plainer word, not the folksier one. */
-  integrations: "Integrations",
-};
+/*
+  The chip and card-eyebrow wording, read from `services[].short`
+  rather than written here.
+
+  **Dec 1 2026: this was a fourth spelling of the same four things.**
+  It said "A website that gets you hired", "Quotes and online
+  booking" and "Software a business runs on", while `lib/content.ts`
+  already called them Websites, Quotes & booking and Custom software,
+  and `lib/catalog.ts` had plain nouns of its own again. Meg read the
+  homepage back and named this register as the thing she dislikes,
+  and the eyebrow is where it was loudest: "A WEBSITE THAT GETS YOU
+  HIRED" in capitals over four cards in a row, a sentence-shaped
+  claim used as a category tag and then shouted.
+
+  The precedent was already here. The note below this block records
+  that "Tools talking to each other" went for the same reason, quoted
+  back by Meg, and was replaced with the plainer "Integrations" — the
+  fix was right and was applied to one chip out of four. Reading the
+  canonical field is what applies it to all of them and stops a fifth
+  spelling appearing.
+*/
+export const LABELS: Record<ServiceCategory, string> = Object.fromEntries(
+  services.map((s) => [s.id, s.short]),
+) as Record<ServiceCategory, string>;
 
 const ORDER: ServiceCategory[] = ["websites", "leads", "software", "integrations"];
 

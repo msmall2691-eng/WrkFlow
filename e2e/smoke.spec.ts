@@ -1548,15 +1548,19 @@ test("the site does not change shape when you click", async ({ page }) => {
     await page.goto(route);
     await expect(
       /*
-        **"Free tools" rather than "Services", Nov 30 2026.** The bar has
-        five items now and Services is not one of them — it is in the
-        footer, in the phone menu and in ⌘K. The thing this line is for is
-        unchanged: a route wearing its own hand-rolled header would not
-        carry the shared nav's items. It is deliberately one of the plain
-        links rather than Catalog, whose parent is a `<button>` that opens
-        a panel and so is not a link to find.
+        **"Free tools" rather than "Services", Nov 30 2026**, and a
+        button rather than a link since Dec 1 2026.
+
+        The thing this line is for is unchanged: a route wearing its own
+        hand-rolled header would not carry the shared nav's items. What
+        changed is that there is no plain top-level link left to find.
+        The note here used to say Free tools was chosen *because* it was
+        one, "rather than Catalog, whose parent is a `<button>`" — and
+        then the tools got a menu of their own and this became the
+        fourth button. The test failed on /about and said so, which is
+        the right outcome for an assertion whose premise expired.
       */
-      page.locator("header").getByRole("link", { name: "Free tools" }),
+      page.locator("header").getByRole("button", { name: /^Free tools/ }),
       `${route} should carry the site's own nav, not a page-local header`,
     ).toHaveCount(1);
   }
@@ -3636,40 +3640,82 @@ test("every door in the nav opens, by keyboard, onto something", async ({ page }
 });
 
 /*
-  The free-tools card names a number, and /tools names the same number.
+  The site does not count itself.
 
-  This asserts one RENDERED page against the other, deliberately not
-  against `FREE_TOOL_COUNT`. Both now derive from that constant, so a
-  test comparing either to it is a tautology that cannot fail — and the
-  failure this guards is exactly what a tautology misses: the catalog
-  card said "8 free business tools" and linked seven of the nine, for as
-  long as the Turnover Planner had existed, while /tools said 9 two
-  clicks away. Nothing in the suite noticed, because nothing compared
-  the two places the site says it out loud.
+  **Dec 1 2026, Meg's instruction: "stop counting shit ... and keeping
+  our site small".** The homepage lines read "5 builds", "2 builds",
+  "21 builds"; a filtered catalog read "2 things"; /tools set a single
+  digit in 2.75rem type over "free tools below"; and the catalog card
+  was called "9 free business tools". Each number was honest and
+  computed, which is what made them easy to keep: the rule they were
+  written under says a count is a claim about evidence, and they all
+  passed it. None of them asked the prior question, which is whether
+  to say a number at all. Below whatever threshold a visitor is
+  carrying, a true small number argues against you.
 
-  A count is a claim about evidence, which is the first rule in
-  CLAUDE.md, and the rule it already applies to the project count under
-  each service door. This is the same check for the other number the
-  site quotes about itself.
+  This replaces the test that checked those counts agreed with each
+  other. That test could only ever have caught two numbers drifting
+  apart, never the decision to print them, and it is exactly the sort
+  of guard that keeps a thing alive by watching it so carefully.
+
+  Scoped to a tally of the site's own inventory, so an ordinary number
+  in prose, a price on /pricing, or a date is untouched.
 */
-test("the free-tools card and /tools agree on how many tools there are", async ({ page }) => {
-  await page.goto("/tools");
-  const onTools = (await page.locator("body").innerText()).match(
-    /(\d+)\s*free tools below/,
-  );
-  expect(onTools, "/tools should state a tool count").not.toBeNull();
-  const stated = Number(onTools![1]);
-  expect(stated).toBeGreaterThan(0);
+test("the site does not advertise how much of it there is", async ({ page }) => {
+  const TALLY = [
+    { re: /\b\d+\s+builds?\b/i, name: "a build count", example: "21 builds" },
+    { re: /\b\d+\s+things?\b/i, name: "a things count", example: "2 things" },
+    { re: /\b\d+\s+free (?:business )?tools?\b/i, name: "a tool count", example: "9 free tools" },
+    { re: /\b\d+\s*\n?\s*free tools below\b/i, name: "the tools numeral", example: "9 free tools below" },
+    { re: /\b\d+\s+projects?\b/i, name: "a project count", example: "12 projects" },
+  ];
 
+  /* Every pattern carries an example it must match. A regex nobody has
+     seen match is a guard that passes because it cannot fire, which is
+     how a wording check went green over "Maine's #1 web studio". */
+  for (const c of TALLY) {
+    expect(c.re.test(c.example), `${c.name}: the pattern must match ${c.example}`).toBe(true);
+  }
+
+  for (const route of ["/", "/catalog", "/catalog?type=marketing-tool", "/tools"]) {
+    await page.goto(route);
+    const text = await page.locator("body").innerText();
+    for (const c of TALLY) {
+      expect(
+        c.re.test(text),
+        `${route} shows ${c.name}: ${text.match(c.re)?.[0]}`,
+      ).toBe(false);
+    }
+  }
+});
+
+/*
+  And the tools are reachable from the bar, on every page.
+
+  They were "stuck in a category and a million menus": a nav link to a
+  page of nine inside a switcher, plus one catalog card filed under
+  Marketing Tools. This asserts the rows exist and that one of them
+  actually arrives, rather than that the menu rendered.
+*/
+test("every free tool is one click from the nav", async ({ page }) => {
   await page.goto("/catalog");
-  const card = page.getByText(/\d+ free business tools/).first();
-  await expect(card, "the catalog should carry the free-tools card").toBeVisible();
-  const claimed = Number((await card.innerText()).match(/(\d+)/)![1]);
+  const button = page.getByRole("button", { name: /^Free tools/ }).first();
+  await expect(button, "Free tools should open a menu, not just link away").toBeVisible();
 
-  expect(
-    claimed,
-    `the catalog card claims ${claimed} free tools and /tools shows ${stated}`,
-  ).toBe(stated);
+  const bb = (await button.boundingBox())!;
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  const panel = page.locator(".navpanel").first();
+  await expect(panel).toBeVisible();
+
+  const rows = await panel.getByRole("link").allInnerTexts();
+  expect(rows, "the planner is the one Meg names first").toContain("Turnover Planner");
+  expect(rows.length, "all of the tools, plus the browse-all row").toBeGreaterThan(5);
+
+  const planner = panel.getByRole("link", { name: "Turnover Planner" });
+  const href = await planner.getAttribute("href");
+  await planner.click();
+  await page.waitForURL((u) => u.pathname + u.search === href);
+  await expect(page.locator("h1")).toBeVisible();
 });
 
 /*

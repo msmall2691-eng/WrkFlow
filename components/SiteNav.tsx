@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { siteNav, type NavNode } from "@/lib/content";
+import { OFFSITE_TOOLS, TOOLS } from "@/lib/tools";
 
 /*
   The site's nav list, rendered once.
@@ -236,6 +237,54 @@ export default function SiteNav({
   const pathname = usePathname();
 
   /*
+    **The free tools get their own rows, because a top-level link to
+    them was not the same as reaching them.**
+
+    Meg's words on Dec 1 2026: the tools are "stuck in a category and a
+    million menus". Both halves were true at once and they hid each
+    other. The nav had a "Free tools" link, which looks like access, and
+    it landed on a page where nine tools sit inside a switcher; the
+    catalog listed them as a single card, "9 free business tools",
+    filed under Marketing Tools. So the one thing on the site a visitor
+    can use without talking to anybody took three clicks and a guess,
+    while the bar appeared to offer it in one.
+
+    Expanding the node here rather than in `lib/content.ts` is forced
+    rather than preferred: `lib/tools.ts` already imports `forRentals`
+    from `lib/content.ts`, so naming the tools there would be a cycle.
+    This is the one place that renders the nav, so it is also the one
+    place that needs to know.
+
+    The rows are read from `TOOLS` and `OFFSITE_TOOLS`, the same pair
+    `FREE_TOOL_COUNT` is counted from, so the bar cannot come to offer
+    a different set from the one the page has — the drift that had the
+    catalog card claiming eight and linking seven of nine. The parent
+    still goes to /tools, so the link that worked before works
+    unchanged.
+  */
+  /*
+    Matched on the node, not on `nav === siteNav`. The identity check
+    was the first version and it was quietly wrong: `PanelHeader` and
+    `StageTopBar` are server components that hand this list across the
+    RSC boundary, where it is serialised and comes back a different
+    object. So the menu appeared on the homepage and silently did not
+    on /catalog and the other converted routes — the test caught it,
+    reading the dropdown as missing.
+  */
+  const expanded: readonly NavNode[] = nav.map((n) =>
+    n.href === "/tools" && !n.items?.length
+      ? {
+          ...n,
+          items: [
+            { href: "/tools", label: "Browse all tools" },
+            ...TOOLS.map((t) => ({ href: `/tools?tool=${t.id}`, label: t.label })),
+            ...OFFSITE_TOOLS.map((t) => ({ href: t.href, label: t.label })),
+          ],
+        }
+      : n,
+  );
+
+  /*
     **`isHere` is computed in here rather than handed in**, which is not a
     style choice: `PanelHeader` is a server component, and a function
     cannot cross that boundary. So the two shells pass the facts they have
@@ -256,11 +305,11 @@ export default function SiteNav({
     marking every match would put the current-page underline under two
     items at once and say the visitor is in both.
   */
-  const at = nav.findIndex((n) => isHere(n.href));
+  const at = expanded.findIndex((n) => isHere(n.href));
 
   return (
     <nav className={c.nav} aria-label="Main">
-      {nav.map((n, i) =>
+      {expanded.map((n, i) =>
         n.items?.length ? (
           <Dropdown key={n.label} node={n} variant={variant} active={i === at} />
         ) : n.href.startsWith("#") ? (
