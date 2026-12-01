@@ -3785,3 +3785,45 @@ for (const route of ["/", "/catalog"]) {
     ).toBe(href);
   });
 }
+
+/*
+  Choosing a tool from the nav while already on /tools opens it.
+
+  `Playground` read `?tool=` in a mount-only effect, which was correct
+  while every link to a tool arrived from another page. The nav menu
+  put tool links on /tools itself, and those are client-side
+  navigations: the URL changed, the component never remounted, and the
+  tool on screen stayed put under a URL claiming otherwise. Codex
+  found it on #186.
+
+  This asserts the tool that is actually open, not the URL — the URL
+  was right the whole time the bug existed, so a test on the address
+  bar would have passed through it. It switches twice, because a
+  one-way check cannot tell "it reacts to the query" from "it happened
+  to land on the one I asked for".
+*/
+test("choosing a tool from the nav switches it on the tools page", async ({ page }) => {
+  await page.goto("/tools?tool=qr");
+
+  const openTool = page.locator('[aria-current="true"], [aria-selected="true"], button[aria-pressed="true"]').first();
+  await expect(openTool, "the deep link should open the tool it names").toContainText("QR code");
+
+  const choose = async (label: string) => {
+    const button = page.getByRole("button", { name: /^Free tools/ }).first();
+    const bb = (await button.boundingBox())!;
+    await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    const panel = page.locator(".navpanel").first();
+    await expect(panel).toBeVisible();
+    await panel.getByRole("link", { name: label }).click();
+  };
+
+  await choose("Instant quote");
+  await expect(openTool, "the nav should switch the open tool, not only the URL").toContainText(
+    "Instant quote",
+  );
+
+  await choose("Website check");
+  await expect(openTool, "and again, so this is reacting rather than coinciding").toContainText(
+    "Website check",
+  );
+});

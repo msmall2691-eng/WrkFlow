@@ -4,6 +4,8 @@ import { pageMeta } from "@/lib/seo";
 import StageTopBar from "@/components/stage/StageTopBar";
 import Footer from "@/components/Footer";
 import CommandPalette from "@/components/CommandPalette";
+import { Suspense } from "react";
+import { TOOLS } from "@/lib/tools";
 import Playground from "@/components/Playground";
 import StackedHeading from "@/components/StackedHeading";
 import Reveal from "@/components/Reveal";
@@ -157,7 +159,33 @@ export default function ToolsPage() {
             the one change that is true in both models.
           */}
           <div className="relative bg-[var(--color-base)]">
-            <Playground />
+            {/*
+              `Playground` reads `?tool=` with `useSearchParams` so a nav
+              link can switch tools from this page, and that hook needs a
+              Suspense boundary or the whole route opts out of static
+              generation at build. Same shape `app/catalog/page.tsx` uses
+              for `CatalogBrowser`.
+
+              The fallback is the tool list as plain links rather than
+              nothing, so the names and destinations are in the HTML
+              before any JavaScript runs — which this page did not have
+              before.
+            */}
+            <Suspense
+              fallback={
+                <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {TOOLS.map((t) => (
+                    <li key={t.id}>
+                      <a href={`/tools?tool=${t.id}`} className="text-ink underline-offset-4 hover:underline">
+                        {t.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              }
+            >
+              <Playground />
+            </Suspense>
           </div>
 
           {/*

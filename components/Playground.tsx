@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AutomationCost from "./AutomationCost";
@@ -94,24 +95,39 @@ export default function Playground() {
      it. */
   const clicked = useRef(false);
 
+  /*
+    **`?tool=` is read on every navigation, not only on mount.**
+
+    This was `useEffect(..., [])` reading `window.location.search` once,
+    which was right while every link to a tool came from somewhere else:
+    the homepage panel, the catalog chips, ⌘K. Each of those is a real
+    navigation onto this page, so mount and arrival were the same moment.
+
+    Giving the nav bar a menu of the tools broke that assumption, because
+    it put tool links on /tools itself. Those are client-side navigations
+    within one page: the URL becomes `?tool=quote`, this component is
+    never unmounted, the mount effect does not run again, and the tool
+    the visitor asked for does not open. Codex found it on #186 and it
+    reproduces exactly — from `?tool=qr`, choosing Instant quote leaves
+    the QR tool on screen under a URL that says otherwise.
+
+    Keyed on the parameter, so it fires once per change and not per
+    render. It deliberately does not fight the in-page buttons: those
+    leave the query alone, so `q` does not change and this does not run.
+  */
+  const q = useSearchParams().get("tool");
+
+  useEffect(() => {
+    const hit = TOOLS.find((t) => t.id === q);
+    if (hit && hit.id !== tool) setTool(hit.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+
   // Track the default tool as "opened" once on mount, then again on every
   // switch — so Meg can see which free tools get looked at.
   useEffect(() => {
-    // /tools?tool=sitecheck opens that tool directly — the homepage panel,
-    // the catalog's chips and ⌘K link straight to a tool rather than to
-    // the top of this page.
-    let start: Tool = tool;
-    try {
-      const q = new URLSearchParams(window.location.search).get("tool");
-      const hit = TOOLS.find((t) => t.id === q);
-      if (hit) {
-        start = hit.id;
-        setTool(hit.id);
-      }
-    } catch {
-      /* ignore */
-    }
-    trackTool(start, "opened");
+    const hit = TOOLS.find((t) => t.id === q);
+    trackTool(hit ? hit.id : tool, "opened");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
