@@ -3708,10 +3708,10 @@ test("every free tool is one click from the nav", async ({ page }) => {
   await expect(panel).toBeVisible();
 
   const rows = await panel.getByRole("link").allInnerTexts();
-  expect(rows, "the planner is the one Meg names first").toContain("Turnover Planner");
+  expect(rows, "the planner is the one Meg names first").toContain("Airbnb Cleaning Scheduler");
   expect(rows.length, "all of the tools, plus the browse-all row").toBeGreaterThan(5);
 
-  const planner = panel.getByRole("link", { name: "Turnover Planner" });
+  const planner = panel.getByRole("link", { name: "Airbnb Cleaning Scheduler" });
   const href = await planner.getAttribute("href");
   await planner.click();
   await page.waitForURL((u) => u.pathname + u.search === href);

@@ -1456,7 +1456,7 @@ export const ladder: LadderItem[] = [
   {
     service: "integrations",
     rung: "try",
-    title: "Turnover Planner",
+    title: "Airbnb Cleaning Scheduler",
     price: "Free",
     body: "Paste an Airbnb or Vrbo calendar and get the cleaning schedule it implies, same-day turnarounds flagged. Nothing is stored.",
     href: "/turnover",
@@ -1580,7 +1580,7 @@ export const forRentals = {
   market: ["welcome-book"],
   /** The free planner, which is a page rather than a product. */
   extra: {
-    title: "Turnover Planner",
+    title: "Airbnb Cleaning Scheduler",
     price: "Free",
     body: "Paste your booking calendar, get the cleaning schedule, with same-day turnarounds flagged.",
     href: "/turnover",

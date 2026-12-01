@@ -570,7 +570,7 @@ export const catalog: CatalogItem[] = [
     oneLineSpec: "Paste an Airbnb or Vrbo calendar, see every cleaning with same-day turns flagged",
     ctaLabel: "See Demo",
     pairedSlugs: ["turnover-sync"],
-    name: "Turnover Planner",
+    name: "Airbnb Cleaning Scheduler",
     categories: ["rentals", "tools"],
     status: "try",
     outcome: "Paste your Airbnb or Vrbo calendar and see every cleaning, same-day turns flagged.",
@@ -1013,7 +1013,7 @@ export const typeLabels: Record<CatalogType, { label: string; plural: string; bl
   "custom-build": {
     label: "Custom Build",
     plural: "Custom Builds",
-    blurb: "Built for one business, quoted to its scope.",
+    blurb: "Scoped and built to what you need.",
   },
   plugin: {
     label: "Plug-in",
