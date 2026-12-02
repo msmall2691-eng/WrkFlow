@@ -74,7 +74,7 @@ const ORDER: ServiceCategory[] = ["websites", "leads", "software", "integrations
   `id` now for exactly this. `strip` is the tall window; `h` is its own pixel
   height over its width, which the frame needs to know how far it may pan.
 */
-const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> = {
+export const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> = {
   "maine-cleaning": {
     card: "/shots/v4/maineclean-card.webp",
     strip: "/shots/v4/maineclean-strip.webp",
@@ -150,8 +150,16 @@ const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> =
   These do not pan: a card that cannot scroll holds still rather than
   getting a fake strip.
 */
-const V4_STILLS: Record<string, string> = {
-  BrightBase: "/shots/v4/brightbase-card.webp",
+export const V4_STILLS: Record<string, string> = {
+  /*
+    Unquoted, so the rename to ids missed it and this card fell back
+    to the full `work[].shot`: the uncropped capture carrying demo
+    amounts and customer names the crop exists to keep off the page.
+    Codex found it on #191. The test below now refuses any key here
+    that is not a real work id, because a key that matches nothing
+    fails by quietly showing the wrong picture.
+  */
+  brightbase: "/shots/v4/brightbase-card.webp",
   "turnover-sync": "/shots/v4/turnover-card.webp",
   /*
     **Instant Estimate was the one card still falling through to its

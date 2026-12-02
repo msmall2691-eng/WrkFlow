@@ -23,7 +23,11 @@ import { integrations, resolveProof } from "../lib/integrations";
 import { CAST } from "../lib/ocean";
 import { siteNav } from "../lib/content";
 import { industriesPresent, typesPresent } from "../lib/catalog";
-import { LABELS as HOME_CATEGORY_LABELS } from "../components/home/WorkGrid";
+import {
+  LABELS as HOME_CATEGORY_LABELS,
+  V4_SHOTS,
+  V4_STILLS,
+} from "../components/home/WorkGrid";
 
 /*
   Does every page still render, and does the one form that matters still
@@ -4037,4 +4041,38 @@ test("with motion off, one click opens the project", async ({ browser }) => {
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(href);
 
   await context.close();
+});
+
+/*
+  Every capture is keyed to a project that exists.
+
+  `V4_SHOTS` and `V4_STILLS` hold the hand-cropped screenshots, looked
+  up by `work[].id`. A key that matches no project does not throw and
+  does not fail a build: the card silently falls back to `work[].shot`,
+  the full uncropped capture.
+
+  That is not a cosmetic fallback. The crops exist because the full
+  screenshots carry demo amounts and customer names that must not be on
+  the page, so a missed key is a disclosure dressed as a layout detail.
+
+  It happened the moment the titles became ids on #191: one key was
+  written unquoted (`BrightBase:` rather than `"BrightBase":`), the
+  rename's quoted search passed straight over it, and every test stayed
+  green. Codex caught it by reading. This is what catches the next one.
+*/
+test("every hand-cropped capture points at a real project", () => {
+  const ids = new Set(work.map((w) => w.id));
+  const orphans = [
+    ...Object.keys(V4_SHOTS).map((k) => [k, "V4_SHOTS"] as const),
+    ...Object.keys(V4_STILLS).map((k) => [k, "V4_STILLS"] as const),
+  ].filter(([k]) => !ids.has(k));
+
+  expect(
+    orphans.map(([k, m]) => `${m}["${k}"] matches no work id`),
+    "a capture keyed to nothing shows the uncropped shot instead, silently",
+  ).toEqual([]);
+
+  /* And the ids are unique, since the whole point of them is to be the
+     one stable name for a project. */
+  expect(new Set(work.map((w) => w.id)).size, "work ids must be unique").toBe(work.length);
 });
