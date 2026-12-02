@@ -74,58 +74,58 @@ export const integrations: Integration[] = [
     name: "Airbnb, Vrbo and Booking.com",
     what: "Booking calendars become the cleaning schedule, with same-day turnarounds flagged.",
     proof: [
-      { project: "BrightBase", source: "Airbnb · VRBO · Booking.com" },
-      { project: "Turnover scheduling", source: "iCal sync" },
+      { project: "brightbase", source: "Airbnb · VRBO · Booking.com" },
+      { project: "turnover-sync", source: "iCal sync" },
     ],
   },
   {
     name: "Stripe",
     what: "Customers pay online from the invoice, with a receipt by email.",
     proof: [
-      { project: "BrightBase", source: "Stripe" },
-      { project: "The Maine Cleaning Co.", source: "Stripe" },
+      { project: "brightbase", source: "Stripe" },
+      { project: "maine-cleaning", source: "Stripe" },
     ],
   },
   {
     name: "Twilio",
     what: "Texts and calls from inside the system, so the thread stays attached to the job.",
     proof: [
-      { project: "BrightBase", source: "Twilio" },
-      { project: "The Maine Cleaning Co.", source: "Twilio" },
+      { project: "brightbase", source: "Twilio" },
+      { project: "maine-cleaning", source: "Twilio" },
     ],
   },
   {
     name: "Google Calendar",
     what: "Jobs sync both ways, so the calendar everybody already checks stays right.",
     proof: [
-      { project: "BrightBase", source: "Google Calendar" },
-      { project: "Turnover scheduling", source: "Google Calendar" },
+      { project: "brightbase", source: "Google Calendar" },
+      { project: "turnover-sync", source: "Google Calendar" },
     ],
   },
   {
     name: "Gmail",
     what: "Inbox sync and sending, so customer email is logged against the right job.",
-    proof: [{ project: "BrightBase", source: "Gmail" }],
+    proof: [{ project: "brightbase", source: "Gmail" }],
   },
   {
     name: "Stripe Connect",
     what: "Subcontractors are paid their share per job, with year-to-date totals for 1099s.",
     proof: [
-      { project: "BrightBase", source: "Stripe Connect" },
+      { project: "brightbase", source: "Stripe Connect" },
       { project: "linx", source: "Stripe Connect" },
     ],
   },
   {
     name: "Facebook and Instagram lead ads",
     what: "A form fill arrives as a real lead instead of an email somebody has to re-type.",
-    proof: [{ project: "BrightBase", source: "Facebook & Instagram" }],
+    proof: [{ project: "brightbase", source: "Facebook & Instagram" }],
   },
   {
     name: "Claude",
     what: "Drafts and instant price ranges written from the job's own details.",
     proof: [
-      { project: "BrightBase", source: "Claude" },
-      { project: "Instant Estimate", source: "Anthropic API" },
+      { project: "brightbase", source: "Claude" },
+      { project: "instant-estimate", source: "Anthropic API" },
     ],
   },
 ];
@@ -141,11 +141,17 @@ const BRIGHTBASE_SOURCES = new Set(brightbase.integrations.map((i) => i.name));
  * into decoration.
  */
 export function resolveProof(p: IntegrationProof): WorkItem | null {
-  const project = work.find((w) => w.title === p.project);
+  /* Matched on `id`, not `title`. The titles became descriptive
+     labels on Dec 2 2026 and a label is allowed to change; this
+     cross-check is about which project a tool actually runs in, which
+     is not. Keyed on the title it broke the moment a card was
+     renamed, and said so — this is the third place that coupling
+     existed, after the two capture maps. */
+  const project = work.find((w) => w.id === p.project);
   if (!project) return null;
 
   const inStack = project.stack?.includes(p.source) ?? false;
-  const inBrightbase = p.project === "BrightBase" && BRIGHTBASE_SOURCES.has(p.source);
+  const inBrightbase = p.project === "brightbase" && BRIGHTBASE_SOURCES.has(p.source);
 
   return inStack || inBrightbase ? project : null;
 }
