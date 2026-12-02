@@ -2170,8 +2170,13 @@ test("the work still shows without WebGL", async ({ browser }) => {
   ).toBeVisible();
 
   const body = (await page.locator("body").textContent()) ?? "";
-  for (const title of [homeFeature, ...homeCards])
-    expect(body, `${title} should still be listed with no WebGL`).toContain(title);
+  /* `homeFeature` and `homeCards` are work ids now, so the title to
+     look for is resolved from the same list the page renders from. */
+  for (const id of [homeFeature, ...homeCards]) {
+    const title = work.find((w) => w.id === id)?.title;
+    expect(title, `${id} should be a real work item`).toBeTruthy();
+    expect(body, `${title} should still be listed with no WebGL`).toContain(title!);
+  }
 
   await ctx.close();
 });

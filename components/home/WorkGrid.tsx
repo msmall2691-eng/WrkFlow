@@ -68,33 +68,34 @@ export const LABELS: Record<ServiceCategory, string> = Object.fromEntries(
 const ORDER: ServiceCategory[] = ["websites", "leads", "software", "integrations"];
 
 /*
-  The re-shot captures, keyed by `work[].title` because `WorkItem` has no
-  id and inventing one here would be a second author for something
-  lib/content.ts owns. `strip` is the tall window; `h` is its own pixel
+  The re-shot captures, keyed by `work[].id`. They were keyed by
+  `title`, which meant renaming a card silently dropped its capture:
+  nothing failed, the picture just got worse. `WorkItem` carries an
+  `id` now for exactly this. `strip` is the tall window; `h` is its own pixel
   height over its width, which the frame needs to know how far it may pan.
 */
 const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> = {
-  "The Maine Cleaning Co.": {
+  "maine-cleaning": {
     card: "/shots/v4/maineclean-card.webp",
     strip: "/shots/v4/maineclean-strip.webp",
     ratio: 4800 / 1800,
   },
-  "The Keystone House": {
+  "keystone": {
     card: "/shots/v4/keystone-card.webp",
     strip: "/shots/v4/keystone-strip.webp",
     ratio: 2873 / 1800,
   },
-  "The Remote Admin": {
+  "remote-admin": {
     card: "/shots/v4/remote-admin-card.webp",
     strip: "/shots/v4/remote-admin-strip.webp",
     ratio: 4800 / 1800,
   },
-  "Nash Construction": {
+  "nash": {
     card: "/shots/v4/nash-card.webp",
     strip: "/shots/v4/nash-strip.webp",
     ratio: 4680 / 1800,
   },
-  "Arrowhead Explorers": {
+  "arrowhead": {
     card: "/shots/v4/arrowhead-card.webp",
     strip: "/shots/v4/arrowhead-strip.webp",
     ratio: 4800 / 1800,
@@ -151,7 +152,7 @@ const V4_SHOTS: Record<string, { card: string; strip: string; ratio: number }> =
 */
 const V4_STILLS: Record<string, string> = {
   BrightBase: "/shots/v4/brightbase-card.webp",
-  "Turnover scheduling": "/shots/v4/turnover-card.webp",
+  "turnover-sync": "/shots/v4/turnover-card.webp",
   /*
     **Instant Estimate was the one card still falling through to its
     original `work[].shot`, and that capture leaked.** The full-page
@@ -166,7 +167,7 @@ const V4_STILLS: Record<string, string> = {
     above it were: the subject of the card is the quote tool, so the
     frame is the quote tool.
   */
-  "Instant Estimate": "/shots/v4/instant-estimate-card.webp",
+  "instant-estimate": "/shots/v4/instant-estimate-card.webp",
 };
 
 export default function WorkGrid() {
@@ -345,7 +346,7 @@ export default function WorkGrid() {
       >
         {shown.map((w, idx) => {
           const href = w.caseStudy ? `/work/${w.caseStudy}` : w.page ?? w.url;
-          const v4 = V4_SHOTS[w.title];
+          const v4 = V4_SHOTS[w.id];
           const inner = (
             <>
               {v4 ? (
@@ -397,7 +398,7 @@ export default function WorkGrid() {
               ) : (
                 <span className="home-shot">
                   <img
-                    src={V4_STILLS[w.title] ?? (w.shot as string)}
+                    src={V4_STILLS[w.id] ?? (w.shot as string)}
                     alt={`${w.title}, a real screen`}
                     loading="lazy"
                     decoding="async"
@@ -411,7 +412,7 @@ export default function WorkGrid() {
           );
           return (
             <li
-              key={w.title}
+              key={w.id}
               className="home-card"
               /* `--o` is this card's distance from the active one. The
                  CSS turns that into a position, so one place decides

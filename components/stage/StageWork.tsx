@@ -92,12 +92,12 @@ function Frame({ item, eager = false }: { item: WorkItem; eager?: boolean }) {
 }
 
 export default function StageWork() {
-  const feature = work.find((w) => w.title === homeFeature);
+  const feature = work.find((w) => w.id === homeFeature);
   const study = feature?.caseStudy
     ? caseStudies.find((c) => c.slug === feature.caseStudy)
     : undefined;
   const cards = homeCards
-    .map((title) => work.find((w) => w.title === title))
+    .map((id) => work.find((w) => w.id === id))
     .filter((w): w is WorkItem => Boolean(w));
 
   return (

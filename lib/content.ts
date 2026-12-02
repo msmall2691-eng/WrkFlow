@@ -548,6 +548,18 @@ export type WorkTier = "site" | "product" | "private";
 export type ServiceCategory = "websites" | "leads" | "software" | "integrations";
 
 export type WorkItem = {
+  /*
+    **A name that does not change when the label does.**
+
+    `V4_SHOTS` and `V4_STILLS` in `components/home/WorkGrid.tsx` were
+    keyed by `title`, so renaming a card silently dropped its good
+    capture and fell back to the old one — nothing would have failed,
+    the picture would just have got worse. Meg asked for the client
+    names to come off the cards on Dec 1 2026, which made that latent
+    trap live. The maps key on `id` now and the title is free to be
+    whatever reads best.
+  */
+  id: string;
   tier: WorkTier;
   /** The service this is proof of. See `ServiceCategory`. */
   category: ServiceCategory;
@@ -630,7 +642,8 @@ export const work: WorkItem[] = [
     tier: "site",
     tag: "Website + system · Meg's own company",
     category: "websites",
-    title: "The Maine Cleaning Co.",
+    id: "maine-cleaning",
+    title: "Cleaning company website",
     caseStudy: "maine-cleaning-co",
     blurb: "Marketing + booking site, wired straight into the back-office system that runs the company.",
     stack: ["React", "Node", "Python · FastAPI", "Postgres", "Twilio", "Stripe"],
@@ -642,7 +655,8 @@ export const work: WorkItem[] = [
     tier: "site",
     tag: "Guest experience · Meg's own rental",
     category: "websites",
-    title: "The Keystone House",
+    id: "keystone",
+    title: "Short-term rental welcome book",
     blurb: "A digital welcome book for a Maine short-term rental: check-in, WiFi, the house guide, and local picks, all on one link guests actually open.",
     stack: ["Next.js", "Vercel"],
     url: "https://keystonestay.maineclean.co",
@@ -657,7 +671,8 @@ export const work: WorkItem[] = [
     tier: "site",
     tag: "Client work",
     category: "websites",
-    title: "The Remote Admin",
+    id: "remote-admin",
+    title: "Admin services website",
     caseStudy: "the-remote-admin",
     blurb: "Full marketing site for a Southern-NH admin-services business, from first sketch to launch.",
     stack: ["Next.js", "Vercel"],
@@ -670,8 +685,9 @@ export const work: WorkItem[] = [
     tier: "site",
     tag: "Website project · construction",
     category: "websites",
-    title: "Nash Construction",
-    blurb: "A construction company website with service pages, a project portfolio, and a consultation form.",
+    id: "nash",
+    title: "Construction company website",
+    blurb: "Service pages, a project portfolio, and a consultation form.",
     stack: ["Next.js", "Vercel"],
     url: "https://nash-alpha.vercel.app/",
     shot: "/shots/nash.webp",
@@ -703,7 +719,8 @@ export const work: WorkItem[] = [
     tier: "site",
     tag: "Website + parent portal · Meg's own project",
     category: "software",
-    title: "Arrowhead Explorers",
+    id: "arrowhead",
+    title: "Childcare site with parent portal",
     blurb:
       "A nature-based childcare site with a private parent portal: families sign in with a code to see their child's day, a door kiosk takes QR badge check-ins, and staff run attendance, daily logs and photos.",
     stack: ["Next.js", "Supabase", "Vercel"],
@@ -715,9 +732,10 @@ export const work: WorkItem[] = [
     tier: "product",
     tag: "Product · designed & built by M Studio",
     category: "software",
-    title: "linx",
+    id: "linx",
+    title: "Cleaning marketplace",
     caseStudy: "linx",
-    blurb: "A cleaning marketplace for Southern Maine: hosts post a turnover, vetted local cleaners bid, and you pay when the job is done.",
+    blurb: "Hosts post a turnover in Southern Maine, vetted local cleaners bid, and payment clears when the job is done.",
     stack: ["Python", "Stripe Connect", "Railway"],
     // Replaced the Autopilot demo (Oct 2026), whose page carried invented
     // stats, testimonials and contact details. linx is a real, launched
@@ -730,7 +748,8 @@ export const work: WorkItem[] = [
     tier: "private",
     tag: "Product · in daily use",
     category: "software",
-    title: "BrightBase",
+    id: "brightbase",
+    title: "Cleaning operations app",
     /* Was "The operations app I built for my cleaning company", which is
        first person on the homepage and `/catalog` — the one rule CLAUDE.md
        grants an exception to only on /about. The eight-year figure is
@@ -747,7 +766,8 @@ export const work: WorkItem[] = [
     tier: "private",
     tag: "Private system",
     category: "integrations",
-    title: "Turnover scheduling",
+    id: "turnover-sync",
+    title: "Rental turnover scheduling",
     blurb: "Vacation rental bookings automatically appear on the cleaning schedule, keeping turnover dates and assignments in one place.",
     stack: ["FastAPI", "Postgres", "iCal sync", "Google Calendar"],
     replaced: "A shared Google Calendar and text threads",
@@ -758,7 +778,8 @@ export const work: WorkItem[] = [
     tier: "private",
     tag: "Private system",
     category: "leads",
-    title: "Instant Estimate",
+    id: "instant-estimate",
+    title: "Instant quote tool",
     blurb: "Reads requests, drafts a quote, and queues a reply for approval.",
     stack: ["Next.js", "Anthropic API", "Postgres"],
     replaced: "~20 min of manual quoting per lead",
@@ -1778,7 +1799,8 @@ export const homeHero = {
     first draft of this comment said the segment "still exists in the
     eyebrow above", which would have been false on the page.)
   */
-  headline: "Websites, apps and tools, ready to use.",
+  /* Meg's own words, Dec 2 2026. */
+  headline: "From first-impression websites to the tools running behind them.",
   /*
     **Meg rejected the previous second sentence by name** ("I don't really
     like built around the one thing you want your visitor to do", Nov 26).
@@ -1835,7 +1857,9 @@ export const homeHero = {
     used before anybody talks to anybody, which is the shape the
     catalog is growing into.
   */
-  sub: "Quoting, booking, scheduling and the systems behind them. Try one free, or have one built for your business.",
+  /* Meg's own words, with one change: her em dash is a comma, which
+     is the house rule she set for user-facing copy. */
+  sub: "Marketing sites, instant quoting, booking, and custom software, wired straight into how you operate. Grab a ready-made tool, or let's build your whole setup from scratch.",
   /* The house location line, verbatim. */
   location: "Southern Maine · clients anywhere.",
   /*
@@ -2186,9 +2210,11 @@ export const homeFooterNav = [
   `work[].title`, and a name that stops resolving would silently render one
   card fewer, so `e2e/smoke.spec.ts` asserts every one of them resolves.
 */
-export const homeFeature = "The Maine Cleaning Co.";
-export const homeCards = [
-  "The Remote Admin",
-  "Instant Estimate",
-  "Turnover scheduling",
-] as const;
+/*
+  **Ids, not titles** — the fourth place coupled to the display name,
+  after the two capture maps and the integration proof. The titles
+  became descriptive labels on Dec 2 2026 and a label may change; which
+  project is featured may not.
+*/
+export const homeFeature = "maine-cleaning";
+export const homeCards = ["remote-admin", "instant-estimate", "turnover-sync"] as const;
