@@ -1857,9 +1857,13 @@ export const homeHero = {
     used before anybody talks to anybody, which is the shape the
     catalog is growing into.
   */
-  /* Meg's own words, with one change: her em dash is a comma, which
-     is the house rule she set for user-facing copy. */
-  sub: "Marketing sites, instant quoting, booking, and custom software, wired straight into how you operate. Grab a ready-made tool, or let's build your whole setup from scratch.",
+  /* Meg's own words, with two changes, both house rules she set herself.
+     Her em dash is a comma. And her "let's build your whole setup" is
+     "start a full build": `.claude/brand-voice-guidelines.md` bans
+     "let's" outright as "'we' wearing a hat", and its four exceptions are
+     all sentences the *visitor* says, which a hero subheadline is not.
+     The verb is now the reader's, which is also what §2.2 asks for. */
+  sub: "Marketing sites, instant quoting, booking, and custom software, wired straight into how you operate. Grab a ready-made tool, or start a full build from scratch.",
   /* The house location line, verbatim. */
   location: "Southern Maine · clients anywhere.",
   /*
