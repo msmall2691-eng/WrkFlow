@@ -4076,3 +4076,48 @@ test("every hand-cropped capture points at a real project", () => {
      one stable name for a project. */
   expect(new Set(work.map((w) => w.id)).size, "work ids must be unique").toBe(work.length);
 });
+
+/*
+  **The hero's cast is decoration, and decoration has two ways of going
+  wrong that no build catches.**
+
+  It can start being read out — an `alt` typed in by somebody being
+  helpful turns four creature photographs into four announcements
+  before the headline — and it can stay on the phone, where the hero is
+  a headline and two buttons and a tentacle behind them is noise on the
+  screen most of Meg's buyers use. Both render perfectly.
+
+  So this asserts what the screen does rather than what the markup
+  says: at 1440 the layer is painted and contributes nothing to the
+  accessible tree, and at 390 it is `display: none`, which is the only
+  state that also stops the browser fetching the sprites.
+*/
+test("the hero's creatures are decoration at 1440 and gone at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const cast = page.locator(".hero-cast");
+  await expect(cast, "the cast layer should be painted at 1440").toBeVisible();
+
+  const sprites = cast.locator("img");
+  await expect(sprites, "four creatures, per HeroSprites.tsx").toHaveCount(4);
+
+  /* `aria-hidden` on the wrapper is what keeps them out of the tree;
+     an empty `alt` alone would still leave them as images. Asked of
+     the rendered page rather than of the file. */
+  expect(
+    await cast.getAttribute("aria-hidden"),
+    "the cast must be hidden from assistive tech",
+  ).toBe("true");
+  for (const alt of await sprites.evaluateAll((els) =>
+    els.map((e) => (e as HTMLImageElement).getAttribute("alt")),
+  )) {
+    expect(alt, "a decorative sprite may not carry alt text").toBe("");
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    cast,
+    "the cast must be display:none on a phone, not merely shrunk",
+  ).toBeHidden();
+});
