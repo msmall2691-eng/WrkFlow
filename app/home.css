@@ -61,7 +61,19 @@
      black. It is also what makes the bioluminescence glow rather than
      sit. */
   mix-blend-mode: screen;
+}
+/*
+  Both halves of "it stops when it cannot be seen": the animation is
+  paused, and the compositor hint goes with it. `will-change` left
+  standing would hold a layer per sprite for the rest of the visit,
+  which is the cost the pause exists to avoid. Set only while the hero
+  is on screen and the tab is visible; see HeroSprites.tsx.
+*/
+.hero-cast:not([data-still]) .cast {
   will-change: transform;
+}
+.hero-cast[data-still] .cast {
+  animation-play-state: paused;
 }
 /*
   The octopus is the one creature big enough to be a composition rather

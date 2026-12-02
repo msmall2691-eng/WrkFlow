@@ -4121,3 +4121,41 @@ test("the hero's creatures are decoration at 1440 and gone at 390", async ({ pag
     "the cast must be display:none on a phone, not merely shrunk",
   ).toBeHidden();
 });
+
+/*
+  **The cast stops when it cannot be seen**, which is CLAUDE.md's rule
+  for anything that loops and was the one promise the first version of
+  this component made in its own comment and did not keep: four
+  infinite animations carried on compositing for the rest of the visit
+  once the hero scrolled away.
+
+  Asserted on the running animation rather than on the observer, for
+  the drift canvas's lesson — instrumentation that says the code ran is
+  not evidence the screen changed. `getAnimations()` is the browser's
+  own account of what is playing, so a pause that does not reach the
+  compositor fails here.
+*/
+test("the hero's creatures stop animating once the hero is scrolled past", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const playState = () =>
+    page.locator(".hero-cast .cast-octopus").evaluate((el) =>
+      el.getAnimations().map((a) => a.playState),
+    );
+
+  await expect
+    .poll(playState, { message: "the octopus should be drifting while the hero is on screen" })
+    .toContain("running");
+
+  /* Far enough that the hero is wholly out of view. */
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect
+    .poll(playState, { message: "every cast animation must pause once the hero is off screen" })
+    .not.toContain("running");
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect
+    .poll(playState, { message: "and start again when the hero comes back" })
+    .toContain("running");
+});
