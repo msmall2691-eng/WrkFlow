@@ -1755,7 +1755,30 @@ export const homeHero = {
     no "we" and no maker: the subject is the thing being bought and the
     business buying it.
   */
-  headline: "Websites, plug-ins, and web apps built for service businesses.",
+  /*
+    **Dec 2 2026: shorter, and not about who made it.**
+
+    It read "Websites, plug-ins, and web apps built for service
+    businesses." Meg's note was that it is too personal and too long,
+    and that the platform is going to sell and showcase work for
+    people to use rather than only describe what she takes on. Naming
+    a single buyer segment in the headline is the part that dates: it
+    tells a visitor who is not a service business that they are in the
+    wrong place, and it tells nobody that there is anything here to
+    pick up and use today.
+
+    What replaces it names the three things and nothing else. The
+    hero now states no segment at all, which is deliberate rather
+    than an omission: who it is for is answered by the Industries
+    menu and the catalog's own filters, where a visitor picks their
+    own trade instead of being told whether they qualify.
+
+    (`homeHero.eyebrow` still holds the old segment line and this
+    design does not render it. Checked rather than assumed — the
+    first draft of this comment said the segment "still exists in the
+    eyebrow above", which would have been false on the page.)
+  */
+  headline: "Websites, apps and tools, ready to use.",
   /*
     **Meg rejected the previous second sentence by name** ("I don't really
     like built around the one thing you want your visitor to do", Nov 26).
@@ -1804,7 +1827,15 @@ export const homeHero = {
     words a customer would use. The rule is the one already in
     CLAUDE.md: write about the reader and the work.
   */
-  sub: "Quote a job, take a booking, and run the work from one place. Built inside a working cleaning company and a working rental.",
+  /*
+    The second sentence used to be "Built inside a working cleaning
+    company and a working rental." True, and the most personal line on
+    the page: it makes the maker's history the reason to buy. What
+    replaces it says what the work does and that some of it can be
+    used before anybody talks to anybody, which is the shape the
+    catalog is growing into.
+  */
+  sub: "Quoting, booking, scheduling and the systems behind them. Try one free, or have one built for your business.",
   /* The house location line, verbatim. */
   location: "Southern Maine · clients anywhere.",
   /*
