@@ -3639,9 +3639,17 @@ test("every door in the nav opens, by keyboard, onto something", async ({ page }
      is a product line claimed by a nav item and backed by nothing. */
   for (const node of siteNav) {
     for (const row of node.items ?? []) {
-      const q = new URL(row.href, "https://x").searchParams;
+      const url = new URL(row.href, "https://x");
+      const q = url.searchParams;
       const type = q.get("type");
-      const industry = q.get("industry");
+      /* **An industry door is spelled two ways and both are checked.**
+         The Industries rows became `/industries/<slug>` on Dec 3 2026;
+         read only as `?industry=`, this guard would have gone quiet on
+         every one of them while still passing, which is worse than the
+         drift it exists to catch. `?industry=` stays understood because
+         the catalog still answers it and a row may use it again. */
+      const pathTrade = url.pathname.match(/^\/industries\/([a-z-]+)$/)?.[1];
+      const industry = q.get("industry") ?? pathTrade;
       if (type)
         expect(typesPresent(), `nav offers "${row.label}" and the catalog has no ${type}`).toContain(type);
       if (industry)

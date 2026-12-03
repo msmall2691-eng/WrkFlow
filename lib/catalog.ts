@@ -1139,3 +1139,111 @@ export const catalogDetail = {
      retypes what they just read. */
   askHref: (slug: string) => `/contact?item=${encodeURIComponent(slug)}`,
 } as const;
+
+/*
+  ─────────────────────────────────────────────────────────────────────────
+  **Dec 3 2026: /industries/[slug].**
+
+  `/catalog?industry=<slug>` already filtered and already showed
+  `worksForAnyBusiness()` beside the quoted rows, so what these pages add
+  is the thing a query parameter cannot be: an address. A URL with its own
+  title and description, fit for a nav, an ad, a message to one person, or
+  a search for "cleaning business website".
+
+  **The copy lives here rather than in the page** for the reason every
+  other string does: one author. A page that hand-writes its own headline
+  is a second place to change the pitch.
+
+  **Where the evidence is thin, it is thin in the data and the copy should
+  say so.** `industries` is quoted and never inferred, so the tagged rows
+  today are: cleaning 10, short-term-rentals 6, childcare 2,
+  home-services 1 (`trades-site`), professional-services 1 (`firm-site`).
+  A summary naming four capabilities for a trade carrying one row is
+  describing the universal rows as though they were shipped work in that
+  trade. Meg's wording is kept as written, because what has been built for
+  whom is hers to state, and the counts are printed on the page so a
+  reader can see the shape of it.
+*/
+export const industryPages = {
+  index: {
+    title: { lead: "Websites, apps and tools", trail: "by trade." },
+    intro:
+      "Pick a trade to see what has been built for it. Anything that serves any business is listed on every one.",
+  },
+  browse: (label: string) => `Browse all ${label.toLowerCase()} things`,
+  note: "A thing is listed under a trade only where it was built for one, or where the real client build behind it is in it. Nothing here is sorted by guesswork.",
+  anyBusiness: {
+    heading: (label: string) => `Also fits ${label.toLowerCase()}`,
+    body: "Plug-ins, integrations and free tools built to work across any service business.",
+  },
+  proven: {
+    heading: (label: string) => `Proven in ${label.toLowerCase()}`,
+    body: "Shipped builds, plug-ins and tools running in this field today.",
+  },
+  allCatalog: "All of the catalog",
+} as const;
+
+/*
+  Per-trade copy, in Meg's words. Em dashes are commas here, per the house
+  rule on user-facing copy.
+*/
+export const industryCopy: Record<
+  CatalogIndustry,
+  { lead: string; trail: string; summary: string; painPoints: string[] }
+> = {
+  cleaning: {
+    lead: "Built & running",
+    trail: "for cleaning companies",
+    summary:
+      "Websites with instant quotes, online booking, recurring schedules, crew mobile views, and full back-office operations, battle-tested on a working cleaning company.",
+    painPoints: [
+      "Playing phone tag just to quote a standard or deep clean",
+      "Rescheduling one recurring visit and breaking the rest of the series",
+      "Crews texting for door codes, checklists, and daily schedules",
+    ],
+  },
+  "short-term-rentals": {
+    lead: "Built & running",
+    trail: "for short-term rental hosts",
+    summary:
+      "Digital welcome books, QR guest guides, Airbnb and Vrbo turnover scheduling, and cleaner dispatch, built from a working rental and a working cleaning operation.",
+    painPoints: [
+      "Answering the same WiFi, lock-code, and house-rule messages every check-in",
+      "Copy-pasting checkout dates to cleaners and flagging same-day turns by hand",
+      "Coordinating turnovers across multiple properties and cleaners",
+    ],
+  },
+  "home-services": {
+    lead: "Built & running",
+    trail: "for builders & home services",
+    summary:
+      "Service pages, filterable project portfolios, instant estimators, and consultation intake built for contractors and trades.",
+    painPoints: [
+      "Outdated sites that bury project photos or blur residential vs. commercial work",
+      "Unqualified quote requests missing job details or service area",
+      "Manual follow-ups after sending an estimate",
+    ],
+  },
+  childcare: {
+    lead: "Built & running",
+    trail: "for childcare & programs",
+    summary:
+      "Warm enrollment websites, brand and launch kits, QR badge door check-in kiosks, and private family portals for daily logs and attendance.",
+    painPoints: [
+      "Paper sign-in sheets and clunky legacy childcare software",
+      "Parents asking for daily updates and photos across scattered texts",
+      "Prospective families bouncing because tuition and daily rhythms are hard to find",
+    ],
+  },
+  "professional-services": {
+    lead: "Built & running",
+    trail: "for admin & consulting practices",
+    summary:
+      "Polished service websites, call-booking flows, CRM cleanup, and automated follow-ups for bookkeeping, admin, and advisory firms.",
+    painPoints: [
+      "Brochure websites that describe services without booking discovery calls",
+      "Client leads and onboarding details scattered across email and spreadsheets",
+      "Repetitive scheduling and reminder emails eating billable hours",
+    ],
+  },
+};

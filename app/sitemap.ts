@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { caseStudies } from "@/lib/content";
-import { listedItems } from "@/lib/catalog";
+import { listedItems, industriesPresent } from "@/lib/catalog";
 
 const SITE_URL = "https://mlinx.studio";
 
@@ -50,6 +50,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.6,
+    })),
+    /*
+      /industries and one page per trade. Driven by `industriesPresent()`,
+      so a trade with no tagged row has no URL here and none to crawl,
+      matching the route, which 404s on it via `dynamicParams = false`.
+      These are the pages that answer a search naming a trade ("cleaning
+      business website"), which /catalog as an index cannot.
+    */
+    {
+      url: `${SITE_URL}/industries`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    ...industriesPresent().map((i) => ({
+      url: `${SITE_URL}/industries/${i}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
     })),
     /* /contact is the form on a route of its own rather than a hash on the
        homepage, so it is indexable for the first time. */
