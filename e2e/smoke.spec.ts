@@ -4097,8 +4097,12 @@ test("every hand-cropped capture points at a real project", () => {
 
   So this asserts what the screen does rather than what the markup
   says: at 1440 the layer is painted and contributes nothing to the
-  accessible tree, and at 390 it is `display: none`, which is the only
-  state that also stops the browser fetching the sprites.
+  accessible tree, and at 390 it is `display: none` rather than merely
+  shrunk.
+
+  It used to call that "the only state that also stops the browser
+  fetching the sprites". It stops neither — see the test below, which
+  is what actually holds that promise.
 */
 test("the hero's creatures are decoration at 1440 and gone at 390", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -4128,6 +4132,56 @@ test("the hero's creatures are decoration at 1440 and gone at 390", async ({ pag
     cast,
     "the cast must be display:none on a phone, not merely shrunk",
   ).toBeHidden();
+});
+
+/*
+  **And gone from the screen is not gone from the network.** The test
+  above asserts `display: none` at 390 and its own comment called that
+  "the only state that also stops the browser fetching the sprites",
+  which is simply not how loading works: the browser decides what to
+  request from the markup, before the stylesheet has hidden anything.
+  Measured against a production build, a phone fetched all four
+  sprites, 340 KB, on every visit.
+
+  So this asks the network rather than the layout, which is the only
+  question that could have failed: `display: none` was there the whole
+  time and true the whole time. The `<picture>` is what makes it pass,
+  and reverting to a plain `<img>` fails here while changing nothing a
+  person could see on either screen.
+
+  The 1440 half is not symmetry. Without it, pointing the `<source>` at
+  a width no desktop matches would also pass, and the cast would
+  quietly become four blank pixels on the one screen that is supposed
+  to show it.
+*/
+test("a phone does not download the hero's creatures", async ({ page }) => {
+  const asked = (p: typeof page) => {
+    const urls: string[] = [];
+    p.on("request", (r) => {
+      if (r.url().includes("/ocean/sprites/")) urls.push(r.url());
+    });
+    return urls;
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const onPhone = asked(page);
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(
+    onPhone,
+    "a phone hides the cast, so it must not spend a request on it",
+  ).toEqual([]);
+
+  /* A fresh page, because the first one has them in cache and would
+     report zero requests whatever the markup said. */
+  const wide = await page.context().newPage();
+  await wide.setViewportSize({ width: 1440, height: 900 });
+  const onDesktop = asked(wide);
+  await wide.goto("/", { waitUntil: "networkidle" });
+  expect(
+    onDesktop.length,
+    "and a desktop must still get all four, not four blank pixels",
+  ).toBe(4);
+  await wide.close();
 });
 
 /*

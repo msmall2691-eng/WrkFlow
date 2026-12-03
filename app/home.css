@@ -139,7 +139,15 @@
 /*
   Below `shell` the hero is a headline and two buttons on a phone, and
   a tentacle behind four lines of type is noise at that width. Not
-  shrunk: removed, so the bytes are not fetched either.
+  shrunk: removed.
+
+  **This used to add "so the bytes are not fetched either", and that was
+  false.** Hiding an element does not stop the browser loading it:
+  measured at 390px against a production build, all four sprites were
+  requested on every phone visit. What skips the fetch is the
+  `<picture>` in `components/home/HeroSprites.tsx`, which offers them
+  only at `(min-width: 900px)` — the same breakpoint as this query, and
+  the reason the two have to move together.
 */
 @media (max-width: 899px) {
   .hero-cast {
