@@ -11,7 +11,7 @@ The current roadmap is `docs/NEXT-LEVEL-HANDOFF.md`. Start there.
 ## Never invent proof
 - No made-up stats, testimonials, client names, logos, outcome numbers, addresses or phone numbers, anywhere, including demos and placeholders.
 - `lib/content.ts` holds the real numbers; fields like `testimonial`, `metric` and case-study results render nothing until Meg fills them. Leave `TODO(Meg)` instead of writing your own.
-- Screenshots in `public/shots/` must be real captures of real sites or systems.
+- Screenshots in `public/shots/` must be real captures of real sites or systems. `scripts/art.mjs` generates art with the Gemini image API and **refuses to write into `public/shots/`** rather than trusting this line to be read: a generated picture of a dashboard in there is a fabricated screenshot of a product, and a week later nothing distinguishes it from a real capture. Art goes in `public/ocean/`.
 
 ## What the site sells — four categories, Nov 14 2026
 
