@@ -35,10 +35,59 @@ import { useEffect, useRef } from "react";
   permanent compositor hint on four images is the half of this finding
   that outlives the animation.
 
-  The two other rules are in the CSS beside this: transform and opacity
-  only on one curve, and the whole layer is `display: none` below
-  `shell` so a phone neither renders nor fetches it.
+  **`display: none` does not stop a fetch, and the CSS beside this said
+  it did.** The layer is hidden below `shell`, and the comment on that
+  media query claimed the bytes were therefore never asked for. They
+  were: measured at 390px against the production build, all four
+  sprites were requested on every phone visit, 340 KB of art nobody on
+  that screen can see. A browser decides what to load from the markup
+  long before it knows what the stylesheet will hide, so a rule that
+  hides something is never a rule that skips it.
+
+  So the choice is made in the markup, where loading is decided.
+  `<picture>` offers each sprite only to `(min-width: 900px)`, the same
+  breakpoint the stylesheet hides them below, and the `img` fallback a
+  phone takes instead is a 43-byte transparent GIF that costs no
+  request at all. The CSS still hides the layer, because a hidden
+  element holding a 1x1 pixel is not the same as an element that is
+  gone.
+
+  **Not a `matchMedia` check in this component**, which was the other
+  way to do it: that would decide after hydration, so the markup a
+  phone is served would still carry four real URLs, and the fetch this
+  exists to prevent would happen before the check ran.
 */
+
+/* A transparent 1x1 GIF, inline so that taking it costs no request.
+   This is what a phone loads in place of a sprite. */
+const BLANK =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/* The hero only ever paints these at `shell` and above, which is the
+   width `app/home.css` stops hiding `.hero-cast` at. One number, named
+   once: a `<source>` that disagreed with that media query would either
+   fetch for a hidden layer or leave a blank pixel on a screen showing
+   the cast. */
+const SHELL = "(min-width: 900px)";
+
+function Cast({
+  src,
+  className,
+  width,
+  height,
+}: {
+  src: string;
+  className: string;
+  width: number;
+  height: number;
+}) {
+  return (
+    <picture>
+      <source media={SHELL} srcSet={src} type="image/webp" />
+      <img src={BLANK} alt="" className={className} width={width} height={height} />
+    </picture>
+  );
+}
 export default function HeroSprites() {
   const host = useRef<HTMLDivElement>(null);
 
@@ -78,10 +127,10 @@ export default function HeroSprites() {
 
   return (
     <div ref={host} className="hero-cast" aria-hidden="true">
-      <img src="/ocean/sprites/jelly-big.webp" alt="" className="cast cast-jelly-a" width={540} height={702} />
-      <img src="/ocean/sprites/jelly-r.webp" alt="" className="cast cast-jelly-b" width={508} height={782} />
-      <img src="/ocean/sprites/fan-coral.webp" alt="" className="cast cast-fan" width={620} height={1007} />
-      <img src="/ocean/sprites/octopus.webp" alt="" className="cast cast-octopus" width={1184} height={798} />
+      <Cast src="/ocean/sprites/jelly-big.webp" className="cast cast-jelly-a" width={540} height={702} />
+      <Cast src="/ocean/sprites/jelly-r.webp" className="cast cast-jelly-b" width={508} height={782} />
+      <Cast src="/ocean/sprites/fan-coral.webp" className="cast cast-fan" width={620} height={1007} />
+      <Cast src="/ocean/sprites/octopus.webp" className="cast cast-octopus" width={1184} height={798} />
     </div>
   );
 }
