@@ -8,6 +8,7 @@ import {
   type CardOption,
 } from "@/lib/questionnaire";
 import { trackLead, trackQuestionnaire } from "@/lib/track";
+import { stackSentence } from "@/lib/catalog";
 
 /*
   Questionnaire — the intake behind intake.mlinx.studio.
@@ -151,6 +152,41 @@ export default function Questionnaire({
       /* malformed or unavailable storage — start fresh */
     }
     hydrated.current = true;
+
+    /*
+      **A stack chosen on /builder arrives as `?stack=`**, and lands in
+      `pages` — "What pages, systems, or workflows are involved?" — which
+      is literally what a stack is. Not `features`, whose eight options
+      are fixed website features and would need a guessed mapping from
+      catalog rows, and not `whatYouDo`, which is about the business.
+
+      It goes through `mergeDraft` rather than `setField` for the reason
+      the AI fast-fill does: that only fills a field that is *empty*, so
+      somebody who has already written their own answer and comes back
+      through a builder link keeps what they wrote.
+
+      Read off `window.location` inside the effect rather than with
+      `useSearchParams`, which would need a Suspense boundary around this
+      form for no gain: a prefill is a client-side concern and there is
+      nothing to render on the server for it.
+
+      Unknown and `workbench` ids are dropped by `stackFromIds`, so a
+      hand-edited link, or one that outlived a renamed row, cannot put a
+      thing nobody sells into somebody's questionnaire.
+    */
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const stack = q.get("stack");
+      const keeping = q.get("keep") === "1";
+      if (stack || keeping) {
+        const sentence = stackSentence(stack ? stack.split(",") : [], keeping);
+        if (sentence) mergeDraft({ pages: sentence });
+      }
+    } catch {
+      /* a malformed query is not a reason to break the form */
+    }
+    /* `mergeDraft` is a stable useCallback with no deps. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

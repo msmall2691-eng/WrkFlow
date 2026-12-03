@@ -1247,3 +1247,85 @@ export const industryCopy: Record<
     ],
   },
 };
+
+/*
+  ─────────────────────────────────────────────────────────────────────────
+  **Dec 3 2026: /builder, and the two numbers it deliberately does not show.**
+
+  A configurator that totals a price is a quote, and a made-up total is a
+  number a customer holds you to. Every `price` on every row here is
+  "Quoted to your scope" or "Free": there is not one figure in the file,
+  because figures live on /pricing so nothing elsewhere can disagree with
+  them. No row carries a timeline either. So this builder shows neither,
+  and that is the feature rather than a gap: it collects a *shape*, and a
+  person prices it.
+
+  **It hands off through the questionnaire's own `mergeDraft`**, which
+  fills only empty fields and never overwrites, so a half-finished draft
+  survives arriving here from a link. The target is `pages` — "What pages,
+  systems, or workflows are involved?" — because that is literally what a
+  stack is. Not `features`, whose eight options are fixed website features
+  and would need a guessed mapping from catalog rows, and not
+  `whatYouDo`, which is about the business rather than the build.
+*/
+export const builderPage = {
+  title: { lead: "Build your stack", trail: "then tell us about the work." },
+  intro:
+    "Start from something built, or keep the site you have. Pick the pieces that sound right. Nothing here is a quote, and nothing is final.",
+  base: {
+    heading: "1. What are we building on?",
+    body: "A build to start from, or the site you already own.",
+    keep: {
+      id: "keep-current-site",
+      name: "Keep the site I have",
+      spec: "Pieces below get wired into the site that is already live",
+    },
+  },
+  pieces: {
+    heading: "2. What should it do?",
+    body: "Each one does its own job. Pick as many or as few as fit.",
+  },
+  review: {
+    heading: "3. What you picked",
+    empty: "Nothing picked yet. Anything chosen above shows up here.",
+    pairedNote: "Often paired with what you picked:",
+    cta: "Take this to the questionnaire",
+    note: "This fills in one answer for you. Every other question is still yours, and nothing is sent until you send it.",
+  },
+  /* No figures, said out loud rather than left as an absence a visitor
+     reads as an oversight. */
+  noPrices: {
+    heading: "No prices here",
+    body: "Figures live on one page so nothing can disagree with them.",
+    cta: "See pricing",
+    href: "/pricing",
+  },
+} as const;
+
+/* The ids a /builder selection carries, resolved back to rows. Unknown and
+   `workbench` ids are dropped rather than guessed at: a link that has been
+   edited by hand, or outlived a renamed row, must not put a thing nobody
+   sells into somebody's questionnaire. */
+export function stackFromIds(ids: readonly string[]): CatalogItem[] {
+  const seen = new Set<string>();
+  const out: CatalogItem[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const item = listedItems.find((i) => i.id === id);
+    if (item) out.push(item);
+  }
+  return out;
+}
+
+/* The sentence the questionnaire receives. Built here so the page and the
+   form cannot word it differently. */
+export function stackSentence(ids: readonly string[], keepingCurrentSite: boolean): string {
+  const picked = stackFromIds(ids);
+  if (!picked.length && !keepingCurrentSite) return "";
+  const names = picked.map((i) => i.name);
+  const lead = keepingCurrentSite
+    ? "Keeping the current site, and adding: "
+    : "Picked in the stack builder: ";
+  return names.length ? `${lead}${names.join(", ")}.` : "Keeping the current site.";
+}

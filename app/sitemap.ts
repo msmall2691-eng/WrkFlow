@@ -59,6 +59,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       business website"), which /catalog as an index cannot.
     */
     {
+      url: `${SITE_URL}/builder`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
+    {
       url: `${SITE_URL}/industries`,
       lastModified: now,
       changeFrequency: "monthly",
