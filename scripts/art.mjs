@@ -157,11 +157,15 @@ async function generate(prompt, out, model) {
 const VALUED = new Set(["--out", "--model"]);
 const flags = {};
 const words = [];
-for (let i = 0; i < process.argv.length - 2; i++) {
-  const a = process.argv[i + 2];
-  if (VALUED.has(a)) flags[a.slice(2)] = process.argv[i + 3], i++;
-  else if (a.startsWith("--")) flags[a.slice(2)] = true;
-  else words.push(a);
+for (let i = 2; i < process.argv.length; i++) {
+  const a = process.argv[i];
+  if (VALUED.has(a)) {
+    flags[a.slice(2)] = process.argv[++i];
+  } else if (a.startsWith("--")) {
+    flags[a.slice(2)] = true;
+  } else {
+    words.push(a);
+  }
 }
 
 requireKey();
