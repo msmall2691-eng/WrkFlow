@@ -7,6 +7,15 @@ The current roadmap is `docs/NEXT-LEVEL-HANDOFF.md`. Start there.
 - One task per branch and PR; squash-merge. Never push to `main` directly.
 - Before a PR: `npx tsc --noEmit` and `npx next build` pass. For visual changes, run `npm run build && npm run start` and screenshot affected pages at 1440px and 390px, and look at them.
 - Commit as Megan Small with the GitHub noreply address already used in history (personal emails are rejected by push protection).
+- **`npm run gem` sends the bulk reading to Gemini instead of paying Claude
+  for it.** `scripts/gem.mjs "question" <files>` asks Gemini about files and
+  prints the answer. The saving is in the *reading*: it pays when the input is
+  large and the answer is short (sweeps, inventories, where-is-X-used, a long
+  build log) and saves close to nothing when the answer itself has to be long,
+  because that reply lands in Claude's context either way. It **only prints**,
+  takes no `--out` and writes nothing: Gemini proposes, the diff is still made
+  and read here, because cheaper tokens are not a reason to drop review.
+  Needs `GEMINI_API_KEY` in the environment's settings.
 
 ## Never invent proof
 - No made-up stats, testimonials, client names, logos, outcome numbers, addresses or phone numbers, anywhere, including demos and placeholders.
