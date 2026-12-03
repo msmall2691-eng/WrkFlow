@@ -2120,18 +2120,35 @@ export const siteNav: readonly NavNode[] = [
   },
   {
     /*
-      The parent lands on the catalog with no industry chosen, which is
-      the page that offers all four. It is deliberately not the first
-      industry: a door labelled "Industries" that silently picks one for
-      you is a filter nobody asked for.
+      The parent lands on /industries, the index that offers all five. It
+      is deliberately not the first trade: a door labelled "Industries"
+      that silently picks one for you is a filter nobody asked for. That
+      reasoning is older than the index and used to point at /catalog,
+      which answered it less well.
+
+      **Dec 3 2026: these point at the pages, not at `?industry=`.** Both
+      exist and both work, and that was the problem: one word with two
+      destinations is how half a site ends up somewhere else. The pages
+      win because they are addresses, with their own title, description
+      and copy for the trade, and they hand browsing back to the filter.
+
+      **`professional-services` was missing from this list** for as long
+      as it existed, which is this hand-written list's own failure mode:
+      `lib/catalog.ts` imports this file, so the nav cannot be built from
+      `industriesPresent()` without a cycle, and a trade therefore goes
+      missing silently. `e2e/smoke.spec.ts` is where that is caught, and
+      it now reads these path hrefs as well as query ones, because a
+      guard that only understood `?industry=` would have gone quiet the
+      moment this list stopped using it.
     */
-    href: "/catalog",
+    href: "/industries",
     label: "Industries",
     items: [
-      { href: "/catalog?industry=cleaning", label: "Cleaning" },
-      { href: "/catalog?industry=short-term-rentals", label: "Short-Term Rentals" },
-      { href: "/catalog?industry=home-services", label: "Home Services" },
-      { href: "/catalog?industry=childcare", label: "Childcare" },
+      { href: "/industries/cleaning", label: "Cleaning" },
+      { href: "/industries/short-term-rentals", label: "Short-Term Rentals" },
+      { href: "/industries/home-services", label: "Home Services" },
+      { href: "/industries/childcare", label: "Childcare" },
+      { href: "/industries/professional-services", label: "Professional Services" },
     ],
   },
   { href: "/tools", label: "Free tools" },

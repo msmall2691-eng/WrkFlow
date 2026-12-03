@@ -3639,9 +3639,17 @@ test("every door in the nav opens, by keyboard, onto something", async ({ page }
      is a product line claimed by a nav item and backed by nothing. */
   for (const node of siteNav) {
     for (const row of node.items ?? []) {
-      const q = new URL(row.href, "https://x").searchParams;
+      const url = new URL(row.href, "https://x");
+      const q = url.searchParams;
       const type = q.get("type");
-      const industry = q.get("industry");
+      /* **An industry door is spelled two ways and both are checked.**
+         The Industries rows became `/industries/<slug>` on Dec 3 2026;
+         read only as `?industry=`, this guard would have gone quiet on
+         every one of them while still passing, which is worse than the
+         drift it exists to catch. `?industry=` stays understood because
+         the catalog still answers it and a row may use it again. */
+      const pathTrade = url.pathname.match(/^\/industries\/([a-z-]+)$/)?.[1];
+      const industry = q.get("industry") ?? pathTrade;
       if (type)
         expect(typesPresent(), `nav offers "${row.label}" and the catalog has no ${type}`).toContain(type);
       if (industry)
@@ -4075,4 +4083,87 @@ test("every hand-cropped capture points at a real project", () => {
   /* And the ids are unique, since the whole point of them is to be the
      one stable name for a project. */
   expect(new Set(work.map((w) => w.id)).size, "work ids must be unique").toBe(work.length);
+});
+
+/*
+  **The hero's cast is decoration, and decoration has two ways of going
+  wrong that no build catches.**
+
+  It can start being read out — an `alt` typed in by somebody being
+  helpful turns four creature photographs into four announcements
+  before the headline — and it can stay on the phone, where the hero is
+  a headline and two buttons and a tentacle behind them is noise on the
+  screen most of Meg's buyers use. Both render perfectly.
+
+  So this asserts what the screen does rather than what the markup
+  says: at 1440 the layer is painted and contributes nothing to the
+  accessible tree, and at 390 it is `display: none`, which is the only
+  state that also stops the browser fetching the sprites.
+*/
+test("the hero's creatures are decoration at 1440 and gone at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const cast = page.locator(".hero-cast");
+  await expect(cast, "the cast layer should be painted at 1440").toBeVisible();
+
+  const sprites = cast.locator("img");
+  await expect(sprites, "four creatures, per HeroSprites.tsx").toHaveCount(4);
+
+  /* `aria-hidden` on the wrapper is what keeps them out of the tree;
+     an empty `alt` alone would still leave them as images. Asked of
+     the rendered page rather than of the file. */
+  expect(
+    await cast.getAttribute("aria-hidden"),
+    "the cast must be hidden from assistive tech",
+  ).toBe("true");
+  for (const alt of await sprites.evaluateAll((els) =>
+    els.map((e) => (e as HTMLImageElement).getAttribute("alt")),
+  )) {
+    expect(alt, "a decorative sprite may not carry alt text").toBe("");
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    cast,
+    "the cast must be display:none on a phone, not merely shrunk",
+  ).toBeHidden();
+});
+
+/*
+  **The cast stops when it cannot be seen**, which is CLAUDE.md's rule
+  for anything that loops and was the one promise the first version of
+  this component made in its own comment and did not keep: four
+  infinite animations carried on compositing for the rest of the visit
+  once the hero scrolled away.
+
+  Asserted on the running animation rather than on the observer, for
+  the drift canvas's lesson — instrumentation that says the code ran is
+  not evidence the screen changed. `getAnimations()` is the browser's
+  own account of what is playing, so a pause that does not reach the
+  compositor fails here.
+*/
+test("the hero's creatures stop animating once the hero is scrolled past", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const playState = () =>
+    page.locator(".hero-cast .cast-octopus").evaluate((el) =>
+      el.getAnimations().map((a) => a.playState),
+    );
+
+  await expect
+    .poll(playState, { message: "the octopus should be drifting while the hero is on screen" })
+    .toContain("running");
+
+  /* Far enough that the hero is wholly out of view. */
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect
+    .poll(playState, { message: "every cast animation must pause once the hero is off screen" })
+    .not.toContain("running");
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect
+    .poll(playState, { message: "and start again when the hero comes back" })
+    .toContain("running");
 });

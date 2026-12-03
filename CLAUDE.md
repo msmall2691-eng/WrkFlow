@@ -7,11 +7,20 @@ The current roadmap is `docs/NEXT-LEVEL-HANDOFF.md`. Start there.
 - One task per branch and PR; squash-merge. Never push to `main` directly.
 - Before a PR: `npx tsc --noEmit` and `npx next build` pass. For visual changes, run `npm run build && npm run start` and screenshot affected pages at 1440px and 390px, and look at them.
 - Commit as Megan Small with the GitHub noreply address already used in history (personal emails are rejected by push protection).
+- **`npm run gem` sends the bulk reading to Gemini instead of paying Claude
+  for it.** `scripts/gem.mjs "question" <files>` asks Gemini about files and
+  prints the answer. The saving is in the *reading*: it pays when the input is
+  large and the answer is short (sweeps, inventories, where-is-X-used, a long
+  build log) and saves close to nothing when the answer itself has to be long,
+  because that reply lands in Claude's context either way. It **only prints**,
+  takes no `--out` and writes nothing: Gemini proposes, the diff is still made
+  and read here, because cheaper tokens are not a reason to drop review.
+  Needs `GEMINI_API_KEY` in the environment's settings.
 
 ## Never invent proof
 - No made-up stats, testimonials, client names, logos, outcome numbers, addresses or phone numbers, anywhere, including demos and placeholders.
 - `lib/content.ts` holds the real numbers; fields like `testimonial`, `metric` and case-study results render nothing until Meg fills them. Leave `TODO(Meg)` instead of writing your own.
-- Screenshots in `public/shots/` must be real captures of real sites or systems.
+- Screenshots in `public/shots/` must be real captures of real sites or systems. `scripts/art.mjs` generates art with the Gemini image API and **refuses to write into `public/shots/`** rather than trusting this line to be read: a generated picture of a dashboard in there is a fabricated screenshot of a product, and a week later nothing distinguishes it from a real capture. Art goes in `public/ocean/`.
 
 ## What the site sells — four categories, Nov 14 2026
 
@@ -66,11 +75,11 @@ about evidence, which is the first rule on this page.
   - **Colour that follows the theme is a token, and that now includes borders and fills.** Twenty-five hardcoded `border-white/…` and `bg-white/…` values were invisible-by-design on near-black and grey smears on cream; they are on a two-step scale (`--cp-hairline`, `--cp-fill`, each with a `-strong`). `--cp-on-ink` exists because a button filled with `--cp-ink` had its label hardcoded `#08070c`, which went navy-on-near-black the moment ink became navy. `--cp-well` and `--cp-scrim` are the same story for the product screenshots.
 - **Nov 25, 2026: Meg reversed the calm rule, in her own words.** This said *one orchestrated moment per page; no fade-up on every section*, written when she found the first V2 cut too busy. She then asked, repeatedly and plainly, for the site to move the way likeakinginc.com does, and for her own clips and art to carry it. Measured on that reference rather than guessed at: one looping hero video, seven canvases, and an animation or transition on **352 of its 1192 elements**. A single moving hero over an otherwise static page is what this site had, and it is why it still read as a static page with a video on top.
 
-  So the homepage now carries a hero loop, a page-wide drift canvas and a reveal on every section below the fold. What survives from the old rule is the engineering rather than the taste: transform and opacity only, one duration and one curve for all reveals, each reveal fires once, and anything that loops pauses when it cannot be seen.
+  So the homepage now carries a hero loop, a page-wide drift canvas and a reveal on every section below the fold. What is kept from the old rule is none of its taste and none of its prescriptions: the page moves, and how it moves is a design call made each time rather than a rule set.
 
 - **Nov 26, 2026: the homepage is a different page, and the paragraph above
-  describes the one it replaced.** It is kept because its engineering half is
-  still the law here; only its inventory has expired. The drift canvas is gone
+  describes the one it replaced.** It is kept for the account of how the
+  decision was made; its inventory has expired. The drift canvas is gone
   with the page that carried it, and "a reveal on every section below the
   fold" is now the `.stage` block's business rather than `.cp`'s.
 
@@ -129,10 +138,23 @@ about evidence, which is the first rule on this page.
   `MoreWork`, `TryItNow`, `WhatConnects`. They were left in place rather
   than deleted inside a port; deleting them is its own change, with
   `seam-check-before-removal` applied to each.
-- Motion either demonstrates a system working or responds to the visitor.
-- Animate only `transform` and `opacity`; 150ms toggles, 250–350ms panels, 600ms max hero; one easing curve.
-- Every animation has a `prefers-reduced-motion: reduce` fallback that shows the end state, and anything that loops stops when it cannot be seen. The hero video is removed under `reduce` rather than paused, because a paused or transparent video still costs the decode the visitor asked to avoid; the drift canvas paints one frame and never starts its loop; reveals land on their end state with no transition.
-- **An animation nobody can see is worse than no animation**, and both ways of getting there have now happened here in one sitting. The drift's first version painted 2,480 pixels out of 5.2 million and was simply too faint; its second painted 25,615 and was invisible anyway, because `.cp` has an opaque background and creates no stacking context, so a fixed canvas at a negative z-index resolved against the root and painted *behind* the page. In both cases the instrumentation said it was working. **Measure, then look at it** — and for anything visual, prefer a test that asks whether the screen changed over one that asks whether the code ran.
+- **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
+  bullets prescribing which properties may animate, how many milliseconds each
+  kind of transition gets, one easing curve for the whole site, and that
+  anything looping had to stop the moment it left the screen. Meg asked for all
+  of it to go, in those words. Judge a moving thing by looking at it on the
+  page, not against a table of numbers.
+- **Reduced motion is the one thing that stays, and it is accessibility rather
+  than taste.** Under `prefers-reduced-motion: reduce` a visitor gets the end
+  state, and the hero video is removed rather than paused, because a paused or
+  transparent video still costs the decode they asked to avoid.
+- **Measure, then look at it.** The drift canvas shipped twice as an animation
+  nobody could see: first too faint at 2,480 painted pixels out of 5.2 million,
+  then invisible at 25,615 because `.cp` has an opaque background and creates no
+  stacking context, so a fixed canvas at a negative z-index resolved against the
+  root and painted *behind* the page. The instrumentation said it was working
+  both times. For anything visual, prefer a test that asks whether the screen
+  changed over one that asks whether the code ran.
 - A colour that must follow the theme is a token, never a hardcoded value, and
   a change gets looked at in both themes before it ships. This has broken in
   both directions: #115, a chip hardcoded dark that rendered white-on-white in

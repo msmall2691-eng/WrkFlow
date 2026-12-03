@@ -8,6 +8,19 @@ on:
   pull_request:
   push:
     branches: [main]
+  # **A pull request can end up with no CI run at all, and then there is no
+  # way to ask for one.** #192 was opened and GitHub created no run for the
+  # `opened` event; every other pull request that day had one. With nothing
+  # to re-run, the only ways back to a checked branch were the two this repo
+  # forbids outright, an empty commit and a close-and-reopen, so the pull
+  # request was simply unverifiable. `workflow_dispatch` is the missing
+  # escape hatch: it costs nothing when CI behaves and it is the difference
+  # between a stuck pull request and one command.
+  #
+  # It is deliberately not a schedule and not a wider trigger. The failure
+  # being fixed is "no run exists and none can be requested", not "runs are
+  # too rare".
+  workflow_dispatch:
 
 # A new push to the same PR makes the previous run irrelevant.
 concurrency:

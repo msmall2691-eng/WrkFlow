@@ -2,6 +2,7 @@ import Link from "next/link";
 import CommandPalette from "@/components/CommandPalette";
 import Contact from "@/components/Contact";
 import Ambient from "@/components/home/Ambient";
+import HeroSprites from "@/components/home/HeroSprites";
 import ProductLines from "@/components/home/ProductLines";
 import WorkGrid from "@/components/home/WorkGrid";
 import StageFooter from "@/components/stage/StageFooter";
@@ -82,6 +83,9 @@ export default function Page() {
           same failure one step along. Codex caught it on #182.
         */}
         <section id="top" className="home-hero">
+          {/* Decoration only, behind the words. See
+              components/home/HeroSprites.tsx. */}
+          <HeroSprites />
           <div className="wrap">
             {/* **The copy is `homeHero` now, not typed here.** This page
                 hardcoded its own headline and second line while

@@ -8,6 +8,148 @@
 .home-hero {
   padding-top: calc(var(--bar-h) + 7vh);
   padding-bottom: 5vh;
+  /* The cast is absolutely positioned against this, so the hero owns a
+     stacking context of its own. Without it the sprites resolve against
+     `.home-amb`, which is `position: fixed`, and follow the scroll. */
+  position: relative;
+  isolation: isolate;
+}
+/*
+  **The hero's cast.** See components/home/HeroSprites.tsx for what
+  these are and why they are cut-outs rather than the whole painting.
+
+  `overflow: clip` rather than `hidden`: the octopus is deliberately
+  hung off the right edge, and `hidden` on an ancestor of a sticky or
+  focused child is the scroll trap this repo has already hit once.
+*/
+.hero-cast {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 0;
+  /*
+    **The fade is not decoration, it is the fix for a visible bug.**
+    Clipped alone, the octopus met the hero's bottom edge as a straight
+    horizontal cut across his arms, which reads as a broken image
+    rather than a crop. Masking the last third of the layer lets him
+    sink out of the frame instead. Looked at rather than reasoned
+    about: the slice was obvious in a 1440px screenshot and invisible
+    in the diff.
+  */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 62%,
+    transparent 97%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 62%,
+    transparent 97%
+  );
+}
+.hero-cast .cast {
+  position: absolute;
+  height: auto;
+  /* Screened rather than laid over the ground: these were photographed
+     against black, so the blend keeps their own darks transparent and
+     stops each sprite reading as a rectangle of slightly different
+     black. It is also what makes the bioluminescence glow rather than
+     sit. */
+  mix-blend-mode: screen;
+}
+/*
+  Both halves of "it stops when it cannot be seen": the animation is
+  paused, and the compositor hint goes with it. `will-change` left
+  standing would hold a layer per sprite for the rest of the visit,
+  which is the cost the pause exists to avoid. Set only while the hero
+  is on screen and the tab is visible; see HeroSprites.tsx.
+*/
+.hero-cast:not([data-still]) .cast {
+  will-change: transform;
+}
+.hero-cast[data-still] .cast {
+  animation-play-state: paused;
+}
+/*
+  The octopus is the one creature big enough to be a composition rather
+  than a detail, so he anchors the right and runs off it. He sits
+  lowest in the stack and lowest in opacity: the headline crosses him.
+*/
+.hero-cast .cast-octopus {
+  right: -11%;
+  bottom: -9%;
+  width: min(72ch, 66%);
+  /* 0.44 and pushed to the margin read as a texture rather than a
+     creature, which is the failure this whole layer exists to avoid.
+     Held under the headline's weight all the same: the sub crosses a
+     tentacle and has to stay the brighter of the two. */
+  opacity: 0.56;
+  animation: castDriftA 48s var(--ease) infinite alternate;
+}
+.hero-cast .cast-fan {
+  left: -7%;
+  bottom: -30%;
+  width: min(34ch, 26%);
+  opacity: 0.42;
+  animation: castDriftB 61s var(--ease) infinite alternate;
+}
+.hero-cast .cast-jelly-a {
+  left: 38%;
+  top: -12%;
+  width: min(18ch, 14%);
+  opacity: 0.5;
+  animation: castDriftB 39s var(--ease) infinite alternate;
+}
+.hero-cast .cast-jelly-b {
+  right: 24%;
+  top: 4%;
+  width: min(15ch, 11%);
+  opacity: 0.4;
+  animation: castDriftA 55s var(--ease) infinite alternate-reverse;
+}
+/* Two drifts, both tiny. A hero creature that visibly travels is a
+   distraction from the sentence in front of it; the point is that the
+   water is moving, not that the octopus is going somewhere. */
+@keyframes castDriftA {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-1.6%, -2.2%, 0);
+  }
+}
+@keyframes castDriftB {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(1.8%, -2.6%, 0);
+  }
+}
+/* The words sit above the cast, and own the contrast. */
+.home-hero > .wrap {
+  position: relative;
+  z-index: 1;
+}
+/*
+  Below `shell` the hero is a headline and two buttons on a phone, and
+  a tentacle behind four lines of type is noise at that width. Not
+  shrunk: removed, so the bytes are not fetched either.
+*/
+@media (max-width: 899px) {
+  .hero-cast {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cast .cast {
+    animation: none;
+  }
 }
 .home-hero h1 {
   font-size: clamp(2rem, 1.1rem + 4.4vw, 4rem);

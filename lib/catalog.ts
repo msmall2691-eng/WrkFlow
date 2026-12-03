@@ -1139,3 +1139,193 @@ export const catalogDetail = {
      retypes what they just read. */
   askHref: (slug: string) => `/contact?item=${encodeURIComponent(slug)}`,
 } as const;
+
+/*
+  ─────────────────────────────────────────────────────────────────────────
+  **Dec 3 2026: /industries/[slug].**
+
+  `/catalog?industry=<slug>` already filtered and already showed
+  `worksForAnyBusiness()` beside the quoted rows, so what these pages add
+  is the thing a query parameter cannot be: an address. A URL with its own
+  title and description, fit for a nav, an ad, a message to one person, or
+  a search for "cleaning business website".
+
+  **The copy lives here rather than in the page** for the reason every
+  other string does: one author. A page that hand-writes its own headline
+  is a second place to change the pitch.
+
+  **Where the evidence is thin, it is thin in the data and the copy should
+  say so.** `industries` is quoted and never inferred, so the tagged rows
+  today are: cleaning 10, short-term-rentals 6, childcare 2,
+  home-services 1 (`trades-site`), professional-services 1 (`firm-site`).
+  A summary naming four capabilities for a trade carrying one row is
+  describing the universal rows as though they were shipped work in that
+  trade. Meg's wording is kept as written, because what has been built for
+  whom is hers to state, and the counts are printed on the page so a
+  reader can see the shape of it.
+*/
+export const industryPages = {
+  index: {
+    title: { lead: "Websites, apps and tools", trail: "by trade." },
+    intro:
+      "Pick a trade to see what has been built for it. Anything that serves any business is listed on every one.",
+  },
+  browse: (label: string) => `Browse all ${label.toLowerCase()} things`,
+  note: "A thing is listed under a trade only where it was built for one, or where the real client build behind it is in it. Nothing here is sorted by guesswork.",
+  anyBusiness: {
+    heading: (label: string) => `Also fits ${label.toLowerCase()}`,
+    body: "Plug-ins, integrations and free tools built to work across any service business.",
+  },
+  proven: {
+    heading: (label: string) => `Proven in ${label.toLowerCase()}`,
+    body: "Shipped builds, plug-ins and tools running in this field today.",
+  },
+  allCatalog: "All of the catalog",
+} as const;
+
+/*
+  Per-trade copy, in Meg's words. Em dashes are commas here, per the house
+  rule on user-facing copy.
+*/
+export const industryCopy: Record<
+  CatalogIndustry,
+  { lead: string; trail: string; summary: string; painPoints: string[] }
+> = {
+  cleaning: {
+    lead: "Built & running",
+    trail: "for cleaning companies",
+    summary:
+      "Websites with instant quotes, online booking, recurring schedules, crew mobile views, and full back-office operations, battle-tested on a working cleaning company.",
+    painPoints: [
+      "Playing phone tag just to quote a standard or deep clean",
+      "Rescheduling one recurring visit and breaking the rest of the series",
+      "Crews texting for door codes, checklists, and daily schedules",
+    ],
+  },
+  "short-term-rentals": {
+    lead: "Built & running",
+    trail: "for short-term rental hosts",
+    summary:
+      "Digital welcome books, QR guest guides, Airbnb and Vrbo turnover scheduling, and cleaner dispatch, built from a working rental and a working cleaning operation.",
+    painPoints: [
+      "Answering the same WiFi, lock-code, and house-rule messages every check-in",
+      "Copy-pasting checkout dates to cleaners and flagging same-day turns by hand",
+      "Coordinating turnovers across multiple properties and cleaners",
+    ],
+  },
+  "home-services": {
+    lead: "Built & running",
+    trail: "for builders & home services",
+    summary:
+      "Service pages, filterable project portfolios, instant estimators, and consultation intake built for contractors and trades.",
+    painPoints: [
+      "Outdated sites that bury project photos or blur residential vs. commercial work",
+      "Unqualified quote requests missing job details or service area",
+      "Manual follow-ups after sending an estimate",
+    ],
+  },
+  childcare: {
+    lead: "Built & running",
+    trail: "for childcare & programs",
+    summary:
+      "Warm enrollment websites, brand and launch kits, QR badge door check-in kiosks, and private family portals for daily logs and attendance.",
+    painPoints: [
+      "Paper sign-in sheets and clunky legacy childcare software",
+      "Parents asking for daily updates and photos across scattered texts",
+      "Prospective families bouncing because tuition and daily rhythms are hard to find",
+    ],
+  },
+  "professional-services": {
+    lead: "Built & running",
+    trail: "for admin & consulting practices",
+    summary:
+      "Polished service websites, call-booking flows, CRM cleanup, and automated follow-ups for bookkeeping, admin, and advisory firms.",
+    painPoints: [
+      "Brochure websites that describe services without booking discovery calls",
+      "Client leads and onboarding details scattered across email and spreadsheets",
+      "Repetitive scheduling and reminder emails eating billable hours",
+    ],
+  },
+};
+
+/*
+  ─────────────────────────────────────────────────────────────────────────
+  **Dec 3 2026: /builder, and the two numbers it deliberately does not show.**
+
+  A configurator that totals a price is a quote, and a made-up total is a
+  number a customer holds you to. Every `price` on every row here is
+  "Quoted to your scope" or "Free": there is not one figure in the file,
+  because figures live on /pricing so nothing elsewhere can disagree with
+  them. No row carries a timeline either. So this builder shows neither,
+  and that is the feature rather than a gap: it collects a *shape*, and a
+  person prices it.
+
+  **It hands off through the questionnaire's own `mergeDraft`**, which
+  fills only empty fields and never overwrites, so a half-finished draft
+  survives arriving here from a link. The target is `pages` — "What pages,
+  systems, or workflows are involved?" — because that is literally what a
+  stack is. Not `features`, whose eight options are fixed website features
+  and would need a guessed mapping from catalog rows, and not
+  `whatYouDo`, which is about the business rather than the build.
+*/
+export const builderPage = {
+  title: { lead: "Build your stack", trail: "then tell us about the work." },
+  intro:
+    "Start from something built, or keep the site you have. Pick the pieces that sound right. Nothing here is a quote, and nothing is final.",
+  base: {
+    heading: "1. What are we building on?",
+    body: "A build to start from, or the site you already own.",
+    keep: {
+      id: "keep-current-site",
+      name: "Keep the site I have",
+      spec: "Pieces below get wired into the site that is already live",
+    },
+  },
+  pieces: {
+    heading: "2. What should it do?",
+    body: "Each one does its own job. Pick as many or as few as fit.",
+  },
+  review: {
+    heading: "3. What you picked",
+    empty: "Nothing picked yet. Anything chosen above shows up here.",
+    pairedNote: "Often paired with what you picked:",
+    cta: "Take this to the questionnaire",
+    note: "This fills in one answer for you. Every other question is still yours, and nothing is sent until you send it.",
+  },
+  /* No figures, said out loud rather than left as an absence a visitor
+     reads as an oversight. */
+  noPrices: {
+    heading: "No prices here",
+    body: "Figures live on one page so nothing can disagree with them.",
+    cta: "See pricing",
+    href: "/pricing",
+  },
+} as const;
+
+/* The ids a /builder selection carries, resolved back to rows. Unknown and
+   `workbench` ids are dropped rather than guessed at: a link that has been
+   edited by hand, or outlived a renamed row, must not put a thing nobody
+   sells into somebody's questionnaire. */
+export function stackFromIds(ids: readonly string[]): CatalogItem[] {
+  const seen = new Set<string>();
+  const out: CatalogItem[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const item = listedItems.find((i) => i.id === id);
+    if (item) out.push(item);
+  }
+  return out;
+}
+
+/* The sentence the questionnaire receives. Built here so the page and the
+   form cannot word it differently. */
+export function stackSentence(ids: readonly string[], keepingCurrentSite: boolean): string {
+  const picked = stackFromIds(ids);
+  if (!picked.length && !keepingCurrentSite) return "";
+  const names = picked.map((i) => i.name);
+  const lead = keepingCurrentSite
+    ? "Keeping the current site, and adding: "
+    : "Picked in the stack builder: ";
+  return names.length ? `${lead}${names.join(", ")}.` : "Keeping the current site.";
+}
