@@ -4413,3 +4413,76 @@ test("real Lighthouse output is turned into plain English, not developer titles"
     "the raw Lighthouse title must not be what a visitor reads",
   ).toHaveCount(0);
 });
+
+/*
+  **Every audit in the published Lighthouse 13 family has a sentence, and
+  the list is written out here rather than derived.**
+
+  The test above runs against one real capture, which proves the ids in
+  *that* response are covered and says nothing about the rest of the
+  family. A review bot found `modern-http-insight` missing, which is
+  `uses-http2` renamed: a real failing audit on a real site, with no
+  entry, that no capture of example.com would ever have surfaced.
+
+  So the whole table from Chrome's Lighthouse 13 release notes is listed
+  below, by hand. That is the point: a generated list would come from the
+  same source as the code and agree with it, which is the mistake the
+  hand-written fixture made. These sixteen are what the notes say
+  Lighthouse serves, plus the two spellings only ever seen in a real
+  13.6.0 response, and a rename that lands outside both still has to be
+  caught by spending an API call and looking.
+
+  It asserts through `findingsFrom` rather than reaching for the table,
+  because what matters is the sentence arriving at a caller.
+*/
+const LIGHTHOUSE_13_INSIGHTS = [
+  /* The 13.0 release notes, all sixteen rows. */
+  "cls-culprits-insight",
+  "document-latency-insight",
+  "dom-size-insight",
+  "duplicated-javascript-insight",
+  "font-display-insight",
+  "image-delivery-insight",
+  "interaction-to-next-paint-insight",
+  "lcp-discovery-insight",
+  "lcp-phases-insight",
+  "legacy-javascript-insight",
+  "modern-http-insight",
+  "network-dependency-tree-insight",
+  "render-blocking-insight",
+  "third-parties-insight",
+  "use-cache-insight",
+  "viewport-insight",
+  /* Observed in the recorded 13.6.0 response and in no published table. */
+  "cache-insight",
+  "forced-reflow-insight",
+];
+
+test("every audit Lighthouse 13 can report has a sentence a contractor can read", () => {
+  /* One synthetic response where all of them fail at once. Nothing here
+     is a measurement, so nothing is shown to anybody: it exists to ask
+     the table a question about each id. */
+  const everything = {
+    audits: Object.fromEntries(
+      LIGHTHOUSE_13_INSIGHTS.map((id) => [
+        id,
+        { id, title: `Developer title for ${id}`, score: 0, scoreDisplayMode: "metricSavings" },
+      ]),
+    ),
+    categories: {
+      performance: { auditRefs: LIGHTHOUSE_13_INSIGHTS.map((id) => ({ id })) },
+    },
+  };
+
+  const findings = findingsFrom(everything, LIGHTHOUSE_13_INSIGHTS.length);
+
+  expect(findings.length, "every listed audit is read as a finding").toBe(
+    LIGHTHOUSE_13_INSIGHTS.length,
+  );
+
+  const naked = findings.filter((f) => !f.means).map((f) => f.id);
+  expect(
+    naked,
+    `these audits would reach a visitor as Lighthouse's own developer wording: ${naked.join(", ")}`,
+  ).toEqual([]);
+});

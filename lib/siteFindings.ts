@@ -75,6 +75,25 @@ const MEANS: Record<string, string> = {
     the rule that matters, but useless, which is the point of the
     feature. The legacy ids below are kept because Lighthouse still ships
     them and they still fail on other sites.
+
+    **Two spellings of three audits, because the id set moved again after
+    the release notes were written.** The Lighthouse 13.0 notes name
+    `use-cache-insight`, `interaction-to-next-paint-insight` and
+    `lcp-phases-insight`; the real 13.6.0 capture in
+    `e2e/fixtures/lighthouse-13-example-com.json` carries `cache-insight`
+    and `forced-reflow-insight`, which appear in no published table at
+    all. So the documented spelling and the observed one are both here.
+    A table that maps an id to a sentence costs nothing for a key that
+    never arrives, and the alternative is picking one of two and being
+    wrong for whichever version a visitor's audit happens to run.
+
+    `modern-http-insight` was missing outright. It is `uses-http2`
+    renamed, the one row of that table nothing here covered, and a bot
+    found it. Worth recording that the finding was narrower than the
+    problem: looking for it turned up two of these entries as ids that
+    were never observed in any capture and are not in the notes either,
+    so they are kept only alongside their documented spellings rather
+    than trusted on their own.
   */
   "document-latency-insight": "The server is slow to send the page, or bounces through a redirect first.",
   "viewport-insight": "The page does not tell a phone how to size itself.",
@@ -92,6 +111,11 @@ const MEANS: Record<string, string> = {
   "lcp-discovery-insight": "The main image is found late, so it starts loading late.",
   "third-parties-insight": "Code from other companies makes up a large part of the load.",
   "image-delivery-insight": "Images could be sent smaller or in a lighter format.",
+  "modern-http-insight": "The connection is not using a current version of HTTP.",
+  /* The 13.0 spellings of three entries above. See the note at the top. */
+  "use-cache-insight": "Returning visitors download files they already have.",
+  "interaction-to-next-paint-insight": "The page is slow to react when somebody taps or clicks.",
+  "lcp-phases-insight": "The main thing on the page takes a while to appear.",
   "link-text": "Some links have vague text like \"click here\" instead of saying where they go.",
   "uses-responsive-images": "Images are being sent bigger than they are ever shown.",
   "uses-optimized-images": "Images could be compressed further without looking different.",
