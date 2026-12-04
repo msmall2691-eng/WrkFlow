@@ -4343,3 +4343,154 @@ test("the check claims no outcome it cannot measure", async ({ page }) => {
     expect(copy, `the check may not promise "${claim}"`).not.toContain(claim);
   }
 });
+
+/*
+  **Lighthouse renames its audits, and the plain-English table rots
+  silently when it does.**
+
+  `lib/siteFindings.ts` maps an audit id to a sentence a contractor can
+  read. Lighthouse 13 moved most of what actually fails to an
+  `-insight` family — `render-blocking-insight` where there was
+  `render-blocking-resources` — and the table, written against the older
+  ids, went on working: every finding still rendered, still measured,
+  still not invented. It just showed Lighthouse's developer titles
+  instead. A visitor would have been told "Forced reflow" and "Network
+  dependency tree".
+
+  Nothing caught that. The e2e fixture was hand-written against the ids
+  the table already knew, so it agreed with itself; the build, the
+  types and every other test passed. It was found by spending one real
+  API call and looking at what came back.
+
+  So this runs against **a real recorded Lighthouse 13.6.0 response**,
+  trimmed to its failing audits, and asserts the thing that actually
+  broke: that what reaches the screen is the plain sentence, not the
+  raw title. A rename fails this the next time it happens.
+*/
+import lighthouse13 from "./fixtures/lighthouse-13-example-com.json";
+/* Static, not `await import()`: Playwright transpiles the imports it can
+   see and hands a runtime `import()` of a .ts file straight to node,
+   which answers "Unexpected token 'export'". */
+import { findingsFrom } from "../lib/siteFindings";
+
+test("real Lighthouse output is turned into plain English, not developer titles", async ({
+  page,
+}) => {
+  const findings = findingsFrom(lighthouse13, 3);
+
+  expect(findings.length, "the recorded run has six failing audits").toBe(3);
+
+  for (const f of findings) {
+    expect(
+      f.means,
+      `audit "${f.id}" ("${f.title}") has no plain-English entry, so the homepage ` +
+        `would show Lighthouse's own developer wording to a visitor`,
+    ).toBeTruthy();
+    /* The sentence has to be a sentence, not the title wearing a full
+       stop: "Forced reflow." would pass a bare truthiness check. */
+    expect(f.means!.split(" ").length, `"${f.id}" needs a readable sentence`).toBeGreaterThan(4);
+  }
+
+  /* And the band shows `means` in preference to `title`, which is the
+     step between having the sentence and a visitor reading it. */
+  await page.route("**/api/site-check**", (route) =>
+    route.fulfill({
+      json: {
+        finalUrl: "https://example.com/",
+        scores: { performance: 100, accessibility: null, bestPractices: null, seo: 80 },
+        findings,
+      },
+    }),
+  );
+  await page.goto("/");
+  const band = page.locator("#check");
+  await band.locator("#sc-url").fill("example.com");
+  await band.getByRole("button", { name: /check my site/i }).click();
+
+  await expect(band.getByText(findings[0].means!)).toBeVisible();
+  await expect(
+    band.getByText(findings[0].title, { exact: true }),
+    "the raw Lighthouse title must not be what a visitor reads",
+  ).toHaveCount(0);
+});
+
+/*
+  **Every audit in the published Lighthouse 13 family has a sentence, and
+  the list is written out here rather than derived.**
+
+  The test above runs against one real capture, which proves the ids in
+  *that* response are covered and says nothing about the rest of the
+  family. A review bot found `modern-http-insight` missing, which is
+  `uses-http2` renamed: a real failing audit on a real site, with no
+  entry, that no capture of example.com would ever have surfaced.
+
+  So the whole table from Chrome's Lighthouse 13 release notes is listed
+  below, by hand. That is the point: a generated list would come from the
+  same source as the code and agree with it, which is the mistake the
+  hand-written fixture made. These sixteen are what the notes say
+  Lighthouse serves, plus the two spellings only ever seen in a real
+  13.6.0 response, and a rename that lands outside both still has to be
+  caught by spending an API call and looking.
+
+  It asserts through `findingsFrom` rather than reaching for the table,
+  because what matters is the sentence arriving at a caller.
+*/
+const LIGHTHOUSE_13_INSIGHTS = [
+  /* The 13.0 release notes, all sixteen rows. */
+  "cls-culprits-insight",
+  "document-latency-insight",
+  "dom-size-insight",
+  "duplicated-javascript-insight",
+  "font-display-insight",
+  "image-delivery-insight",
+  "interaction-to-next-paint-insight",
+  "lcp-discovery-insight",
+  "lcp-phases-insight",
+  "legacy-javascript-insight",
+  "modern-http-insight",
+  "network-dependency-tree-insight",
+  "render-blocking-insight",
+  "third-parties-insight",
+  "use-cache-insight",
+  "viewport-insight",
+  /* Observed in the recorded 13.6.0 response and in no published table. */
+  "cache-insight",
+  "forced-reflow-insight",
+  /* Mapped by `MEANS` but in neither the notes nor any capture taken here.
+     Listed anyway, because the invariant this guards is "every id the table
+     maps reaches a visitor as a sentence", and an id the table maps but the
+     list omits is a mapping that can be deleted with the test still green.
+     A review bot found exactly that hole, one commit after the list was
+     added to close a hole of the same shape. */
+  "inp-breakdown-insight",
+  "lcp-breakdown-insight",
+];
+
+test("every audit Lighthouse 13 can report has a sentence a contractor can read", () => {
+  /* One synthetic response where all of them fail at once. Nothing here
+     is a measurement, so nothing is shown to anybody: it exists to ask
+     the table a question about each id. */
+  const everything = {
+    audits: Object.fromEntries(
+      LIGHTHOUSE_13_INSIGHTS.map((id) => [
+        id,
+        { id, title: `Developer title for ${id}`, score: 0, scoreDisplayMode: "metricSavings" },
+      ]),
+    ),
+    categories: {
+      performance: { auditRefs: LIGHTHOUSE_13_INSIGHTS.map((id) => ({ id })) },
+    },
+  };
+
+  const findings = findingsFrom(everything, LIGHTHOUSE_13_INSIGHTS.length);
+
+  expect(findings.length, "every listed audit is read as a finding").toBe(
+    LIGHTHOUSE_13_INSIGHTS.length,
+  );
+
+  const naked = findings.filter((f) => !f.means).map((f) => f.id);
+  expect(
+    naked,
+    `these audits would reach a visitor as Lighthouse's own developer wording: ${naked.join(", ")}`,
+  ).toEqual([]);
+});
