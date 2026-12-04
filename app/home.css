@@ -1121,9 +1121,41 @@ a.home-hit:hover .home-title {
     height: auto;
     /* Full strength here too. The cut-out is the scene. */
   }
-  .stage.home .sc-cast--octo img {
-    max-width: 640px;
-    margin-inline: auto;
+  /*
+    **Not centred, not whole, and not bobbing.** Centred at 640px in an
+    otherwise empty band, with a slow rotate, the cut-out read as clipart
+    presented on a plinth: Meg's word for it was "cheesy", and she was
+    right about the staging rather than about the art. A creature that
+    belongs to the world it is in is partly off the edge of it, at the
+    side, at a size that does not ask to be looked at.
+
+    So it is pushed past the right edge and cropped by the viewport. The
+    scene keeps its height, which is what gives the page its breath; what
+    goes is the symmetry and the presentation.
+  */
+  /* Off the corner, behind the cards, cropped by the viewport. `right`
+     is negative so the crop belongs to the screen rather than to a box,
+     and `pointer-events: none` keeps it from eating a click meant for
+     the card underneath it. The band is already `position: relative`,
+     for the gradient above it, so this needed no new positioning
+     context. */
+  .stage.home .home-lines-band > .sc-cast--octo {
+    position: absolute;
+    top: -150px;
+    right: -70px;
+    width: 380px;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .stage.home .home-lines-band > .sc-cast--octo img {
+    opacity: 0.85;
+  }
+  /* The content sits above it. Without this the cards are painted in
+     source order under a creature, which is the one way this staging
+     could be worse than the band it replaced. */
+  .stage.home .home-lines-band > .wrap {
+    position: relative;
+    z-index: 1;
   }
   .stage.home .sc-cast--crew img {
     max-width: 560px;
@@ -1138,13 +1170,19 @@ a.home-hit:hover .home-title {
     will-change: transform;
   }
 }
+/*
+  **The rotation is gone and the drift is a third of what it was.** A
+  cut-out rocking 2.2 degrees end to end over eleven seconds is a mascot
+  waving. What is left is a slow vertical settle, closer to something
+  suspended in water than to something performing.
+*/
 @keyframes sc-float {
   0%,
   100% {
-    transform: translate3d(0, -10px, 0) rotate(-1.1deg);
+    transform: translate3d(0, -4px, 0);
   }
   50% {
-    transform: translate3d(0, 10px, 0) rotate(1.1deg);
+    transform: translate3d(0, 4px, 0);
   }
 }
 

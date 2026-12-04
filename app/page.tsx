@@ -1,7 +1,7 @@
 import Link from "next/link";
 import CommandPalette from "@/components/CommandPalette";
 import Contact from "@/components/Contact";
-import { SceneCast, SceneClip, SceneStill } from "@/components/home/Scene";
+import { SceneCast, SceneClip } from "@/components/home/Scene";
 import ProductLines from "@/components/home/ProductLines";
 import SiteCheckBand from "@/components/home/SiteCheckBand";
 import WorkGrid from "@/components/home/WorkGrid";
@@ -175,23 +175,23 @@ export default function Page() {
           </section>
         )}
 
-        {/* **Scene two: a character, alone.** One of Meg's cut-outs with
-            space around it, drifting only while its own section is on
-            screen. Not loaded at all below 900px. */}
-        <section className="sc-scene">
-          <div className="wrap">
-            <SceneCast
-              src="/ocean/sprites/octopus.webp"
-              width={900}
-              height={900}
-              className="sc-cast--octo"
-            />
-          </div>
-        </section>
-
         {/* The four product lines. Names, blurbs and counts all read from
             `lib/catalog.ts`; see components/home/ProductLines.tsx. */}
         <section id="lines" className="home-lines-band">
+          {/* **The cut-out lives with a section rather than between two.**
+              It had a full-height band of its own, and a creature alone
+              in 600px of black with nothing to anchor it is a decorative
+              interstitial, which is what Meg called cheesy. Centring it
+              was the first version of that mistake and pushing it right
+              was the second: both kept the band. It is atmosphere for
+              the lines band now, off the top-right corner, behind the
+              cards, and it is still not loaded at all below 900px. */}
+          <SceneCast
+            src="/ocean/sprites/octopus.webp"
+            width={900}
+            height={900}
+            className="sc-cast--octo"
+          />
           <div className="wrap">
             <h2 className="home-h2" data-reveal="">
               {homeBands.lines.heading}
@@ -200,15 +200,17 @@ export default function Page() {
           </div>
         </section>
 
-        {/* **Scene three: a still, framed exactly like a clip.** Her
-            painted art treated as a picture rather than as texture, so a
-            still and a clip read as the same kind of object. */}
-        <section className="sc-scene">
-          <div className="wrap">
-            <SceneStill src="/ocean/reef-wide.webp" width={1920} height={1080} />
-          </div>
-        </section>
-
+        {/* **There is no third scene either, and the reason is taste
+            rather than a bug.** A full width painted reef sat here,
+            framed like a clip, between "what gets built" and the work.
+            Meg's verdict on the page was "cheesy", and this was the
+            clearest instance: a decorative banner between two business
+            sections, doing no job on a page a contractor is reading to
+            decide something. The clips survive that test because they
+            read as film and they are her own capture; a painted scene
+            used as a divider reads as a screensaver. `SceneStill` keeps
+            its file for the next thing that genuinely needs a framed
+            picture. */}
         <section id="work" className="home-work">
           <div className="wrap">
             {/* **This read "Real screens, real businesses." and that was
