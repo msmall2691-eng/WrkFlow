@@ -1486,9 +1486,21 @@ test("the site does not change shape when you click", async ({ page }) => {
 
     The exceptions, each for a reason rather than for convenience:
     /demo/shop, /demo/directory and /demo/studio are demonstrations of a
-    *client's* site and must not wear the studio's chrome; /lab is a
-    scratch page; / is the `.stage` original every other route is measured
-    against. /intake is checked for its ground but allowed its own header,
+    *client's* site and must not wear the studio's chrome; /lab and
+    everything under it is scratch, reachable from no nav and existing
+    precisely to try grounds and shells that differ; / is the `.stage`
+    original every other route is measured against.
+
+    **The lab exemption is a prefix now, and was not.** The set holds
+    exact strings while the walk recurses, so the `/lab` entry exempted
+    only the index and every preview page under it was swept as though
+    it were a real route. That cost nothing while the lab held one page,
+    and the first time three candidate designs landed there, CI went red
+    on them for being what they were built to be. The intent above was
+    already "lab is scratch"; only the match was narrower than the
+    sentence.
+
+    /intake is checked for its ground but allowed its own header,
     because it is a questionnaire and a form with six ways out of it is a
     form people leave. See the comment at the top of that page.
   */
@@ -1528,7 +1540,11 @@ test("the site does not change shape when you click", async ({ page }) => {
     it. B was chosen on Nov 29 2026, so it did. An exemption that
     outlives its reason is how this list stops meaning anything.
   */
-  const EXEMPT = new Set(["/", "/lab", "/demo/shop", "/demo/directory", "/demo/studio"]);
+  const EXEMPT = new Set(["/", "/demo/shop", "/demo/directory", "/demo/studio"]);
+  /** Prefixes whose whole subtree is exempt, not just the index route. */
+  const EXEMPT_UNDER = ["/lab"];
+  const isExempt = (r: string) =>
+    EXEMPT.has(r) || EXEMPT_UNDER.some((p) => r === p || r.startsWith(`${p}/`));
   /** A page of its own, but one the visitor reaches without the site's nav. */
   const NO_SHARED_NAV = new Set(["/intake"]);
 
@@ -1547,7 +1563,7 @@ test("the site does not change shape when you click", async ({ page }) => {
   walkRoutes("app", "");
   expect(routes.length, "found no routes under app/ — the walk is broken").toBeGreaterThan(8);
 
-  const chromed = routes.filter((r) => !EXEMPT.has(r) && !NO_SHARED_NAV.has(r));
+  const chromed = routes.filter((r) => !isExempt(r) && !NO_SHARED_NAV.has(r));
   for (const route of [...chromed, ...[...NO_SHARED_NAV].filter((r) => routes.includes(r))]) {
     await page.goto(route);
     const got = await page.evaluate(() => {
