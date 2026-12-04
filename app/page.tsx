@@ -1,8 +1,7 @@
 import Link from "next/link";
 import CommandPalette from "@/components/CommandPalette";
 import Contact from "@/components/Contact";
-import Ambient from "@/components/home/Ambient";
-import HeroSprites from "@/components/home/HeroSprites";
+import { SceneCast, SceneClip, SceneStill } from "@/components/home/Scene";
 import ProductLines from "@/components/home/ProductLines";
 import SiteCheckBand from "@/components/home/SiteCheckBand";
 import WorkGrid from "@/components/home/WorkGrid";
@@ -65,9 +64,13 @@ export default function Page() {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      {/* One ambient layer for the whole page, behind everything, from
-          Meg's own footage. See components/home/Ambient.tsx. */}
-      <Ambient />
+      {/* **No ambient layer any more, and that is the change.** One
+          clip used to sit fixed behind the whole page at `opacity: .4`
+          under `brightness(.46) saturate(.5)`; Meg's verdict on it was
+          "you never use it the right way up there". Her footage is now
+          framed scenes down the scroll instead, at full strength. The
+          ink ground comes from `body:has(.stage)` in globals.css, which
+          is why removing the layer does not leave the page blank. */}
       <StageTopBar spy />
       <main id="main">
         {/*
@@ -85,9 +88,11 @@ export default function Page() {
           same failure one step along. Codex caught it on #182.
         */}
         <section id="top" className="home-hero">
-          {/* Decoration only, behind the words. See
-              components/home/HeroSprites.tsx. */}
-          <HeroSprites />
+          {/* **The hero is bare now.** Four creatures moving behind the
+              headline is what Meg meant by "too much is moving", and the
+              candidate she chose answers it by spending them one at a
+              time further down instead. `HeroSprites` keeps its file and
+              loses its caller. */}
           <div className="wrap">
             {/* **The copy is `homeHero` now, not typed here.** This page
                 hardcoded its own headline and second line while
@@ -117,6 +122,22 @@ export default function Page() {
                 <span className="btn-note">{homeHero.planner.note}</span>
               </Link>
             </p>
+          </div>
+        </section>
+
+        {/* **Scene one: the reef clip, framed.** The first thing below
+            the hero is a picture rather than a paragraph, which is the
+            shape Meg chose: her own capture, at full strength, with
+            nothing written over it. It plays only while this scene owns
+            the screen. */}
+        <section className="sc-scene">
+          <div className="wrap">
+            <SceneClip
+              src="/ocean/reef-band.mp4"
+              poster="/ocean/reef-band-poster.webp"
+              width={1600}
+              height={760}
+            />
           </div>
         </section>
 
@@ -154,6 +175,20 @@ export default function Page() {
           </section>
         )}
 
+        {/* **Scene two: a character, alone.** One of Meg's cut-outs with
+            space around it, drifting only while its own section is on
+            screen. Not loaded at all below 900px. */}
+        <section className="sc-scene">
+          <div className="wrap">
+            <SceneCast
+              src="/ocean/sprites/octopus.webp"
+              width={900}
+              height={900}
+              className="sc-cast--octo"
+            />
+          </div>
+        </section>
+
         {/* The four product lines. Names, blurbs and counts all read from
             `lib/catalog.ts`; see components/home/ProductLines.tsx. */}
         <section id="lines" className="home-lines-band">
@@ -162,6 +197,15 @@ export default function Page() {
               {homeBands.lines.heading}
             </h2>
             <ProductLines />
+          </div>
+        </section>
+
+        {/* **Scene three: a still, framed exactly like a clip.** Her
+            painted art treated as a picture rather than as texture, so a
+            still and a clip read as the same kind of object. */}
+        <section className="sc-scene">
+          <div className="wrap">
+            <SceneStill src="/ocean/reef-wide.webp" width={1920} height={1080} />
           </div>
         </section>
 
@@ -182,6 +226,15 @@ export default function Page() {
           <WorkGrid />
         </section>
 
+        {/* **There is no fourth scene, and there was nearly a duplicate
+            one.** `Contact variant="stage"` already ends the page on
+            `moorings-band.mp4`, which its own comment calls "the design's
+            second clip, and the only other motion on the page". A scene
+            carrying the same file landed directly above it: two copies of
+            one clip, adjacent, both playing. Measured rather than
+            noticed, by counting playing videos while scrolling, which is
+            also what turned up that the page has a third `<video>` at
+            all. The closing beat the candidate wanted was already here. */}
         <Contact variant="stage" />
       </main>
       <StageFooter />
