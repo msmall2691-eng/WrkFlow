@@ -66,6 +66,33 @@ const CATEGORY_OF: Record<string, FindingCategory> = {
   says what the audit tests, which is true of any site failing it.
 */
 const MEANS: Record<string, string> = {
+  /*
+    **Lighthouse 13 renamed most of what fails to an `-insight` family**,
+    and this table was written against the older ids. Caught by running a
+    real audit rather than the fixture: on example.com, five of six
+    findings had no entry, so the homepage would have shown a contractor
+    "Forced reflow" and "Network dependency tree". Not invented, which is
+    the rule that matters, but useless, which is the point of the
+    feature. The legacy ids below are kept because Lighthouse still ships
+    them and they still fail on other sites.
+  */
+  "document-latency-insight": "The server is slow to send the page, or bounces through a redirect first.",
+  "viewport-insight": "The page does not tell a phone how to size itself.",
+  "inp-breakdown-insight": "The page is slow to react when somebody taps or clicks.",
+  "duplicated-javascript-insight": "The same script is being downloaded more than once.",
+  "render-blocking-insight": "Files loaded in the head hold up the first paint of the page.",
+  "cls-culprits-insight": "Content moves around while the page is still loading.",
+  "lcp-breakdown-insight": "The main thing on the page takes a while to appear.",
+  "font-display-insight": "Text is invisible while a web font loads.",
+  "legacy-javascript-insight": "Script is shipped that only very old browsers need.",
+  "network-dependency-tree-insight": "Files load in a chain, each one waiting on the one before it.",
+  "forced-reflow-insight": "Scripts keep making the browser re-measure the page while it loads.",
+  "dom-size-insight": "The page is built from a very large number of elements.",
+  "cache-insight": "Returning visitors download files they already have.",
+  "lcp-discovery-insight": "The main image is found late, so it starts loading late.",
+  "third-parties-insight": "Code from other companies makes up a large part of the load.",
+  "image-delivery-insight": "Images could be sent smaller or in a lighter format.",
+  "link-text": "Some links have vague text like \"click here\" instead of saying where they go.",
   "uses-responsive-images": "Images are being sent bigger than they are ever shown.",
   "uses-optimized-images": "Images could be compressed further without looking different.",
   "modern-image-formats": "Images are in older formats that weigh more than WebP or AVIF.",

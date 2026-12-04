@@ -1,0 +1,73 @@
+{
+  "_note": "Trimmed from a real Google Lighthouse 13.6.0 run against example.com on 2026-12-04. Only the failing audits and the category membership they are ranked by. Real captured output, not hand-written.",
+  "lighthouseVersion": "13.6.0",
+  "audits": {
+    "render-blocking-insight": {
+      "id": "render-blocking-insight",
+      "title": "Render-blocking requests",
+      "score": 0,
+      "scoreDisplayMode": "metricSavings",
+      "displayValue": "Est savings of 140\u00a0ms"
+    },
+    "network-dependency-tree-insight": {
+      "id": "network-dependency-tree-insight",
+      "title": "Network dependency tree",
+      "score": 0,
+      "scoreDisplayMode": "numeric"
+    },
+    "forced-reflow-insight": {
+      "id": "forced-reflow-insight",
+      "title": "Forced reflow",
+      "score": 0,
+      "scoreDisplayMode": "numeric"
+    },
+    "cache-insight": {
+      "id": "cache-insight",
+      "title": "Use efficient cache lifetimes",
+      "score": 0.5,
+      "scoreDisplayMode": "metricSavings",
+      "displayValue": "Est savings of 2\u00a0KiB"
+    },
+    "meta-description": {
+      "id": "meta-description",
+      "title": "Document does not have a meta description",
+      "score": 0,
+      "scoreDisplayMode": "binary"
+    },
+    "link-text": {
+      "id": "link-text",
+      "title": "Links do not have descriptive text",
+      "score": 0,
+      "scoreDisplayMode": "binary",
+      "displayValue": "1 link found"
+    }
+  },
+  "categories": {
+    "performance": {
+      "auditRefs": [
+        {
+          "id": "cache-insight"
+        },
+        {
+          "id": "forced-reflow-insight"
+        },
+        {
+          "id": "network-dependency-tree-insight"
+        },
+        {
+          "id": "render-blocking-insight"
+        }
+      ]
+    },
+    "seo": {
+      "auditRefs": [
+        {
+          "id": "meta-description"
+        },
+        {
+          "id": "link-text"
+        }
+      ]
+    }
+  }
+}

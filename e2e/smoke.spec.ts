@@ -4343,3 +4343,73 @@ test("the check claims no outcome it cannot measure", async ({ page }) => {
     expect(copy, `the check may not promise "${claim}"`).not.toContain(claim);
   }
 });
+
+/*
+  **Lighthouse renames its audits, and the plain-English table rots
+  silently when it does.**
+
+  `lib/siteFindings.ts` maps an audit id to a sentence a contractor can
+  read. Lighthouse 13 moved most of what actually fails to an
+  `-insight` family — `render-blocking-insight` where there was
+  `render-blocking-resources` — and the table, written against the older
+  ids, went on working: every finding still rendered, still measured,
+  still not invented. It just showed Lighthouse's developer titles
+  instead. A visitor would have been told "Forced reflow" and "Network
+  dependency tree".
+
+  Nothing caught that. The e2e fixture was hand-written against the ids
+  the table already knew, so it agreed with itself; the build, the
+  types and every other test passed. It was found by spending one real
+  API call and looking at what came back.
+
+  So this runs against **a real recorded Lighthouse 13.6.0 response**,
+  trimmed to its failing audits, and asserts the thing that actually
+  broke: that what reaches the screen is the plain sentence, not the
+  raw title. A rename fails this the next time it happens.
+*/
+import lighthouse13 from "./fixtures/lighthouse-13-example-com.json";
+/* Static, not `await import()`: Playwright transpiles the imports it can
+   see and hands a runtime `import()` of a .ts file straight to node,
+   which answers "Unexpected token 'export'". */
+import { findingsFrom } from "../lib/siteFindings";
+
+test("real Lighthouse output is turned into plain English, not developer titles", async ({
+  page,
+}) => {
+  const findings = findingsFrom(lighthouse13, 3);
+
+  expect(findings.length, "the recorded run has six failing audits").toBe(3);
+
+  for (const f of findings) {
+    expect(
+      f.means,
+      `audit "${f.id}" ("${f.title}") has no plain-English entry, so the homepage ` +
+        `would show Lighthouse's own developer wording to a visitor`,
+    ).toBeTruthy();
+    /* The sentence has to be a sentence, not the title wearing a full
+       stop: "Forced reflow." would pass a bare truthiness check. */
+    expect(f.means!.split(" ").length, `"${f.id}" needs a readable sentence`).toBeGreaterThan(4);
+  }
+
+  /* And the band shows `means` in preference to `title`, which is the
+     step between having the sentence and a visitor reading it. */
+  await page.route("**/api/site-check**", (route) =>
+    route.fulfill({
+      json: {
+        finalUrl: "https://example.com/",
+        scores: { performance: 100, accessibility: null, bestPractices: null, seo: 80 },
+        findings,
+      },
+    }),
+  );
+  await page.goto("/");
+  const band = page.locator("#check");
+  await band.locator("#sc-url").fill("example.com");
+  await band.getByRole("button", { name: /check my site/i }).click();
+
+  await expect(band.getByText(findings[0].means!)).toBeVisible();
+  await expect(
+    band.getByText(findings[0].title, { exact: true }),
+    "the raw Lighthouse title must not be what a visitor reads",
+  ).toHaveCount(0);
+});
