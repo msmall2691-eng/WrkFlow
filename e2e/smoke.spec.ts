@@ -2529,43 +2529,58 @@ test("the homepage's art carries no claim", async ({ page }) => {
     "the scroll-scrubbed backdrop was removed; its class should not come back",
   ).toHaveCount(0);
 
-  const art = page.locator(".stage .home-amb");
-  await expect(art, "the homepage should carry its one piece of art").toHaveCount(
-    1,
-  );
+  /* **The art is the scenes now, and this test moved with it.** It
+     asked about `.home-amb`, one fixed clip behind the whole page, and
+     that layer is gone: the homepage carries framed scenes down the
+     scroll instead. What it was guarding did not change — the art has
+     to resolve, because art that 404s is a flat black page no other
+     assertion here would notice, and it has to claim nothing. */
+  const clip = page.locator(".stage.home .sc-frame--clip");
+  await expect(clip, "the homepage should carry its one framed clip").toHaveCount(1);
 
-  /* The picture has to actually resolve. Art that 404s is a flat black
-     page, which no other assertion here would notice — and unlike the
-     still this replaced, there is no `<img>` to ask `naturalWidth`,
-     because the poster is painted as the layer's background so that it
-     stands in before the clip loads, if it never loads, and under
-     `reduce`. So the URL the browser computed is fetched. */
-  const poster = await art.evaluate((el) => {
+  /* No `<img>` to ask `naturalWidth` of: the poster is painted as the
+     frame's background so it stands in before the clip loads, if it
+     never loads, and under `reduce`. So the URL the browser computed is
+     fetched. */
+  const poster = await clip.evaluate((el) => {
     const bg = getComputedStyle(el).backgroundImage;
     return /url\(["']?([^"')]+)["']?\)/.exec(bg)?.[1] ?? "";
   });
-  expect(poster, "the art layer should be carrying a poster").toMatch(/\.(webp|jpg|png)$/);
-  const res = await page.request.get(poster);
+  expect(poster, "the frame should be carrying a poster").toMatch(/\.(webp|jpg|png)$/);
   expect(
-    res.status(),
-    `the art's poster (${poster}) should have loaded`,
+    (await page.request.get(poster)).status(),
+    `the clip's poster (${poster}) should have loaded`,
   ).toBe(200);
 
-  /* It claims nothing: no heading, no caption, no link, no number, and
-     nothing for a screen reader to read out as a statement about the
-     business. */
+  /* The cut-out is the page's other piece of art, and it is checked at
+     a width that actually serves it: the `<picture>` hands the `<img>`
+     a 43-byte transparent GIF below 900px, so asking about the real
+     file on a phone would be asking about the placeholder. */
+  const cast = page.locator(".stage.home .sc-cast");
+  await expect(cast, "the homepage should carry its one cut-out").toHaveCount(1);
+  const castSrc = await cast.locator("img").evaluate((el) => (el as HTMLImageElement).currentSrc);
+  expect(castSrc, "above `shell` the cut-out should be the real file").toMatch(/\.webp$/);
+  expect(
+    (await page.request.get(castSrc)).status(),
+    `the cut-out (${castSrc}) should have loaded`,
+  ).toBe(200);
+
+  /* Neither claims anything: no heading, no caption, no link, no
+     number, and nothing for a screen reader to read out as a statement
+     about the business. */
+  const art = page.locator(".stage.home .sc-frame--clip, .stage.home .sc-cast");
   expect(
     await art.locator("h1, h2, h3, figcaption, a, button").count(),
     "the art is a picture, not a section with copy",
   ).toBe(0);
   expect(
-    (await art.evaluate((el) => el.textContent)) ?? "",
-    "a number behind the work reads as evidence",
+    (await art.evaluateAll((els) => els.map((e) => e.textContent ?? "").join(""))) ?? "",
+    "a number beside the work reads as evidence",
   ).not.toMatch(/\d/);
   expect(
-    await art.getAttribute("aria-hidden"),
+    await art.evaluateAll((els) => els.every((e) => e.getAttribute("aria-hidden") === "true")),
     "it is decoration, and says so to a screen reader",
-  ).toBe("true");
+  ).toBe(true);
 });
 
 /*
@@ -2893,103 +2908,103 @@ test("the header says which page you are on", async ({ page }) => {
 });
 
 /*
-  The ambient loop, which no other test on this page can see.
+  The scene's loop, which no other test on this page can see.
 
-  **Retargeted from the hero video, which the homepage no longer has
-  (#159).** This used to point at `.stage .hero [data-vid] video`: the
-  old 12.6-screen page opened on a full-bleed looping clip. The page that
-  replaced it opens on two lines of type, and the only moving footage is
-  one ambient layer behind the whole page — `components/home/Ambient.tsx`,
-  `.home-amb`, Meg's own `shot-one.mp4`. That layer is what now carries
-  every promise this test and the three below it were written for, so the
-  locators move and the promises do not.
+  **Retargeted twice, and each time the promises moved and did not
+  change.** It pointed at `.stage .hero [data-vid] video` when the old
+  12.6-screen page opened on a full-bleed clip; then at `.home-amb`, one
+  ambient layer fixed behind the whole page. Meg's verdict on that layer
+  was "you never use it the right way up there", so her footage is
+  framed scenes down the scroll now (`components/home/Scene.tsx`), and
+  `.sc-frame--clip` is what carries every promise this test and the
+  three below it were written for.
+
+  **The one thing that genuinely changed is when the clip is allowed to
+  run.** The ambient layer was on screen from first paint by
+  construction; a scene is a card in the flow and starts only when it
+  owns 45% of the screen, which is what keeps two clips from ever
+  playing at once. So these tests scroll to it first, and a test that
+  forgot to would read as "nothing ran it" rather than as its own bug.
 
   Why this needs a test at all is unchanged: nothing else here can see
   it. The copy, the grid, the filter and the contrast all read exactly
   the same whether that clip is decoding or dead on its poster.
 
   **What is asserted is the controller, because the attribute cannot do
-  it.** `Ambient` deliberately ships no `autoPlay` — poster first, clip
-  fetched and started after paint, so the first screen is a 57KB still —
-  which makes `paused === false` a state no markup can produce. Only a
-  live `play()` call gets there. The same goes for `preload`: it is
-  authored `"none"` and the controller rewrites it to `"auto"` and calls
-  `load()`, so finding `"auto"` here *is* the fetch having been ordered,
-  and the request on the wire confirms it arrived at the network.
-
-  **`currentTime` is asserted now, and the note that used to sit here
-  is why.** It read: the hero clip ships as H.264 only, the Chromium
-  this suite drives has no AVC decoder, a check demanding the playhead
-  move would fail on the runner and pass nowhere a visitor can see —
-  and "giving it a WebM sibling is what would buy that assertion
-  back". The hero is `shot-one` as of Dec 1 2026, which is the one
-  clip in the folder that already had a WebM, and it is listed first
-  so the runner decodes it. The comment named its own price and the
-  change happened to pay it.
+  it.** `SceneClip` deliberately ships no `autoPlay` — poster first,
+  clip fetched and started when the scene is reached — which makes
+  `paused === false` a state no markup can produce. Only a live `play()`
+  call gets there. The same goes for `preload`: it is authored `"none"`
+  and the controller rewrites it to `"auto"` and calls `load()`, so
+  finding `"auto"` here *is* the fetch having been ordered, and the
+  request on the wire confirms it arrived at the network.
 */
-test("the hero actually plays, and stops for anyone who asks it to", async ({
+test("the scene clip plays when its scene is reached, and stops for anyone who asks it to", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
   const clipRequests: string[] = [];
   page.on("request", (r) => {
-    if (/\/ocean\/video\/shot-one\.(?:webm|mp4)/.test(r.url())) clipRequests.push(r.url());
+    if (/\/ocean\/reef-band\.(?:webm|mp4)/.test(r.url())) clipRequests.push(r.url());
   });
 
   await page.goto("/");
 
-  const video = page.locator(".stage.home .home-amb video");
+  /* **Reach the scene before asking about its clip.** The ambient layer
+     this replaced was `position: fixed; inset: 0` and so on screen from
+     first paint; a scene is a card in the flow, and `SceneClip` starts
+     a clip only when its own scene owns 45% of the screen. Waiting for
+     `StageMotion` first is not a timing nicety: the reveals below the
+     fold have not run yet, so the document is shorter than it will be,
+     and a scroll measured against that layout lands somewhere else once
+     the page grows. */
+  await expect(page.locator("html[data-reveal-ready]")).toHaveCount(1);
+  await page.locator(".stage.home .sc-frame--clip").scrollIntoViewIfNeeded();
+
+  const video = page.locator(".stage.home .sc-frame--clip video");
   await expect(
     video,
-    "the homepage should carry one ambient looping clip",
+    "the homepage's scene should carry one looping clip",
   ).toHaveCount(1);
 
   /* Autoplay-by-script still needs all three of these, and iOS needs
      playsInline or it refuses to start and draws a play button over the
-     art. `autoplay` is absent on purpose: see the note above. */
+     art. `autoplay` is absent on purpose: the poster is the first
+     screen and the controller is what starts the decode after paint. */
   await expect(video).toHaveJSProperty("loop", true);
   await expect(video).toHaveJSProperty("muted", true);
   await expect(video).toHaveJSProperty("playsInline", true);
   expect(
     await video.evaluate((v: HTMLVideoElement) => v.hasAttribute("autoplay")),
-    "the clip must not autoplay from markup: the poster is the first screen " +
-      "and the controller is what starts the decode after paint",
+    "the clip must not autoplay from markup: the scene decides when it runs",
   ).toBe(false);
 
   /* With no `autoplay` attribute, an unpaused video is proof the
      controller called `play()` — there is no other way to reach it. */
   await expect
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.paused), {
-      message: "the ambient clip is sitting frozen on its poster: nothing ran it",
+      message: "the scene clip is sitting frozen on its poster: nothing ran it",
       timeout: 20000,
     })
     .toBe(false);
 
   /*
-    And the playhead actually moves — the assertion the old note said a
-    WebM sibling would buy back. `paused === false` only proves `play()`
-    was called; a clip whose codec the browser cannot decode sits at
-    zero while reporting itself unpaused, which is exactly the state
-    this suite used to be stuck in. Comparing two readings a moment
-    apart is the difference between "it was started" and "it is
-    running".
+    **The playhead is deliberately not asserted here, and that is a loss
+    rather than an oversight.** The old hero was `shot-one`, the one
+    clip in the folder with a WebM sibling, so this could compare two
+    `currentTime` readings and tell "it was started" from "it is
+    running". `reef-band` ships as H.264 only and the Chromium this
+    suite drives has no AVC decoder, so it sits at zero while reporting
+    itself unpaused, and a check demanding movement would fail on the
+    runner and pass nowhere a visitor can see. Giving this clip a WebM
+    sibling is what would buy the assertion back — the same price the
+    old note named, and the same note is left here so the next person
+    knows it is payable.
   */
-  const t0 = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
-  await expect
-    .poll(
-      async () => (await video.evaluate((v: HTMLVideoElement) => v.currentTime)) > t0,
-      {
-        message:
-          "the ambient clip reports itself playing but the playhead has not moved: " +
-          "started, not running",
-        timeout: 15000,
-      },
-    )
-    .toBe(true);
 
-  /* And it ordered the fetch, which is the other half the attribute
-     cannot do: authored `preload="none"`, rewritten on start. */
+  /* It ordered the fetch, which is the other half the attribute cannot
+     do: authored `preload="none"`, rewritten on start. */
   await expect(video).toHaveJSProperty("preload", "auto");
   await expect
     .poll(() => clipRequests.length, {
@@ -2998,14 +3013,15 @@ test("the hero actually plays, and stops for anyone who asks it to", async ({
     })
     .toBeGreaterThan(0);
 
-  /* The still is the clip's own first frame, carried on the wrapper as
-     well as on the element's poster, so the page reads the same when the
-     video cannot play at all — which is exactly what this runner does. */
+  /* The still is the clip's own first frame, carried on the frame as
+     well as on the element's poster, so the scene reads the same when
+     the video cannot play at all — which is exactly what this runner
+     does. */
   const poster = await page
-    .locator(".stage.home .home-amb")
+    .locator(".stage.home .sc-frame--clip")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(poster, "a still should sit under the ambient clip").toContain(
-    "shot-one-poster",
+  expect(poster, "a still should sit under the scene clip").toContain(
+    "reef-band-poster",
   );
 });
 
@@ -3036,8 +3052,8 @@ test("a visitor who asked for no motion gets the frame, not the loop", async ({
   await page.waitForTimeout(800);
 
   await expect(
-    page.locator(".stage.home .home-amb video"),
-    "the ambient clip must not exist at all under prefers-reduced-motion, " +
+    page.locator(".stage.home .sc-frame--clip video"),
+    "the scene clip must not exist at all under prefers-reduced-motion, " +
       "because a hidden or paused video still costs the decode",
   ).toHaveCount(0);
 
@@ -3052,13 +3068,13 @@ test("a visitor who asked for no motion gets the frame, not the loop", async ({
   ).toBeHidden();
   await expect(clips.first()).toHaveJSProperty("paused", true);
 
-  /* And the frame is still there, so the ambient layer is a picture
-     rather than a hole: the poster is the wrapper's own background. */
+  /* And the frame is still there, so the scene is a picture rather than
+     a hole: the poster is the frame's own background. */
   const poster = await page
-    .locator(".stage.home .home-amb")
+    .locator(".stage.home .sc-frame--clip")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
-  expect(poster, "the still should carry the ambient layer instead").toContain(
-    "shot-one-poster",
+  expect(poster, "the still should carry the scene instead").toContain(
+    "reef-band-poster",
   );
 
   await ctx.close();
@@ -3143,15 +3159,26 @@ test("the page fails open if the app never hydrates", async ({ browser }) => {
   comes back, which is a stricter statement than the pause it used to
   check.
 */
-test("turning reduced motion on mid-visit stops the hero", async ({ page }) => {
+test("turning reduced motion on mid-visit stops the scene clip", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const clip = page.locator(".stage.home .home-amb video");
+  /* **Reach the scene before asking about its clip.** The ambient layer
+     this replaced was `position: fixed; inset: 0` and so on screen from
+     first paint; a scene is a card in the flow, and `SceneClip` starts
+     a clip only when its own scene owns 45% of the screen. Waiting for
+     `StageMotion` first is not a timing nicety: the reveals below the
+     fold have not run yet, so the document is shorter than it will be,
+     and a scroll measured against that layout lands somewhere else once
+     the page grows. */
+  await expect(page.locator("html[data-reveal-ready]")).toHaveCount(1);
+  await page.locator(".stage.home .sc-frame--clip").scrollIntoViewIfNeeded();
+
+  const clip = page.locator(".stage.home .sc-frame--clip video");
   await expect
     .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused).catch(() => true), {
       timeout: 10_000,
-      message: "the ambient clip never started, so this cannot test it stopping",
+      message: "the scene clip never started, so this cannot test it stopping",
     })
     .toBe(false);
 
@@ -3167,43 +3194,42 @@ test("turning reduced motion on mid-visit stops the hero", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(
     clip,
-    "turning motion back on left the ambient layer a still for good",
+    "turning motion back on left the scene a still for good",
   ).toHaveCount(1);
   await expect
     .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
-      timeout: 5_000,
+      timeout: 10_000,
       message: "the clip came back to the document but nothing played it",
     })
     .toBe(false);
 });
 
 /*
-  The second clip costs nothing until somebody reaches it.
+  No clip costs anything until somebody reaches it.
 
-  **This guarded the moving chapters, then the start band's clip under
-  the old hero; the band and its clip both survived the rebuild (#159),
-  and only the exemption changed.** The list of clips a visitor pays for
-  at the top of the page used to be "the hero and nothing else"; it is
-  now "the ambient layer and nothing else", because the ambient clip is
-  fixed behind the whole page and on screen from the first paint, so
-  fetching it immediately is the point of it. `shot-one` is therefore
-  the one filename allowed on the wire before a scroll, as each hero
-  clip before it has been.
+  **The exemption is gone, and that is the rebuild making this test
+  stronger rather than weaker.** There has always been one filename
+  allowed on the wire before a scroll: first the hero's, then the
+  ambient layer's, because a clip fixed behind the whole page is on
+  screen at first paint and fetching it immediately is the point of it.
+  The homepage carries neither now. Its clips are scenes further down
+  and the start band's is further down still, so the honest assertion is
+  that the list is *empty* — and a future clip that loads at the top
+  fails this rather than being waved through by an exemption written for
+  a layer that no longer exists.
 
-  The half worth keeping is the other one. The start band's clip is 1MB,
-  which is fine as something a visitor descends into and indefensible as
-  something every visitor downloads to look at two lines of type.
-  `preload="none"` plus `StageMotion`'s observer is what makes that true,
-  and nothing else on the page would notice if it stopped being true —
-  least of all now, when there is a second clip loading legitimately that
-  a careless check could mistake it for.
+  The rest is unchanged. The start band's clip is 1MB, which is fine as
+  something a visitor descends into and indefensible as something every
+  visitor downloads to look at two lines of type. `preload="none"` plus
+  an observer is what makes that true, and nothing else on the page
+  would notice if it stopped being true.
 
-  Playback itself is deliberately NOT asserted for this one. It ships as
-  H.264 only — there is no WebM of it in the repo — and the browser this
-  suite drives is a Chromium build without that decoder, which is why
-  what is asserted is the thing that is true everywhere: it is not
-  fetched early, it is fetched when reached, and it has a real first
-  frame to stand in if the decode never happens.
+  Playback itself is deliberately NOT asserted here. These clips ship as
+  H.264 only and the browser this suite drives is a Chromium build
+  without that decoder, which is why what is asserted is the thing that
+  is true everywhere: nothing is fetched early, it is fetched when
+  reached, and it has a real first frame to stand in if the decode never
+  happens.
 */
 test("the start band's clip costs nothing before it is reached", async ({
   page,
@@ -3222,18 +3248,41 @@ test("the start band's clip costs nothing before it is reached", async ({
   const clip = page.locator("#contact [data-vid] video");
   await expect(clip, "the start band should carry its clip").toHaveCount(1);
 
-  /* Nothing but the ambient layer may be on the wire from the top of the
-     page. */
+  /* **What may be on the wire is what the visitor can already see**,
+     and that is asserted rather than exempted by filename. The first
+     scene sits just below the hero: measured at this viewport it is 49%
+     visible at scroll 0, which is over `SceneClip`'s 0.45 threshold, so
+     it starts and fetches without anybody scrolling — correct, because
+     half of it is on screen. At a 700px-tall window the same scene is
+     21% visible and does not. A filename exemption would therefore be a
+     rule about this runner's window rather than about the page, so the
+     check is the rule itself: anything fetched has to be a clip whose
+     frame is genuinely on screen. */
+  const onScreen = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>(".stage .sc-frame--clip, .stage [data-vid]")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        const shown = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+        return r.height > 0 && shown / r.height >= 0.45;
+      })
+      .map((el) => el.querySelector("source")?.getAttribute("src")?.split("/").pop() ?? "")
+      .filter(Boolean),
+  );
+  const unseen = [...new Set(videoRequests)].filter((u) => !onScreen.includes(u));
   expect(
-    videoRequests.filter((u) => !u.startsWith("shot-one")),
-    "a visitor who has not scrolled must not pay for the start band's clip",
+    unseen,
+    "a visitor who has not scrolled must not pay for a clip they cannot see",
   ).toEqual([]);
+  expect(
+    [...new Set(videoRequests)],
+    "the start band's clip is far below the fold and must never be among them",
+  ).not.toContain("moorings-band.mp4");
 
   /* Every clip carries a poster, which is the whole fallback when
      autoplay is refused, the codec is missing, or the file never
-     arrives. The ambient layer is included deliberately: it is a
-     `<video>` on this page too, and this runner is a browser that cannot
-     decode it, so its poster is doing the work right now. */
+     arrives. Every `<video>` on the page is swept rather than just this
+     one, because this runner cannot decode any of them, so their
+     posters are doing the work right now. */
   const posterless = await page
     .locator(".stage video")
     .evaluateAll((els) => els.filter((v) => !(v as HTMLVideoElement).poster).length);
@@ -3404,11 +3453,22 @@ test("a loop paused by a tab switch plays again on the way back", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const clip = page.locator(".stage.home .home-amb video");
+  /* **Reach the scene before asking about its clip.** The ambient layer
+     this replaced was `position: fixed; inset: 0` and so on screen from
+     first paint; a scene is a card in the flow, and `SceneClip` starts
+     a clip only when its own scene owns 45% of the screen. Waiting for
+     `StageMotion` first is not a timing nicety: the reveals below the
+     fold have not run yet, so the document is shorter than it will be,
+     and a scroll measured against that layout lands somewhere else once
+     the page grows. */
+  await expect(page.locator("html[data-reveal-ready]")).toHaveCount(1);
+  await page.locator(".stage.home .sc-frame--clip").scrollIntoViewIfNeeded();
+
+  const clip = page.locator(".stage.home .sc-frame--clip video");
   await expect
     .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused).catch(() => true), {
       timeout: 10_000,
-      message: "the ambient clip never started, so this cannot test it resuming",
+      message: "the scene clip never started, so this cannot test it resuming",
     })
     .toBe(false);
 
@@ -3436,7 +3496,7 @@ test("a loop paused by a tab switch plays again on the way back", async ({
     .poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused), {
       timeout: 5_000,
       message:
-        "the ambient clip is still paused after the visitor came back to the " +
+        "the scene clip is still paused after the visitor came back to the " +
         "tab, while sitting on screen claiming to be a looping video",
     })
     .toBe(false);
@@ -3451,16 +3511,17 @@ test("a loop paused by a tab switch plays again on the way back", async ({
   plain markup with no controller at all on a 15-screen page — a video
   decoding through roughly fourteen screens nobody was looking at.
 
-  That hero is gone, and the clip that replaced it cannot be tested on
-  this axis: the ambient layer is `position: fixed; inset: 0`, so it is
-  on screen for the whole page by construction and no scroll position
-  takes it out of view. Pointing this at `.home-amb` would be a check
-  that cannot fail. Its half of the rule — being unseen because the tab
-  is hidden — is the test directly above.
+  That hero is gone. It was briefly untestable on this axis — the
+  ambient layer that replaced it was `position: fixed; inset: 0`, on
+  screen for the whole page by construction, so no scroll position took
+  it out of view and pointing this at it would have been a check that
+  could not fail. The scenes that replaced *that* are cards in the flow,
+  so the axis is real again for them, and `SceneClip`'s own threshold is
+  exercised by the tests above.
 
-  So the scroll axis is asserted where it still exists: the start band's
-  clip, the one piece of looping footage on this page that genuinely
-  leaves the viewport, driven by `StageMotion`'s observer. Both
+  This one stays on the start band's clip, which is driven by a
+  different controller (`StageMotion`'s observer) and so is a separate
+  claim rather than a duplicate of theirs. Both
   directions, because the fault this rule exists for has shown up as a
   controller that could stop and not start as often as the reverse. The
   clip is H.264-only and will not decode on this runner, which does not
@@ -4102,51 +4163,54 @@ test("every hand-cropped capture points at a real project", () => {
 });
 
 /*
-  **The hero's cast is decoration, and decoration has two ways of going
+  **The cut-out is decoration, and decoration has two ways of going
   wrong that no build catches.**
 
   It can start being read out — an `alt` typed in by somebody being
-  helpful turns four creature photographs into four announcements
-  before the headline — and it can stay on the phone, where the hero is
-  a headline and two buttons and a tentacle behind them is noise on the
-  screen most of Meg's buyers use. Both render perfectly.
+  helpful turns a creature photograph into an announcement — and it can
+  stay on the phone, where it is noise on the screen most of Meg's
+  buyers use. Both render perfectly.
+
+  **Retargeted from `HeroSprites` to `SceneCast`.** Four creatures used
+  to sit behind the headline; Meg's verdict was "too much is moving", so
+  the candidate she chose spends them one at a time down the scroll
+  instead, and the homepage's one cut-out is the octopus beside the
+  lines band. The component changed and neither promise did, so the
+  locator moves and the assertions do not.
 
   So this asserts what the screen does rather than what the markup
   says: at 1440 the layer is painted and contributes nothing to the
   accessible tree, and at 390 it is `display: none` rather than merely
-  shrunk.
-
-  It used to call that "the only state that also stops the browser
-  fetching the sprites". It stops neither — see the test below, which
-  is what actually holds that promise.
+  shrunk. That stops neither fetch — see the test below, which is what
+  actually holds that promise.
 */
-test("the hero's creatures are decoration at 1440 and gone at 390", async ({ page }) => {
+test("the cut-out is decoration at 1440 and gone at 390", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  const cast = page.locator(".hero-cast");
-  await expect(cast, "the cast layer should be painted at 1440").toBeVisible();
+  const cast = page.locator(".stage.home .sc-cast");
+  await expect(cast, "the cut-out should be painted at 1440").toBeVisible();
 
   const sprites = cast.locator("img");
-  await expect(sprites, "four creatures, per HeroSprites.tsx").toHaveCount(4);
+  await expect(sprites, "one cut-out, per app/page.tsx").toHaveCount(1);
 
-  /* `aria-hidden` on the wrapper is what keeps them out of the tree;
-     an empty `alt` alone would still leave them as images. Asked of
-     the rendered page rather than of the file. */
+  /* `aria-hidden` on the wrapper is what keeps it out of the tree; an
+     empty `alt` alone would still leave it an image. Asked of the
+     rendered page rather than of the file. */
   expect(
     await cast.getAttribute("aria-hidden"),
-    "the cast must be hidden from assistive tech",
+    "the cut-out must be hidden from assistive tech",
   ).toBe("true");
   for (const alt of await sprites.evaluateAll((els) =>
     els.map((e) => (e as HTMLImageElement).getAttribute("alt")),
   )) {
-    expect(alt, "a decorative sprite may not carry alt text").toBe("");
+    expect(alt, "a decorative cut-out may not carry alt text").toBe("");
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
     cast,
-    "the cast must be display:none on a phone, not merely shrunk",
+    "the cut-out must be display:none on a phone, not merely shrunk",
   ).toBeHidden();
 });
 
@@ -4156,8 +4220,9 @@ test("the hero's creatures are decoration at 1440 and gone at 390", async ({ pag
   "the only state that also stops the browser fetching the sprites",
   which is simply not how loading works: the browser decides what to
   request from the markup, before the stylesheet has hidden anything.
-  Measured against a production build, a phone fetched all four
-  sprites, 340 KB, on every visit.
+  Measured against a production build, a phone fetched all four of the
+  hero's old sprites, 340 KB, on every visit. The cut-out that replaced
+  them is one file and the same trap.
 
   So this asks the network rather than the layout, which is the only
   question that could have failed: `display: none` was there the whole
@@ -4166,11 +4231,11 @@ test("the hero's creatures are decoration at 1440 and gone at 390", async ({ pag
   person could see on either screen.
 
   The 1440 half is not symmetry. Without it, pointing the `<source>` at
-  a width no desktop matches would also pass, and the cast would
-  quietly become four blank pixels on the one screen that is supposed
-  to show it.
+  a width no desktop matches would also pass, and the cut-out would
+  quietly become a blank pixel on the one screen that is supposed to
+  show it.
 */
-test("a phone does not download the hero's creatures", async ({ page }) => {
+test("a phone does not download the cut-out", async ({ page }) => {
   const asked = (p: typeof page) => {
     const urls: string[] = [];
     p.on("request", (r) => {
@@ -4184,10 +4249,10 @@ test("a phone does not download the hero's creatures", async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   expect(
     onPhone,
-    "a phone hides the cast, so it must not spend a request on it",
+    "a phone hides the cut-out, so it must not spend a request on it",
   ).toEqual([]);
 
-  /* A fresh page, because the first one has them in cache and would
+  /* A fresh page, because the first one has it in cache and would
      report zero requests whatever the markup said. */
   const wide = await page.context().newPage();
   await wide.setViewportSize({ width: 1440, height: 900 });
@@ -4195,17 +4260,18 @@ test("a phone does not download the hero's creatures", async ({ page }) => {
   await wide.goto("/", { waitUntil: "networkidle" });
   expect(
     onDesktop.length,
-    "and a desktop must still get all four, not four blank pixels",
-  ).toBe(4);
+    "and a desktop must still get it, not a blank pixel",
+  ).toBe(1);
   await wide.close();
 });
 
 /*
-  **The cast stops when it cannot be seen**, which is CLAUDE.md's rule
-  for anything that loops and was the one promise the first version of
-  this component made in its own comment and did not keep: four
-  infinite animations carried on compositing for the rest of the visit
-  once the hero scrolled away.
+  **The cut-out stops when it cannot be seen**, which is CLAUDE.md's
+  rule for anything that loops and was the one promise `HeroSprites`
+  made in its own comment and did not keep: four infinite animations
+  carried on compositing for the rest of the visit once the hero
+  scrolled away. `SceneCast` inherited the rule along with the job, and
+  gates its drift on a `data-live` attribute an observer sets.
 
   Asserted on the running animation rather than on the observer, for
   the drift canvas's lesson — instrumentation that says the code ran is
@@ -4213,28 +4279,33 @@ test("a phone does not download the hero's creatures", async ({ page }) => {
   own account of what is playing, so a pause that does not reach the
   compositor fails here.
 */
-test("the hero's creatures stop animating once the hero is scrolled past", async ({ page }) => {
+test("the cut-out stops animating once its section is scrolled past", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
+  const cast = page.locator(".stage.home .sc-cast--octo");
   const playState = () =>
-    page.locator(".hero-cast .cast-octopus").evaluate((el) =>
-      el.getAnimations().map((a) => a.playState),
-    );
+    cast.locator("img").evaluate((el) => el.getAnimations().map((a) => a.playState));
 
+  /* Reach it first. The hero's cast was behind the headline and so on
+     screen at load; this one sits beside the lines band, and its drift
+     is gated on an observer, so asking before scrolling would read as
+     a dead animation rather than as an unreached one. */
+  await expect(page.locator("html[data-reveal-ready]")).toHaveCount(1);
+  await cast.scrollIntoViewIfNeeded();
   await expect
-    .poll(playState, { message: "the octopus should be drifting while the hero is on screen" })
+    .poll(playState, { message: "the octopus should be drifting while its section is on screen" })
     .toContain("running");
 
-  /* Far enough that the hero is wholly out of view. */
+  /* Far enough that the section is wholly out of view. */
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect
-    .poll(playState, { message: "every cast animation must pause once the hero is off screen" })
+    .poll(playState, { message: "the drift must stop once the section is off screen" })
     .not.toContain("running");
 
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await cast.scrollIntoViewIfNeeded();
   await expect
-    .poll(playState, { message: "and start again when the hero comes back" })
+    .poll(playState, { message: "and start again when the section comes back" })
     .toContain("running");
 });
 
