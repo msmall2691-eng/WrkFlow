@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import StageFooter from "@/components/stage/StageFooter";
+import StageTopBar from "@/components/stage/StageTopBar";
 import "./bg-film.css";
 import { homeHero, homeBands, work, services } from "@/lib/content";
 
@@ -203,7 +205,18 @@ export default function BgFilm() {
   const shots = work.filter((w) => w.shot).slice(0, 6);
 
   return (
-    <main ref={page} className="stage home-film">
+    /* **The bar and the footer are here because the other two candidates
+       have them, and a page judged without navigation is not being judged
+       on its background.** It also happens to suit this one: the bar sits
+       over a full bleed clip rather than over flat ink, which is what the
+       reference site does. `StageTopBar` is the single header
+       `CLAUDE.md` requires, phone menu included. */
+    <div className="stage home-film">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <StageTopBar />
+      <main id="main" ref={page}>
       {/* ── the hero: the clip, at full strength ───────────────────── */}
       <header className="film-hero" data-vid>
         {motion ? (
@@ -373,6 +386,8 @@ export default function BgFilm() {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+      <StageFooter />
+    </div>
   );
 }
