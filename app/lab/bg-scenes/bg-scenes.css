@@ -100,8 +100,27 @@
   position: absolute;
   inset: 0;
 }
+.stage.home-scenes .sc-frame--clip {
+  aspect-ratio: var(--ar, 16 / 9);
+}
 .stage.home-scenes .sc-frame--still {
   aspect-ratio: 16 / 9;
+}
+
+/*
+  On a phone the framed pictures STAY, because they are content rather
+  than decoration, but they go edge to edge in a shorter frame: a
+  1600x760 crop inside a 16px gutter is 170px tall on a 390px screen,
+  which is a strip rather than a scene. Full bleed and a 5/4 crop give
+  the clip back the presence the whole candidate is about.
+*/
+@media (max-width: 759px) {
+  .stage.home-scenes .sc-frame {
+    margin-inline: calc(var(--gut) * -1);
+    border-radius: 0;
+    border-inline: 0;
+    aspect-ratio: 5 / 4;
+  }
 }
 
 /* ── the words beside a scene ──────────────────────────────── */

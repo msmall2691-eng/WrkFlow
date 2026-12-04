@@ -141,10 +141,16 @@ function SceneClip({
     <div
       ref={host}
       className="sc-frame sc-frame--clip"
-      style={{
-        backgroundImage: `url('${poster}')`,
-        aspectRatio: `${width} / ${height}`,
-      }}
+      /* The aspect ratio travels as a custom property rather than as
+         `aspect-ratio` itself, so the phone rule below can give a
+         full-bleed frame a taller crop without fighting an inline
+         style it could never out-specify. */
+      style={
+        {
+          backgroundImage: `url('${poster}')`,
+          "--ar": `${width} / ${height}`,
+        } as React.CSSProperties
+      }
       aria-hidden="true"
     >
       {motion && (

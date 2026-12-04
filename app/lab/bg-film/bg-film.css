@@ -58,8 +58,20 @@
   filter: saturate(1.06) contrast(1.04);
 }
 
-/* Ink, opaque where the type is and gone by the top of the frame. This is
-   what the headline's contrast is bought with. */
+/*
+  Two layers do the contrast work, and neither one touches the picture.
+
+  **The band is on the words block, not on the frame.** The first version
+  put a bottom-up gradient on the hero and sized it in percentages of the
+  frame, which meant the headline's own height decided whether it landed
+  in the opaque part: measured at 390px the top of the headline sat at
+  1.57:1 against the reef behind it. A band sized to the type cannot drift
+  that way, however tall the copy gets or however narrow the screen is.
+  Measured after: 13.9:1 at 1440 and 12.9:1 at 390, worst pixel.
+
+  **The frame itself keeps a light settle only** — a third of the way up
+  and gone, so the reef still reads as a shot.
+*/
 .stage.home-film .film-hero-scrim {
   position: absolute;
   inset: 0;
@@ -67,12 +79,9 @@
   pointer-events: none;
   background: linear-gradient(
     to top,
-    var(--ink) 0%,
-    rgba(8, 7, 12, 0.985) 26%,
-    rgba(8, 7, 12, 0.88) 40%,
-    rgba(8, 7, 12, 0.5) 60%,
-    rgba(8, 7, 12, 0.14) 80%,
-    rgba(8, 7, 12, 0) 100%
+    rgba(8, 7, 12, 0.45) 0%,
+    rgba(8, 7, 12, 0.22) 22%,
+    rgba(8, 7, 12, 0) 48%
   );
 }
 
@@ -95,6 +104,17 @@
   z-index: 2;
   width: 100%;
   padding-bottom: clamp(26px, 4vw, 54px);
+  /* The legible band. Opaque ink under the type, fading out above the
+     eyebrow, so the frame above it is the clip at full strength. */
+  padding-top: clamp(56px, 11vh, 132px);
+  background: linear-gradient(
+    to top,
+    var(--ink) 0%,
+    var(--ink) 58%,
+    rgba(8, 7, 12, 0.93) 74%,
+    rgba(8, 7, 12, 0.6) 86%,
+    rgba(8, 7, 12, 0) 100%
+  );
 }
 
 .stage.home-film p.film-eyebrow {
@@ -105,7 +125,7 @@
 .stage.home-film h1.film-head {
   margin: 0;
   max-width: 19ch;
-  font-size: clamp(2rem, 6.2vw, 4.3rem);
+  font-size: clamp(1.95rem, 5.4vw, 3.7rem);
   line-height: 1.01;
   letter-spacing: -0.035em;
   color: var(--fg);
@@ -126,10 +146,21 @@
 }
 
 @media (max-width: 899px) {
-  /* The clip stays on a phone, because it is the hero. It is just shorter. */
+  /* The clip stays on a phone, because it is the hero. The buttons are
+     stepped down so three of them wrap rather than stacking, which is
+     what was eating the frame: measured at 390px, a stacked column left
+     about 90px of visible clip above the band. */
+  .stage.home-film .film-doors .btn {
+    padding: 11px 14px;
+    font-size: 0.82rem;
+    gap: 7px;
+  }
+  .stage.home-film p.film-sub {
+    max-width: 42ch;
+  }
   .stage.home-film .film-hero {
-    height: 54vh;
-    min-height: 420px;
+    height: 72vh;
+    min-height: 520px;
     max-height: none;
   }
 }
@@ -212,12 +243,19 @@
   .stage.home-film .film-art {
     display: block;
   }
+  /*
+    **These are full scenes, not cut-outs**, which is worth saying because
+    the first pass treated them like the hero sprites and hung an accent
+    drop-shadow off a hard rectangular edge. Looked at on the page, that
+    reads as a glow around a box. They are framed the way the work shots
+    and the chapter band are framed instead, so a scene moment and a
+    screenshot are the same object on this page.
+  */
   .stage.home-film img.film-creature {
     width: 100%;
     height: auto;
-    /* The art is a cut-out on transparency, so it needs no frame. A soft
-       glow in the accent is all it gets, and only one of these moves. */
-    filter: drop-shadow(0 24px 60px rgba(95, 224, 198, 0.12));
+    border: 1px solid var(--line);
+    border-radius: 14px;
   }
   .stage.home-film .film-art--octopus img.film-creature {
     animation: film-sway 22s ease-in-out infinite;
@@ -324,12 +362,17 @@
   background-repeat: no-repeat;
 }
 
-/* The poster is only ever named behind this query, so a phone asks for
-   neither the clip nor its still. */
-@media (min-width: 900px) {
-  .stage.home-film .film-chapter-clip--still {
-    background-image: url("/ocean/moorings-band-poster.webp");
-  }
+/*
+  The still is shown everywhere; only the clip is gated.
+
+  Looked at on a phone, the first version withheld both and the band was a
+  bordered empty box with a sentence in it, which is worse than no band.
+  What a phone must not pay for is the megabyte of video, and the rule it
+  owes is about bytes rather than about pictures: the poster is 40 KB and
+  it is the same frame the clip opens on.
+*/
+.stage.home-film .film-chapter-clip--still {
+  background-image: url("/ocean/moorings-band-poster.webp");
 }
 
 .stage.home-film .film-chapter-clip video {
@@ -344,15 +387,33 @@
   position: relative;
   z-index: 1;
   padding: clamp(22px, 3vw, 40px);
-  max-width: 44ch;
+  /* Full width, so both gradients run to the band's own edge. Sized to
+     the text instead, the "to top" layer ended at 0.8 alpha in the middle
+     of the footage and drew a vertical seam down the picture. */
+  width: 100%;
   /* The words have their own small scrim rather than the clip being dimmed
      under all of them. */
-  background: linear-gradient(
-    to top,
-    rgba(8, 7, 12, 0.96) 0%,
-    rgba(8, 7, 12, 0.82) 62%,
-    rgba(8, 7, 12, 0) 100%
-  );
+  /* Two directions, because a panel that fades upward and stops dead at
+     its right edge is a visible box on the footage. */
+  background:
+    linear-gradient(
+      to right,
+      rgba(8, 7, 12, 0.94) 0%,
+      rgba(8, 7, 12, 0.86) 55%,
+      rgba(8, 7, 12, 0) 100%
+    ),
+    linear-gradient(
+      to top,
+      rgba(8, 7, 12, 0.8) 0%,
+      rgba(8, 7, 12, 0.35) 70%,
+      rgba(8, 7, 12, 0) 100%
+    );
+  max-width: none;
+  padding-right: clamp(60px, 22vw, 260px);
+}
+
+.stage.home-film .film-chapter-words > * {
+  max-width: 42ch;
 }
 
 .stage.home-film h2.film-h2--chapter {

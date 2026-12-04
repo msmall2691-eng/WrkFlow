@@ -173,14 +173,15 @@
     order: 2;
   }
   .home-band .bb-cut {
-    /* Capped by height rather than width: these cut-outs are different
-       shapes, and at a shared column width the tall ones opened a
-       400px hole in the page while the wide ones read as a thumbnail.
-       Height is the dimension the scroll feels. */
-    width: auto;
-    max-width: 100%;
-    max-height: clamp(220px, 30vh, 320px);
-    margin-inline: auto;
+    /* Every scene gets the same picture height and the creature is
+       fitted inside it. Sized by width instead, these four disagree
+       violently: at one column width the tall jellyfish opened a
+       400px hole in the page and the wide octopus filled it, and the
+       scroll read as four different page layouts. Height is the
+       dimension a scroll feels, so height is the one held constant. */
+    width: 100%;
+    height: clamp(260px, 34vh, 380px);
+    object-fit: contain;
     /* One creature at a time, shown as art rather than as texture: no
        filter and no transparency, the same honesty the bands get. */
     filter: none;
