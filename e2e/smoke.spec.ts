@@ -4221,3 +4221,125 @@ test("the hero's creatures stop animating once the hero is scrolled past", async
     .poll(playState, { message: "and start again when the hero comes back" })
     .toContain("running");
 });
+
+/*
+  **The site check on the homepage, and the one rule it exists under:
+  every number and every finding is measured, never written.**
+
+  `lib/siteFindings.ts` reads the audits Google's Lighthouse actually
+  failed. Nothing asks a model what is wrong with a stranger's website,
+  because a model asked that returns findings indistinguishable from
+  measured ones, which is the first rule in CLAUDE.md arriving through a
+  feature instead of a placeholder.
+
+  These tests fulfil `/api/site-check` themselves, so no request reaches
+  Google, nothing is spent, and the fixture is a Lighthouse-shaped
+  response rather than a claim about any real site.
+*/
+const LIGHTHOUSE_FIXTURE = {
+  finalUrl: "https://example.com/",
+  scores: { performance: 41, accessibility: 78, bestPractices: 92, seo: 83 },
+  findings: [
+    {
+      id: "uses-responsive-images",
+      title: "Properly size images",
+      means: "Images are being sent bigger than they are ever shown.",
+      measured: "Potential savings of 1,100 KiB",
+      savingsMs: 2400,
+      category: "speed",
+    },
+    {
+      id: "render-blocking-resources",
+      title: "Eliminate render-blocking resources",
+      means: "Files in the head hold up the first paint of the page.",
+      measured: null,
+      savingsMs: 760,
+      category: "speed",
+    },
+    {
+      id: "meta-description",
+      title: "Document does not have a meta description",
+      means: "The page has no description for search results to show.",
+      measured: null,
+      savingsMs: null,
+      category: "found",
+    },
+  ],
+};
+
+test("the homepage check reports what Lighthouse measured, and opens one door", async ({
+  page,
+}) => {
+  await page.route("**/api/site-check**", (route) =>
+    route.fulfill({ json: LIGHTHOUSE_FIXTURE }),
+  );
+
+  await page.goto("/");
+
+  const band = page.locator("#check");
+  await expect(band, "the band renders when a key is configured").toBeVisible();
+
+  await band.locator("#sc-url").fill("example.com");
+  await band.getByRole("button", { name: /check my site/i }).click();
+
+  /* The scores Lighthouse returned, not a sample. 41 is in the fixture
+     and nowhere in the component, so a component that invented its own
+     numbers fails here. */
+  await expect(band.getByText("41", { exact: true })).toBeVisible();
+  await expect(band.getByText("78", { exact: true })).toBeVisible();
+
+  /* Each finding is shown in plain words. */
+  await expect(
+    band.getByText("Images are being sent bigger than they are ever shown."),
+  ).toBeVisible();
+  await expect(
+    band.getByText("The page has no description for search results to show."),
+  ).toBeVisible();
+
+  /* A saving is attributed to Lighthouse rather than stated as fact,
+     which is the difference between reporting a measurement and making
+     a promise about somebody's business. */
+  await expect(band.getByText(/Lighthouse estimates about 2\.4s/)).toBeVisible();
+
+  /* One door, and it goes somewhere real. `components/Services.tsx`
+     renders `id={s.id}`, so #websites is an anchor rather than a guess. */
+  const door = band.getByRole("link", { name: /what a rebuild involves/i });
+  await expect(door).toHaveAttribute("href", "/services#websites");
+  await door.click();
+  await expect(page).toHaveURL(/\/services#websites$/);
+  await expect(page.locator("#websites")).toBeVisible();
+});
+
+/*
+  **The band must never promise an outcome.** The whole feature is one
+  step from "your site is losing you customers", which is an invented
+  result about a business nobody has measured, and it would read as
+  perfectly ordinary marketing copy. Asserted on the rendered band so it
+  covers the copy in `lib/content.ts` and anything a component adds to
+  it.
+*/
+test("the check claims no outcome it cannot measure", async ({ page }) => {
+  await page.route("**/api/site-check**", (route) =>
+    route.fulfill({ json: LIGHTHOUSE_FIXTURE }),
+  );
+  await page.goto("/");
+  const band = page.locator("#check");
+  await band.locator("#sc-url").fill("example.com");
+  await band.getByRole("button", { name: /check my site/i }).click();
+  /* `.first()` because the fixture has two costed findings and this only
+     needs the result on screen before reading its copy. */
+  await expect(band.getByText(/Lighthouse estimates/).first()).toBeVisible();
+
+  const copy = (await band.innerText()).toLowerCase();
+  for (const claim of [
+    "losing",
+    "costing you",
+    "more customers",
+    "more leads",
+    "double your",
+    "guarantee",
+    "% more",
+  ]) {
+    expect(copy, `the check may not promise "${claim}"`).not.toContain(claim);
+  }
+});

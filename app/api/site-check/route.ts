@@ -1,10 +1,32 @@
 import { NextResponse } from "next/server";
+import { findingsFrom } from "@/lib/siteFindings";
 
 /*
   Site health check — proxies Google PageSpeed Insights (Lighthouse) so the
-  Playground tool can return real performance/SEO/accessibility scores for any
-  public URL. Works without a key at low quota; set PAGESPEED_API_KEY in env to
-  raise the limit. No data is stored.
+  homepage band and the Playground tool can return real performance, SEO and
+  accessibility scores for any public URL. No data is stored.
+
+  **A key is required, and this comment used to say it was optional.** It read
+  "works without a key at low quota", which was true when it was written and
+  is not now: Google answers an unkeyed call with
+  `quota_limit_value: "0"`, so the keyless path is not a smaller allowance,
+  it is none. Measured on 2026-12-04 against the deployed endpoint, which
+  returned the rate-limited message in 0.94s — far too fast to have audited
+  anything. Every visitor pressing the button got that. `siteCheckConfigured`
+  is what the homepage asks so it can leave the band out rather than offer a
+  control that cannot work. It lives in `lib/siteFindings.ts` rather than
+  here, because a route module may only export the handlers and Next's own
+  config keys: exported from this file it fails the build.
+
+  It is read **per request**, not at build: `app/layout.tsx` reads the theme
+  header from middleware, so this route renders on demand. Checked both ways
+  round rather than reasoned about. In practice that means the key has to be
+  on the running deployment, and Vercel applies a changed variable on the
+  next deploy, so adding it still needs a redeploy before the band appears.
+
+  The findings come from `lib/siteFindings.ts`, which reads the audits
+  Lighthouse actually failed. Nothing here decides what is wrong with
+  somebody's site.
 */
 
 export const runtime = "nodejs";
@@ -84,6 +106,7 @@ export async function GET(request: Request) {
     const metric = (id: string) => lh.audits?.[id]?.displayValue ?? null;
 
     return NextResponse.json({
+      findings: findingsFrom(lh),
       finalUrl: lh.finalDisplayedUrl ?? lh.requestedUrl ?? url,
       strategy,
       scores: {

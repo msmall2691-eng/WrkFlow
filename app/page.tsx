@@ -4,11 +4,13 @@ import Contact from "@/components/Contact";
 import Ambient from "@/components/home/Ambient";
 import HeroSprites from "@/components/home/HeroSprites";
 import ProductLines from "@/components/home/ProductLines";
+import SiteCheckBand from "@/components/home/SiteCheckBand";
 import WorkGrid from "@/components/home/WorkGrid";
 import StageFooter from "@/components/stage/StageFooter";
 import StageMotion from "@/components/stage/StageMotion";
 import StageTopBar from "@/components/stage/StageTopBar";
-import { homeBands, homeHero } from "@/lib/content";
+import { homeBands, homeHero, siteCheck } from "@/lib/content";
+import { siteCheckConfigured } from "@/lib/siteFindings";
 import "./home.css";
 
 /*
@@ -117,6 +119,40 @@ export default function Page() {
             </p>
           </div>
         </section>
+
+        {/*
+          **The site check, and the reason it sits here rather than in the
+          hero or at /tools.**
+
+          The flow a visitor is walked through is: what does my own site
+          score, what would be fixed first, what does that work involve.
+          That lands between the hero and the lines band without
+          displacing either, and the band below carries straight on into
+          the rest of what gets built.
+
+          Putting it *above* the hero was the other option and is worse:
+          the hero is the page's one approved statement of what this is,
+          and a form above it asks a stranger to type their address
+          before they have been told whose site they are on.
+
+          **Rendered only when a key is configured.** `siteCheckConfigured`
+          is read here, on the server, because an input that answers
+          "rate limited" to everybody is worse than no input, and that is
+          exactly what /tools served until this shipped. With no key the
+          page is the page it was.
+        */}
+        {siteCheckConfigured() && (
+          <section id="check" className="home-check-band">
+            <div className="wrap">
+              <p className="sc-eyebrow" data-reveal="">{siteCheck.eyebrow}</p>
+              <h2 className="home-h2" data-reveal="">
+                {siteCheck.heading}
+              </h2>
+              <p className="sc-intro" data-reveal="">{siteCheck.intro}</p>
+              <SiteCheckBand />
+            </div>
+          </section>
+        )}
 
         {/* The four product lines. Names, blurbs and counts all read from
             `lib/catalog.ts`; see components/home/ProductLines.tsx. */}

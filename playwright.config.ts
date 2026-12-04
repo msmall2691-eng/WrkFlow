@@ -82,6 +82,25 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
+    /*
+      The site-check band renders only where `PAGESPEED_API_KEY` is set,
+      so without this its tests fail for a reason that has nothing to do
+      with them. Set on the whole command, which covers the server.
+
+      **Measured rather than assumed, after the first version of this
+      comment got it backwards.** It claimed the key was read at build
+      time because the homepage is static. It is not: built with a key
+      and served without one the band is absent, and built without a key
+      and served with one it appears. `app/layout.tsx` reads the theme
+      header middleware sets, which makes every render of this route a
+      request-time render, so the *server's* environment decides. Worth
+      knowing before anybody tries to fix a missing band by rebuilding.
+
+      The value is a placeholder and is never spent: every test of the
+      band fulfils `/api/site-check` itself, so no request reaches
+      Google.
+    */
+    env: { ...process.env, PAGESPEED_API_KEY: "test-key-not-used" },
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

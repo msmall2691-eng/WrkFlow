@@ -823,3 +823,213 @@ a.home-hit:hover .home-title {
     display: none;
   }
 }
+
+/*
+  **Every selector here is scoped `.stage`, and that is not tidiness.**
+  `app/globals.css` carries `.stage p { margin: 0 }` and `.stage h3`,
+  both one element more specific than a bare class, so `.sc-intro`,
+  `.sc-h3` and `.sc-after` set their margins and silently got 0px. This
+  is the third time that exact trap has been recorded in this file, and
+  it was caught the way the other two were: by measuring the computed
+  value rather than reading the stylesheet. `.sc-result .sc-note` was
+  the only spacing rule that worked first time, because two classes
+  happened to beat the reset.
+
+  The site check band. See app/page.tsx for why it sits between the hero
+  and the lines, and components/home/SiteCheckBand.tsx for why nothing
+  in it is invented.
+
+  Every colour here is a token. The three score colours are the one
+  exception and they are deliberate: green, amber and red are
+  Lighthouse's own bands, and a visitor reads them against the scores
+  they have seen in Chrome rather than against this site's palette. They
+  are the same three values `components/SiteCheck.tsx` already uses at
+  /tools, so the two readings of one audit cannot disagree on colour.
+*/
+.home-check-band {
+  position: relative;
+  z-index: 1;
+  padding-top: 2vh;
+  padding-bottom: 5vh;
+  background: var(--ink);
+}
+.stage .sc-eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.stage .sc-intro {
+  margin: 0.9rem 0 0;
+  max-width: 52ch;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+.stage .sc {
+  margin-top: 1.6rem;
+  /* The form and the result are different heights, and the result
+     replaces the form rather than joining it. Reserving a floor stops
+     the rest of the page jumping up the moment an audit lands. */
+  min-height: 190px;
+}
+.stage .sc-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--fg-2);
+}
+.stage .sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+}
+.sc-input {
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+  font-size: 0.98rem;
+  color: var(--fg-1);
+  background: var(--ink-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sc-input::placeholder {
+  color: var(--fg-3);
+}
+.sc-input:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.stage .sc-note {
+  margin: 0.7rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+.stage .sc-error {
+  margin: 0.7rem 0 0;
+  font-size: 0.88rem;
+  color: #e5645a;
+}
+.stage .sc-resulturl {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+.stage .sc-scores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stage .sc-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.85rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.sc-num {
+  font-size: 1.7rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sc-scorelabel {
+  font-size: 0.74rem;
+  text-align: center;
+  color: var(--fg-3);
+}
+.stage .sc-h3 {
+  /* Looked at rather than picked: at 1.5rem this heading sat hard
+     against the bottom edge of the score boxes at both widths and read
+     as a label belonging to them rather than as the start of the next
+     thing. */
+  margin: 2.1rem 0 0;
+  font-size: 1.02rem;
+  color: var(--fg-1);
+}
+.stage .sc-findings {
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+.stage .sc-finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sc-tag {
+  flex: none;
+  /* The labels are different lengths, so without a floor the finding
+     text starts at a different x on every row and the list reads as
+     ragged. Wide enough for "Being found", the longest of the four.
+     Only above the width where tag and text share a line. */
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.sc-findingbody {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.sc-findingtitle {
+  display: block;
+  font-size: 0.93rem;
+  line-height: 1.5;
+  color: var(--fg-1);
+}
+.sc-saving {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--fg-3);
+}
+.stage .sc-clean {
+  margin: 1.4rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+.stage .sc-after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.6rem 0 0;
+}
+/* The attribution under the buttons needs its own space: at the shared
+   0.7rem it touched the button edge on a phone, where the two buttons
+   stack and the note lands directly beneath the second one. */
+.stage .sc-result .sc-note {
+  margin-top: 1.1rem;
+}
+@media (min-width: 640px) {
+  .stage .sc-tag {
+    min-width: 7.5rem;
+  }
+}
+/* At 390 four score boxes in a row leaves each about 80px wide, which is
+   fine for two digits and a one-word label and was checked rather than
+   assumed. The findings stack on their own. */
+@media (max-width: 420px) {
+  .stage .sc-scores {
+    gap: 0.45rem;
+  }
+  .stage .sc-num {
+    font-size: 1.45rem;
+  }
+}
