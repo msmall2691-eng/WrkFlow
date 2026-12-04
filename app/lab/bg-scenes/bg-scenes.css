@@ -1,0 +1,217 @@
+/*
+  Candidate C — "Scenes".
+
+  Every selector is scoped under `.stage.home-scenes` so nothing here can
+  leak onto the live homepage, and so it out-specifies the `.stage p` and
+  `.stage h3` rules in `app/globals.css` that have caught three changes in
+  this repo by out-ranking a bare class.
+
+  Every colour is a `.stage` token. There is no hex in this file.
+
+  The clips carry NO `filter` and NO `opacity`. That is the whole point of
+  the candidate, so if either ever appears below, the bug it answers has
+  been rebuilt.
+*/
+
+/* ── header: small, flat, bare ─────────────────────────────── */
+.stage.home-scenes .sc-head {
+  /* Roughly 42vh including the bar it sits under. Deliberately short:
+     there is no video and no cut-out behind the type, and the restraint
+     here is what gives each scene below room to land. */
+  min-height: 42vh;
+  display: flex;
+  align-items: flex-end;
+  padding-top: calc(var(--bar-h) + 56px);
+  padding-bottom: 56px;
+  background: var(--ink);
+}
+.stage.home-scenes .sc-head h1 {
+  margin-top: 18px;
+  font-size: clamp(2.1rem, 6.4vw, 4.2rem);
+  max-width: 20ch;
+}
+.stage.home-scenes .sc-head .sc-sub {
+  margin-top: 18px;
+  max-width: 58ch;
+  color: var(--fg-2);
+}
+.stage.home-scenes .sc-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.stage.home-scenes .sc-head .sc-loc {
+  margin-top: 22px;
+  font-size: 0.78rem;
+  color: var(--fg-3);
+}
+/* The one accent detail in the header: a hairline under it in `--acc`,
+   fading out. Small on purpose. */
+.stage.home-scenes .sc-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--acc), transparent 42%);
+  opacity: 0.55;
+  transform: translateY(56px);
+}
+.stage.home-scenes .sc-head {
+  position: relative;
+}
+
+/* ── a scene ───────────────────────────────────────────────── */
+/*
+  Each scene is its own section with a full screen of breathing room
+  around it. The spacing is load-bearing rather than taste: it is what
+  keeps one clip on screen at a time, which the 0.45 observer threshold
+  then enforces.
+*/
+.stage.home-scenes .sc-scene {
+  padding-block: clamp(72px, 13vh, 140px);
+}
+.stage.home-scenes .sc-stack {
+  display: grid;
+  gap: 34px;
+}
+
+/* ── the frame: a clip and a still are framed identically ──── */
+.stage.home-scenes .sc-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  /* The poster is the frame's own background, so the scene reads before
+     the clip loads, if it never loads, and under `reduce`. */
+  background-color: var(--ink-2);
+  background-size: cover;
+  background-position: center;
+}
+.stage.home-scenes .sc-frame--clip video,
+.stage.home-scenes .sc-frame--still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* No filter. No opacity. No scrim over it. A picture, not weather. */
+}
+.stage.home-scenes .sc-frame--clip video {
+  position: absolute;
+  inset: 0;
+}
+.stage.home-scenes .sc-frame--still {
+  aspect-ratio: 16 / 9;
+}
+
+/* ── the words beside a scene ──────────────────────────────── */
+.stage.home-scenes .sc-note h2 {
+  font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+  margin-top: 12px;
+  max-width: 26ch;
+}
+.stage.home-scenes .sc-items {
+  display: grid;
+  gap: 22px;
+  margin-top: 26px;
+}
+@media (min-width: 760px) {
+  .stage.home-scenes .sc-stack .sc-items {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 40px;
+  }
+}
+.stage.home-scenes .sc-item {
+  border-top: 1px solid var(--line-soft);
+  padding-top: 14px;
+}
+.stage.home-scenes .sc-item h3 {
+  font-size: 1.05rem;
+  margin-top: 6px;
+}
+.stage.home-scenes .sc-item .sc-item-tag {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.stage.home-scenes .sc-item .sc-item-blurb {
+  margin-top: 8px;
+  font-size: 0.93rem;
+  color: var(--fg-2);
+}
+.stage.home-scenes .sc-item .sc-item-stack {
+  margin-top: 10px;
+  font-size: 0.72rem;
+  color: var(--fg-3);
+}
+.stage.home-scenes .sc-note .sc-item-blurb {
+  margin-top: 14px;
+  color: var(--fg-2);
+}
+
+/* ── a character scene ─────────────────────────────────────── */
+.stage.home-scenes .sc-split {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .stage.home-scenes .sc-split {
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+  }
+  .stage.home-scenes .sc-split--flip .sc-cast {
+    order: -1;
+  }
+}
+.stage.home-scenes .sc-cast {
+  /* Hidden below `shell`, the same width the `<picture>` offers the real
+     file at. The element stays and holds a 1x1 transparent GIF, which is
+     not the same thing as an element that is gone. */
+  display: none;
+}
+@media (min-width: 900px) {
+  .stage.home-scenes .sc-cast {
+    display: block;
+  }
+  .stage.home-scenes .sc-cast img {
+    width: 100%;
+    height: auto;
+    /* Full strength here too. The cut-out is the scene. */
+  }
+  .stage.home-scenes .sc-cast--octo img {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .stage.home-scenes .sc-cast--crew img {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  /* A character animates only in its own section: the attribute is set
+     by an observer that reconciles intersection, tab visibility and the
+     motion preference in one function. No attribute, no animation and
+     no compositor hint. */
+  .stage.home-scenes .sc-cast[data-live] img {
+    animation: sc-float 11s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+@keyframes sc-float {
+  0%,
+  100% {
+    transform: translate3d(0, -10px, 0) rotate(-1.1deg);
+  }
+  50% {
+    transform: translate3d(0, 10px, 0) rotate(1.1deg);
+  }
+}
+
+/* ── reduced motion: the end state ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .stage.home-scenes .sc-cast img {
+    animation: none !important;
+    will-change: auto;
+    transform: none !important;
+  }
+}
