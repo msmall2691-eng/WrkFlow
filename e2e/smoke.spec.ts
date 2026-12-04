@@ -4456,6 +4456,14 @@ const LIGHTHOUSE_13_INSIGHTS = [
   /* Observed in the recorded 13.6.0 response and in no published table. */
   "cache-insight",
   "forced-reflow-insight",
+  /* Mapped by `MEANS` but in neither the notes nor any capture taken here.
+     Listed anyway, because the invariant this guards is "every id the table
+     maps reaches a visitor as a sentence", and an id the table maps but the
+     list omits is a mapping that can be deleted with the test still green.
+     A review bot found exactly that hole, one commit after the list was
+     added to close a hole of the same shape. */
+  "inp-breakdown-insight",
+  "lcp-breakdown-insight",
 ];
 
 test("every audit Lighthouse 13 can report has a sentence a contractor can read", () => {

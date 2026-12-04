@@ -95,7 +95,12 @@ const MEANS: Record<string, string> = {
     so they are kept only alongside their documented spellings rather
     than trusted on their own.
   */
-  "document-latency-insight": "The server is slow to send the page, or bounces through a redirect first.",
+  /* Three old audits in one: `redirects`, `server-response-time` and
+     `uses-text-compression`. The sentence names all three causes,
+     because a site that fails only on compression was being told its
+     server is slow, which is a different problem and a different fix. */
+  "document-latency-insight":
+    "The first response is slow to arrive: a slow server, a redirect on the way, or HTML sent without compression.",
   "viewport-insight": "The page does not tell a phone how to size itself.",
   "inp-breakdown-insight": "The page is slow to react when somebody taps or clicks.",
   "duplicated-javascript-insight": "The same script is being downloaded more than once.",
