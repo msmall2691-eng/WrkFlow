@@ -2239,3 +2239,42 @@ export const homeFooterNav = [
 */
 export const homeFeature = "maine-cleaning";
 export const homeCards = ["remote-admin", "instant-estimate", "turnover-sync"] as const;
+
+/*
+  The homepage site check.
+
+  **Copy lives here, as everywhere else**, so the band and anything that
+  later reads it cannot drift apart. Written to the voice rules: about
+  the reader and their site, never "I" or "we", commas instead of em
+  dashes.
+
+  `door` is deliberately one destination rather than four. Lighthouse
+  only ever has an opinion about a website, so offering quoting, custom
+  software and integrations off the back of a speed score would be four
+  doors where the evidence supports one. The rest of what gets built is
+  the next band down the page anyway.
+*/
+export const siteCheck = {
+  eyebrow: "Free, no signup",
+  heading: "See what your website scores right now.",
+  intro:
+    "A real Google Lighthouse audit of any public site, the same one Chrome runs, plus the things it measured as worth fixing.",
+  inputLabel: "Your website address",
+  placeholder: "yourbusiness.com",
+  submit: "Check my site",
+  running: "Checking",
+  /* The wait is named before the button is pressed. An audit takes ten
+     to thirty seconds and silence for that long reads as a broken page. */
+  note: "Takes about twenty seconds. Nothing is stored and nothing is emailed.",
+  runningNote: "Running the audit. This takes about twenty seconds.",
+  genericError: "The check did not come back. Try again in a moment.",
+  findingsHeading: "What a rebuild would fix first",
+  /* Shown when Lighthouse failed nothing worth listing. Saying so plainly
+     beats inventing a problem to justify the section. */
+  nothingFound:
+    "Lighthouse found nothing significant to fix on this page. That is a good site.",
+  door: { label: "What a rebuild involves", href: "/services#websites" },
+  again: "Check another site",
+  source:
+    "Scores come from Google Lighthouse, 0 to 100. Savings are Lighthouse's own estimates.",
+} as const;
