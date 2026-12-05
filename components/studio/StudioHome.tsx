@@ -58,6 +58,22 @@ import {
   and the contact section's chips. Measured values live in `studio.css`.
 */
 
+/*
+  **Product names are shown without the "M Linx" prefix, on Meg's word:
+  "stop the branding every card".** Six of the seven `marketItems` are
+  named "M Linx <thing>", so the grid repeated the brand six times down
+  one screen while the page already says it in the bar, the hero and the
+  footer. A name that is mostly brand stops being a name.
+
+  Stripped here rather than renamed in `lib/content.ts`, which is a
+  deliberately smaller change than it looks: /marketplace and /catalog
+  read the same array and have not been looked at in this light, so
+  renaming the data would quietly rename them too. ONE function does the
+  stripping so there is a single author for it, and the day the data is
+  renamed this goes rather than being left to disagree with it.
+*/
+const unbranded = (name: string) => name.replace(/^M\s*Linx\s+/i, "");
+
 const CUTS = [
   {
     id: "reef",
@@ -199,7 +215,7 @@ export default function StudioHome() {
                 </p>
                 <div className="hero-cta">
                   <Link className="btn btn-solid" href="/marketplace">
-                    Explore M Linx products
+                    See the range
                   </Link>
                   <a className="btn btn-ghost" href="#reel">
                     Watch the studio reel
@@ -275,7 +291,7 @@ export default function StudioHome() {
               <span key={pass} style={{ display: "inline-flex", gap: 42 }}>
                 {marketItems.map((m) => (
                   <span key={m.id}>
-                    {m.name} <span className="dot">·</span>
+                    {unbranded(m.name)} <span className="dot">·</span>
                   </span>
                 ))}
               </span>
@@ -289,13 +305,13 @@ export default function StudioHome() {
             <div className="head">
               <div>
                 <p className="eyebrow">
-                  M Linx marketplace <span className="dot">·</span> Modular
-                  software &amp; tools
+                  The range <span className="dot">·</span> Tools and
+                  products
                 </p>
                 <h2>Pre-built digital systems ready to configure and own.</h2>
               </div>
               <p className="lede">
-                Skip months of custom boilerplate. {productCount} products,
+                Skip months of custom boilerplate. {productCount} of them,
                 each one deployable into a workflow that already exists.
               </p>
             </div>
@@ -308,7 +324,7 @@ export default function StudioHome() {
               {marketItems.map((m, i) => (
                 <FlipCard
                   key={m.id}
-                  product={m}
+                  product={{ ...m, name: unbranded(m.name) }}
                   art={PRODUCT_ART[i % PRODUCT_ART.length]}
                   index={i}
                 />
