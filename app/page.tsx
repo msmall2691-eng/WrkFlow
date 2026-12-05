@@ -71,7 +71,12 @@ export default function Page() {
           framed scenes down the scroll instead, at full strength. The
           ink ground comes from `body:has(.stage)` in globals.css, which
           is why removing the layer does not leave the page blank. */}
-      <StageTopBar spy />
+      {/* **The homepage's bar is one big wordmark**, Meg's "instead of
+          words in the header just have a big Linx Studio". The links
+          move into the menu button beside it rather than disappearing;
+          the inner pages keep the compact bar, which is what she chose
+          when asked how far it should reach. */}
+      <StageTopBar big />
       <main id="main">
         {/*
           **`id="top"` is load-bearing, not decoration.**

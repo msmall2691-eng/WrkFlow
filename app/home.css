@@ -1035,3 +1035,87 @@ a.home-hit:hover .home-title {
     transform: none !important;
   }
 }
+
+/* ── the homepage's big wordmark ───────────────────────────────────
+
+  Meg: "instead of words in the header just have a big Linx Studio."
+
+  **It overrides the mono wordmark rather than editing it**, because the
+  compact bar still wears that one on every inner page: `.stage .mark` is
+  0.7rem JetBrains Mono, uppercase, tracked out to 0.24em, which is a
+  label for a name sitting in a 54px strip beside five links. Nothing
+  about that scales — set to 1.6rem it reads as a header in a terminal.
+  So the big one drops the mono, the uppercase and the tracking and takes
+  the display face and the negative tracking the hero's own h1 uses, which
+  is what makes it read as a name rather than as a caption.
+
+  **The bar grows with it.** `--bar-h` is re-pointed on the homepage only
+  and `.home-hero`'s padding already reads that token, so the hero moves
+  down on its own rather than needing a second number kept in step.
+*/
+.stage.home {
+  --bar-h: 72px;
+}
+.stage.home .mark-big {
+  font-family: var(--font-inter-tight), system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  font-size: 1.55rem;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  line-height: 1;
+  /* The link's own box, so the 44px pointer target is the words rather
+     than a strip of bar above and below them. */
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+}
+/* `Studio` in the accent, which is the one place the wordmark has ever
+   carried colour: the compact mark puts it on the `·` separator, and
+   this keeps that rather than inventing a second treatment. */
+.stage.home .mark-big b {
+  font-weight: 500;
+  color: var(--acc);
+}
+
+@media (max-width: 859px) {
+  .stage.home {
+    --bar-h: 62px;
+  }
+  .stage.home .mark-big {
+    font-size: 1.22rem;
+  }
+}
+
+/*
+  **The menu button stays on the homepage at every width, and this is the
+  load-bearing half of the change rather than a detail.**
+
+  `globals.css` hides `.menubtn` above 860, because on every other page
+  the link list is there and a hamburger beside it would be two ways to
+  the same six places. The homepage has no link list now. Measured at
+  1440 before this rule, its header held a wordmark, a search icon and a
+  button, and nothing else: /services, /tools and /marketplace were
+  unreachable from it. That is word for word the failure CLAUDE.md
+  records from the 390px bar, arriving on the desktop instead.
+
+  So the big wordmark buys its space from the links and pays for it with
+  the button that still reaches them. A header that is only a name is a
+  header a visitor has to leave the page to get past.
+*/
+@media (min-width: 860px) {
+  .stage.home .menubtn {
+    display: inline-grid;
+  }
+}
+
+/*
+  **The controls go back to the right edge, which the link list used to
+  do for them.** `.stage .topnav` carries `margin-left: auto`, so removing
+  it left the ⌘K button, the call to action and the menu bunched against
+  the wordmark with the rest of the bar empty. Looked at rather than
+  measured: every metric was correct and the bar read as a toolbar that
+  had failed to lay out. The wordmark claims the gap instead.
+*/
+.stage.home .mark-big {
+  margin-right: auto;
+}

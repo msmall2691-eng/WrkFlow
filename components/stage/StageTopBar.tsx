@@ -81,6 +81,7 @@ export default function StageTopBar({
   palette = true,
   cta,
   bookHref,
+  big = false,
 }: {
   /** The bar's links. Defaults to the one list in `lib/content.ts`. */
   nav?: readonly NavNode[];
@@ -92,6 +93,18 @@ export default function StageTopBar({
   spy?: boolean;
   /** Show the ⌘K button. The palette answers the shortcut either way. */
   palette?: boolean;
+  /**
+   * The homepage's bar: one large wordmark instead of the link list.
+   *
+   * Meg's words were "instead of words in the header just have a big Linx
+   * Studio". The links go and the **menu button and the call to action
+   * stay**, which is the half not to drop: this bar exists because at 390
+   * the site was unreachable from the header, and a header with nothing
+   * but a name would be that failure again at every width. The band name
+   * goes too, because a `/ Recent work` beside a 1.6rem wordmark is the
+   * small-words problem it was asked to remove.
+   */
+  big?: boolean;
   /** Replace the design's "Start a project" with `BookCall`. */
   cta?: "book";
   /** Where `BookCall` lands with no scheduler configured. Pass
@@ -220,14 +233,22 @@ export default function StageTopBar({
       }`}
     >
       <div className="wrap">
-        <Link href="/" className="mark">
-          M<b>·</b>Studio
+        <Link href="/" className={big ? "mark mark-big" : "mark"}>
+          {big ? (
+            <>
+              Linx <b>Studio</b>
+            </>
+          ) : (
+            <>
+              M<b>·</b>Studio
+            </>
+          )}
         </Link>
         {/* The page's name. `aria-hidden` because the heading under it
             already says this to a screen reader, and the nav says it
             again with `aria-current`; a third announcement on every page
             load is noise. It is here to be looked at. */}
-        {label && (
+        {label && !big && (
           <span className="here" aria-hidden="true">
             <span className="slash">/</span>
             <span className="name">{label}</span>
@@ -236,7 +257,9 @@ export default function StageTopBar({
 
         {/* The list itself, the dropdowns and their keyboard are
             `components/SiteNav.tsx`, shared with `PanelHeader`. */}
-        <SiteNav variant="stage" nav={nav} spy={spy} section={section} />
+        {!big && (
+          <SiteNav variant="stage" nav={nav} spy={spy} section={section} />
+        )}
 
         {palette && (
           <PaletteButton label="Search the site or run a tool" className="topkey">

@@ -2842,6 +2842,55 @@ test("on a phone, the header reaches the rest of the site", async ({ page }) => 
   ).toHaveCount(0);
 });
 
+/*
+  **The homepage's header reaches the site at full width too, and this
+  test exists because the change that made it fail shipped past every
+  other check.**
+
+  Meg asked for "a big Linx Studio" instead of words in the header, so
+  the homepage's link list is gone. `globals.css` hides `.menubtn` above
+  860, because every other page has the links there and a hamburger
+  beside them would be two ways to the same places. Both rules are
+  right on their own. Together, measured at 1440, the homepage's header
+  held a wordmark, a search icon and one button, and `/services`,
+  `/tools` and `/marketplace` could not be reached from it at all.
+
+  That is word for word the failure CLAUDE.md records from the 390px
+  bar, arriving on the desktop a year later, and the phone test above
+  could not see it: it sets a 390 viewport, where `.menubtn` was already
+  shown. Nothing else on the page changes, nothing errors, and the bar
+  looks deliberate.
+
+  So this asks the question at the width the regression lives at, and it
+  asks it by *using* the thing rather than by counting elements: open
+  whatever the header offers and follow a link out of it. A header whose
+  menu renders and goes nowhere fails here.
+*/
+test("on a desktop, the homepage header still reaches the rest of the site", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  await page.locator("header button.menubtn").click();
+  const menu = page.getByRole("navigation", { name: "Site" });
+  await expect(
+    menu,
+    "with no link list on the homepage, the menu button is the only way " +
+      "into the site from this header",
+  ).toBeVisible();
+
+  const links = await menu.getByRole("link").all();
+  expect(links.length, "an empty menu is the same as no menu").toBeGreaterThan(3);
+  for (const a of links)
+    expect(await a.getAttribute("href"), "a menu link with no href").toBeTruthy();
+
+  /* Followed, not counted. */
+  await menu.getByRole("link", { name: "Services", exact: true }).click();
+  await expect(page).toHaveURL(/\/services$/);
+  await expect(page.locator("h1")).toBeVisible();
+});
+
 test("the header says which page you are on", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -2860,51 +2909,23 @@ test("the header says which page you are on", async ({ page }) => {
   }
 
   /*
-    The homepage has no title above the hero, so the slot is the band
-    being read, and the thing it may never be is a word like "Home" that
-    says nothing.
+    **The homepage half is gone, because the homepage no longer has this
+    slot.** It asserted that the bar named the band being read — scroll
+    to `#work` and the header says "Examples" — which was the answer to
+    "the homepage has no title above the hero, so what goes beside the
+    wordmark". Meg's answer on Dec 5 was a different one: "instead of
+    words in the header just have a big Linx Studio". The band name was
+    one of the words, and a `/ Examples` in 0.66rem mono beside a 1.55rem
+    wordmark is the thing she was asking to remove.
 
-    **Retargeted twice over for the rebuilt homepage (#159).** It used to
-    assert the slot was *empty* at the top and then read "Work" after
-    scrolling. Both halves were facts about the 12.6-screen page: there,
-    the hero filled the first screen on its own, so nothing was being
-    read at scroll 0, and the work band's nav label was "Work". The page
-    that replaced it is 2,766px tall and its nav reads "The work", so the
-    work band already crosses the middle of a 900px viewport at the top —
-    the slot is correctly filled before anybody scrolls, and the old
-    literal no longer matches the label.
-
-    **And the label itself changed again on Nov 30 2026**, when the two
-    nav lists became one: the work band's item is `/#work` labelled
-    "Examples" now, where the homepage's own list called it "The work".
-    The literal below follows it. What is asserted is unchanged, which is
-    the point of saying so: the promise is that the bar names the band
-    being read, not that it names it with any particular word.
-
-    So what is asserted is the promise rather than the old page's
-    geometry: the bar names the band being read, and never a placeholder.
-    It still cannot pass by accident. A dead spy names nothing and fails
-    the first assertion; a bar that falls back to a static page name
-    fails the second. `#work` is the only band in this page's `nav`, so
-    naming it *is* the whole of the spy working here.
+    What went with it is a real promise, so it is worth naming rather
+    than quietly dropping: the spy that named the band is not exercised
+    anywhere on the homepage now. It is still exercised on the five
+    routes above, which is where `here` is a page title rather than a
+    scroll position, and `StageTopBar` still accepts `spy` for a page
+    that wants it. If the homepage ever takes a title slot back, this is
+    the assertion to restore.
   */
-  await page.goto("/");
-  /* Centred rather than `scrollIntoViewIfNeeded`, because the spy's
-     observer is `rootMargin: "-50% 0px -50% 0px"` — it names the band
-     crossing the middle line. On a 2,766px page the work band is already
-     near that line at scroll 0, so "scroll it in if needed" did nothing
-     and the result depended on where the hero happened to end. */
-  await page
-    .locator("#work")
-    .evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await expect(
-    page.locator("header .here"),
-    "in the work band, the homepage header should name it",
-  ).toContainText("Examples");
-  await expect(
-    page.locator("header .here"),
-    'the homepage slot names the band being read, never a placeholder like "Home"',
-  ).not.toContainText("Home");
 });
 
 /*
@@ -3875,7 +3896,12 @@ test("every free tool is one click from the nav", async ({ page }) => {
   jumps straight to the target and never crosses the gap. Same lesson
   as the tap-scroll test that could not fail.
 */
-for (const route of ["/", "/catalog"]) {
+/* **`/` was in this list and is not any more.** The homepage's header is
+   one big wordmark with no link list, so there is no dropdown on it to
+   reach; `/services` takes its place so the check still covers two
+   routes rather than one, which is what makes it a claim about the nav
+   instead of about a page. */
+for (const route of ["/services", "/catalog"]) {
   test(`a mouse can reach a nav dropdown link on ${route}`, async ({ page }) => {
     await page.goto(route);
     const button = page.getByRole("button", { name: /^Catalog/ }).first();
