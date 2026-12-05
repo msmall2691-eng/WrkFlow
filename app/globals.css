@@ -2382,6 +2382,15 @@ body:has(.stage) {
   background: #08070c;
 }
 
+/* The same for the AI Studio homepage. Without it the body under `/`
+   fell back to rgb(11,23,34) while `.std` painted its own div, so
+   overscroll and any short viewport showed a ground the page does not
+   use. Caught by the test that compares every route's ground to the
+   homepage's, which reads `document.body` for exactly this reason. */
+body:has(.std) {
+  background: #08070c;
+}
+
 .stage img,
 .stage video {
   display: block;

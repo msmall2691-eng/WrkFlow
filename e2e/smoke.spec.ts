@@ -28,6 +28,7 @@ import {
   V4_SHOTS,
   V4_STILLS,
 } from "../components/home/WorkGrid";
+import { STUDIO_FILTER_LABELS } from "../components/studio/StudioHome";
 
 /*
   Does every page still render, and does the one form that matters still
@@ -50,8 +51,26 @@ const PAGES = [
   { path: "/brightbase", name: "brightbase" },
 ];
 
+/*
+  **The November homepage, now at a route of its own.**
+
+  The AI Studio design replaced it at `/` on 2026-12-05, which orphaned
+  `Scene`, `WorkGrid`, `SiteCheckBand` and `ProductLines` — and the tests
+  below guard how those components behave, not which URL renders them. A
+  clip that keeps decoding after it leaves the screen is a bug wherever
+  it lives, so these follow the components to `/lab/stage-home` rather
+  than being deleted because the homepage changed.
+
+  Deleting them instead would have dropped fifteen checks nobody decided
+  to stop keeping, which is the failure `seam-check-before-removal`
+  exists for. If the components are genuinely retired, these go in that
+  change.
+*/
+const STAGE_HOME = "/lab/stage-home";
+
 for (const { path, name } of PAGES) {
-  test(`${name} (${path}) renders without erroring`, async ({ page }) => {
+
+test(`${name} (${path}) renders without erroring`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
 
@@ -352,7 +371,11 @@ test("the homepage's controls are big enough to hit on a phone", async ({
     to depth is a list that has to be maintained wearing a different hat,
     which is the thing this test's own comment says it must not depend on.
   */
-  const roots = page.locator(".stage section, #top");
+  /* `.std` joined the list on Dec 5 2026, when the AI Studio design
+     replaced `.stage` at `/`. Exactly the failure this selector's own
+     comment above predicted: the sweep found zero sections and said so
+     loudly, which is what the count guard below is for. */
+  const roots = page.locator(".stage section, .std section, #top");
   const found = await roots.count();
   /*
     **The floor was `> 4` and that was the old page's band count.** The
@@ -585,7 +608,7 @@ test("the turnover planner ignores blocked dates", async ({ request }) => {
   picture in it is a real business using the thing, and a 404 renders as
   a dark rectangle in a dark card.
 */
-test("the homepage's work section is unique, resolves, and shows real captures", async ({
+test("the work grid is unique, resolves, and shows real captures", async ({
   page,
 }) => {
   /* Data first, so a rename fails with its own name rather than with
@@ -597,7 +620,7 @@ test("the homepage's work section is unique, resolves, and shows real captures",
       "be no section to test and this test would pass by vacuum",
   ).toBeGreaterThan(0);
 
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   const anchors = page.locator("#work");
   expect(
@@ -1999,74 +2022,159 @@ test("every integration shown is running in a named project", async () => {
   that exists only on somebody's machine is not evidence of anything.
   Whether it painted is the work-section test above.
 */
-test("every picture on the homepage is a real capture of something real", async ({
+test("every generated picture on the homepage says it is cover art", async ({
   page,
 }) => {
-  const shown = work.filter((w) => w.shot);
-  expect(
-    shown.length,
-    "the page shows every work item that has a capture; with none this test " +
-      "would assert nothing",
-  ).toBeGreaterThan(0);
+  /*
+    **This test used to say no picture on the homepage may be anything but
+    a real capture, and Meg reversed that on Dec 5 2026 in two words:
+    "prices and art are fine".** It is rewritten rather than deleted,
+    because a rule that is merely removed is a rule nobody decided to stop
+    keeping, and the thing it was protecting against has not changed: a
+    generated picture of a dashboard, sitting on a card that names a
+    product, is a fabricated screenshot however pretty it is.
 
+    What replaced the ban is Meg's own idea, which is better than the ban
+    was. The art is a *cover*: it says "Cover art" on its face, and the
+    real capture is one flip behind it saying "Real screen". So the
+    promise this now asserts is the one the design actually makes:
+
+      1. every asset the page draws is either a real capture under
+         `/shots/` or studio art under `/ocean/`, and exists on disk;
+      2. every card showing art says so, in words, on the card;
+      3. every card showing a capture says *that*, so the two are never
+         confusable;
+      4. and the work section is still captures only, with no art in it at
+         all — which is the original rule, unweakened, in the one place
+         the page is making a claim about work it did.
+
+    Point 4 is why this is not a softer test. The place the old rule
+    mattered most still enforces it exactly.
+
+    Both `img`/`<source>` and CSS `background-image` are collected,
+    because the design draws most of its pictures as backgrounds and a
+    sweep that asked only for `img` would have reported a clean page while
+    nineteen of its twenty-eight pictures went unexamined.
+  */
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  for (const item of shown) {
-    /* The card's own tie from picture to project: `WorkGrid` writes the
-       project's name into the alt text, so a picture that belongs to
-       nothing cannot be found here and a project with no picture fails
-       with its own name. */
-    const img = page.locator(
-      `#work img[alt="${item.title}, a real screen"]`,
-    );
-    await expect(
-      img,
-      `${item.title} is in work[] with a capture and should have exactly one ` +
-        "picture on the homepage",
-    ).toHaveCount(1);
-
-    /* Everything that picture can resolve to: the `src` a phone and a
-       reduced-motion visitor get, and the `<source srcSet>` branches a
-       desktop visitor gets instead. All of them are assets this repo has
-       to actually contain. */
-    const assets = await img.evaluate((el) => {
-      const pic = el.closest("picture");
-      const sources = pic
-        ? [...pic.querySelectorAll("source")].map((s) => s.getAttribute("srcset") ?? "")
-        : [];
-      return [el.getAttribute("src") ?? "", ...sources];
-    });
-    expect(
-      assets.length,
-      `${item.title}'s card should draw at least one asset`,
-    ).toBeGreaterThan(0);
-    for (const src of assets) {
-      expect(
-        src,
-        `${item.title} is on the homepage drawing "${src}", which is not a capture`,
-      ).toMatch(/^\/shots\//);
-      expect(
-        existsSync(join(process.cwd(), "public", src)),
-        `${src} is on the homepage and not on disk`,
-      ).toBe(true);
-    }
+  /* Scrolled through, because the cards are revealed and the clips mount
+     on intersection: an unscrolled page draws a fraction of its art. */
+  for (let i = 0; i < 14; i += 1) {
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(140);
   }
 
-  /* And nothing else in the work section is drawing a picture from
-     somewhere that is not a capture — a placeholder, an illustration or
-     a stock photo slipped in beside nine real screens is the one thing
-     the per-project loop above cannot see. */
-  const strays = await page
-    .locator("#work img")
-    .evaluateAll((els) =>
-      els
-        .map((e) => e.getAttribute("src") ?? "")
-        .filter((src) => !src.startsWith("/shots/")),
-    );
+  const drawn = await page.evaluate(() => {
+    const out: { src: string; where: string; note: string }[] = [];
+    const strip = (u: string) => u.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
+
+    document.querySelectorAll("img").forEach((el) => {
+      out.push({ src: strip(el.getAttribute("src") ?? ""), where: "img", note: "" });
+      el.closest("picture")
+        ?.querySelectorAll("source")
+        .forEach((sr) =>
+          (sr.getAttribute("srcset") ?? "")
+            .split(",")
+            .map((part) => part.trim().split(/\s+/)[0])
+            .filter(Boolean)
+            .forEach((u) => out.push({ src: strip(u), where: "source", note: "" })),
+        );
+    });
+
+    document.querySelectorAll("video").forEach((el) => {
+      const poster = el.getAttribute("poster");
+      if (poster) out.push({ src: strip(poster), where: "poster", note: "" });
+      el.querySelectorAll("source").forEach((sr) =>
+        out.push({ src: strip(sr.getAttribute("src") ?? ""), where: "clip", note: "" }),
+      );
+    });
+
+    document.querySelectorAll<HTMLElement>("*").forEach((el) => {
+      const bg = getComputedStyle(el).backgroundImage;
+      if (!bg || bg === "none" || !bg.includes("url(")) return;
+      for (const m of bg.matchAll(/url\(["']?([^"')]+)["']?\)/g))
+        out.push({
+          src: strip(m[1]),
+          /* The class list is how rule 2 and 3 below find a card's own
+             art frame; `.art-note` is the words printed on it. */
+          where: el.className?.toString() ?? el.tagName,
+          note: (el.querySelector(".art-note")?.textContent ?? "").trim(),
+        });
+    });
+    return out;
+  });
+
   expect(
-    strays,
-    "every picture in the work section is a capture under /shots/",
+    drawn.length,
+    "the homepage draws pictures; finding none would make this pass by vacuum",
+  ).toBeGreaterThan(10);
+
+  /* 1. Nothing from anywhere else, and nothing missing from the repo. */
+  for (const a of drawn) {
+    expect(
+      a.src,
+      `the homepage is drawing "${a.src}", which is neither a capture under ` +
+        "/shots/ nor studio art under /ocean/",
+    ).toMatch(/^\/(shots|ocean)\//);
+    expect(
+      existsSync(join(process.cwd(), "public", a.src)),
+      `${a.src} is on the homepage and not on disk`,
+    ).toBe(true);
+  }
+
+  /* 2 and 3. A card's picture has to say which kind it is. Scoped to
+     `.card-art`, because a band's backdrop names no product and makes no
+     claim; a card does both. */
+  const frames = drawn.filter((a) => a.where.includes("card-art"));
+  expect(
+    frames.length,
+    "the product and work cards draw their pictures as card-art frames",
+  ).toBeGreaterThan(5);
+
+  for (const f of frames) {
+    if (f.src.startsWith("/ocean/"))
+      expect(
+        f.note,
+        `a card is showing generated art (${f.src}) without saying so. That ` +
+          "line is what stops a jellyfish being read as a dashboard",
+      ).toBe("Cover art");
+    else if (f.note)
+      /* A capture may be unlabelled (the work grid's pictures are all
+         captures and the section says so once); what it may never do is
+         wear the cover-art label. */
+      expect(
+        f.note,
+        `${f.src} is a real capture labelled "${f.note}"`,
+      ).toBe("Real screen");
+  }
+
+  /* 4. The original rule, unchanged, where the page claims work it did. */
+  const inWork = await page.evaluate(() => {
+    const sec = document.querySelector("#work");
+    if (!sec) return null;
+    const urls: string[] = [];
+    sec.querySelectorAll<HTMLElement>("*").forEach((el) => {
+      const bg = getComputedStyle(el).backgroundImage;
+      for (const m of (bg ?? "").matchAll(/url\(["']?([^"')]+)["']?\)/g))
+        urls.push(m[1].replace(/^https?:\/\/[^/]+/, "").split("?")[0]);
+    });
+    sec.querySelectorAll("img").forEach((el) =>
+      urls.push((el.getAttribute("src") ?? "").split("?")[0]),
+    );
+    return urls;
+  });
+  expect(inWork, "the homepage should still have a work section").not.toBeNull();
+  expect(
+    (inWork ?? []).length,
+    "the work section is built out of captures; with none there is nothing " +
+      "here to get wrong",
+  ).toBeGreaterThan(0);
+  expect(
+    (inWork ?? []).filter((u) => !u.startsWith("/shots/")),
+    "every picture in the work section is a real capture under /shots/. Art " +
+      "is allowed on this page as a labelled cover, never as the evidence",
   ).toEqual([]);
 });
 
@@ -2088,7 +2196,7 @@ test("every picture on the homepage is a real capture of something real", async 
   never fires when nothing scrolls. A text assertion cannot see a missing
   picture, so this counts captures that actually loaded.
 */
-test("reduced motion keeps the work's captures, not just its words", async ({
+test("reduced motion keeps the work grid's captures, not just its words", async ({
   browser,
 }) => {
   const ctx = await browser.newContext({
@@ -2096,7 +2204,7 @@ test("reduced motion keeps the work's captures, not just its words", async ({
     viewport: { width: 1440, height: 900 },
   });
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
   await page.waitForTimeout(800);
 
   const section = page.locator("#work");
@@ -2431,7 +2539,7 @@ test("the ocean art claims nothing countable", () => {
   to the whole site is the thing to do the day that is settled, and is
   one line.
 */
-test("the homepage states no price and claims no volume", async ({ page }) => {
+test("every price on the homepage exists in lib/content.ts", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   /* Everything a visitor can read, the footer and the contact band
@@ -2443,13 +2551,75 @@ test("the homepage states no price and claims no volume", async ({ page }) => {
     "the homepage rendered no text at all, so this test would assert nothing",
   ).toBeGreaterThan(400);
 
-  /* A currency symbol followed by a digit, or a digit followed by a
-     currency word. Nothing on this page may carry one while prices are
-     off the site. */
-  const money = text.match(/\$\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:dollars|usd)\b/gi);
+  /*
+    **This asserted that the homepage shows no amount at all, and Meg
+    reversed that on Dec 5 2026: "prices and art are fine".** Rewritten
+    rather than deleted, for the reason the cover-art test above gives:
+    the line moved, so the test moves with it, because a rule that is
+    merely removed is a rule nobody decided to stop keeping.
+
+    **And the rule it becomes is the stronger half of what it was.** "No
+    price" was a line that could be drawn exactly, which is why it was
+    chosen while prices were off the site; it was never the thing being
+    protected. The thing being protected is the first rule in CLAUDE.md,
+    and the AI Studio page is precisely how that rule gets broken: its
+    "Live Estimate Summary" quotes $2,400, $3,600, $4,200 and $5,800,
+    adds up to $5,150, and not one of those figures exists anywhere in
+    `lib/content.ts`. A working calculator is the most convincing
+    possible place to invent a number, and it was aimed at a contractor
+    on the screen where they decide whether to call.
+
+    So: every amount the page renders has to be an amount the price list
+    actually contains. `ScopeBuilder` parses `smallProjects` rather than
+    retyping it, so this holds by construction today and will say so the
+    day somebody types a figure in by hand.
+
+    **Proved by planting the live page's own $2,400 and watching this
+    fail**, which is the only way to know a guard like this works. The
+    volume-claim sweep below is untouched: nothing about prices going
+    back on the page makes an invented client count acceptable.
+  */
+  const allowed = new Set<string>();
+  const add = (raw: string) => {
+    for (const m of raw.matchAll(/\$\s?([\d,]+(?:\.\d+)?)/g))
+      allowed.add(m[1].replace(/,/g, ""));
+  };
+  for (const p of smallProjects) add(p.price);
+  /* `studioStats` carries one: "$0 to scope, nothing binding", which is a
+     real claim about how Meg works and is exactly the kind of figure this
+     rule exists to permit. Missing it out was how this test first failed —
+     on an honest number, which is the useful direction for a guard like
+     this to be wrong in. */
+  for (const stat of studioStats) add(stat.value);
+  /* `Service` has no price field at all, which is itself the record of a
+     decision: the four categories are quoted to scope, and the only fixed
+     figures the studio publishes are `smallProjects`. `marketItems` is
+     dormant and nothing reads its strings today, but it is swept so that
+     a future caller waking them does not trip this. */
+  for (const item of marketItems) add(item.price ?? "");
   expect(
-    money ?? [],
-    `the homepage shows an amount while prices are off the site: ${JSON.stringify(money)}`,
+    allowed.size,
+    "lib/content.ts should carry some prices; with none this test could only " +
+      "pass on a page that shows none either, which is no longer the rule",
+  ).toBeGreaterThan(0);
+
+  const shown = [...text.matchAll(/\$\s?([\d,]+(?:\.\d+)?)/g)].map((m) =>
+    m[1].replace(/,/g, ""),
+  );
+  const invented = [...new Set(shown)].filter((n) => !allowed.has(n));
+  expect(
+    invented,
+    `the homepage quotes ${JSON.stringify(invented)}, which is not in ` +
+      "lib/content.ts. Prices on the page are fine; prices the price list " +
+      "has never heard of are a made-up number shown to a buyer",
+  ).toEqual([]);
+
+  /* A spelled currency amount is not parsed above, so it is refused
+     outright: "two thousand dollars" would slip past a digit sweep. */
+  expect(
+    text.match(/\b\d[\d,.]*\s?(?:dollars|usd)\b/gi) ?? [],
+    "an amount written in words still has to come from the price list; " +
+      "write it as a figure so it can be checked",
   ).toEqual([]);
 
   /*
@@ -2522,7 +2692,7 @@ test("the homepage states no price and claims no volume", async ({ page }) => {
 
 test("the homepage's art carries no claim", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   await expect(
     page.locator(".ocean-backdrop"),
@@ -2746,8 +2916,15 @@ test("the converted pages are the same near-black world in both themes", async (
         in, which is near-black in both themes by definition — so
         removing the thing this guards made it pass. Document order
         makes the page's own wrapper the first match either way.
+
+        **`.std` was added on Dec 5**, when the homepage became the AI
+        Studio design and stopped wearing either class. The promise is
+        unchanged and still worth asking of `/`: that world has no
+        `[data-theme="light"]` branch at all, so Daylight must leave it
+        near-black rather than half-converting it, which is exactly what
+        the two reads below compare.
       */
-      const el = document.querySelector(".cp, .stage") as HTMLElement;
+      const el = document.querySelector(".cp, .std, .stage") as HTMLElement;
       const cs = getComputedStyle(el);
       const luma = (c: string) => {
         const v = (c.match(/\d+/g) ?? ["0", "0", "0"]).slice(0, 3).map(Number);
@@ -2872,21 +3049,48 @@ test("on a desktop, the homepage header still reaches the rest of the site", asy
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
 
-  await page.locator("header button.menubtn").click();
-  const menu = page.getByRole("navigation", { name: "Site" });
+  /*
+    **Asked of whatever the header offers, because the mechanism changed
+    under it and the promise did not.** This clicked `header
+    button.menubtn`, which was the only way into the site from the Dec 5
+    header and is hidden above 900 on the one that replaced it, where the
+    link row is in the bar itself. Left as it was, the test failed on a
+    header that reaches the whole site perfectly well — and had it been
+    "fixed" by deleting it, the regression it was written for would have
+    had nothing watching for it at this width again.
+
+    So it takes either route: the bar's own links if they are there, else
+    the menu the button opens. A header with neither fails here, which is
+    the thing that actually shipped once.
+  */
+  const inline = page.locator("header").getByRole("navigation", { name: "Main" });
+  const door = (n: ReturnType<typeof page.locator>) =>
+    n.getByRole("link", { name: "Services", exact: true });
+
+  /* The bar's own row if it carries the door, else the menu behind the
+     button. Asked in that order rather than on visibility alone, because
+     a row that is visible and four doors short is the failure this test
+     found: the homepage's header led to a smaller site than every other
+     page's, at the width nobody tests. */
+  let nav = inline;
+  if (!(await inline.isVisible()) || (await door(inline).count()) === 0) {
+    await page.locator("header button.menubtn").click();
+    nav = page.getByRole("navigation", { name: "Site" });
+  }
+
   await expect(
-    menu,
-    "with no link list on the homepage, the menu button is the only way " +
-      "into the site from this header",
+    nav,
+    "at 1440 the header must offer a way into the site, in the bar or " +
+      "behind the menu button",
   ).toBeVisible();
 
-  const links = await menu.getByRole("link").all();
-  expect(links.length, "an empty menu is the same as no menu").toBeGreaterThan(3);
+  const links = await nav.getByRole("link").all();
+  expect(links.length, "an empty nav is the same as no nav").toBeGreaterThan(3);
   for (const a of links)
-    expect(await a.getAttribute("href"), "a menu link with no href").toBeTruthy();
+    expect(await a.getAttribute("href"), "a nav link with no href").toBeTruthy();
 
   /* Followed, not counted. */
-  await menu.getByRole("link", { name: "Services", exact: true }).click();
+  await door(nav).click();
   await expect(page).toHaveURL(/\/services$/);
   await expect(page.locator("h1")).toBeVisible();
 });
@@ -2970,7 +3174,7 @@ test("the scene clip plays when its scene is reached, and stops for anyone who a
     if (/\/ocean\/reef-band\.(?:webm|mp4)/.test(r.url())) clipRequests.push(r.url());
   });
 
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   /* **Reach the scene before asking about its clip.** The ambient layer
      this replaced was `position: fixed; inset: 0` and so on screen from
@@ -3069,7 +3273,7 @@ test("a visitor who asked for no motion gets the frame, not the loop", async ({
     reducedMotion: "reduce",
   });
   const page = await ctx.newPage();
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
   await page.waitForTimeout(800);
 
   await expect(
@@ -3182,7 +3386,7 @@ test("the page fails open if the app never hydrates", async ({ browser }) => {
 */
 test("turning reduced motion on mid-visit stops the scene clip", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   /* **Reach the scene before asking about its clip.** The ambient layer
      this replaced was `position: fixed; inset: 0` and so on screen from
@@ -3263,7 +3467,7 @@ test("the start band's clip costs nothing before it is reached", async ({
       videoRequests.push(r.url().split("/").pop()!);
   });
 
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
   await page.waitForTimeout(2000);
 
   const clip = page.locator("#contact [data-vid] video");
@@ -3370,34 +3574,46 @@ test("the homepage names all four services, and a phone can reach each one", asy
   const band = page.locator("#work");
   await band.scrollIntoViewIfNeeded();
 
-  const chips = band.locator(".home-filters .home-chip");
+  /*
+    **Re-pointed at the Dec 5 homepage's own filter row, which is the
+    third markup this promise has been asked of and the first time it is
+    asked of a row the component does not write by hand.** It was
+    `.home-filters .home-chip` in `WorkGrid`; the AI Studio design has
+    `.filters button` in `StudioHome`, built from `services` with a
+    `Record<ServiceCategory, string>` of labels, so the chip-per-category
+    guarantee is now also a compile error rather than only a test. Both
+    are kept: a type error is no use to somebody who deletes a row from
+    the JSX.
+  */
+  const chips = band.locator(".filters button");
   await expect(
     chips,
-    "the work grid should offer one filter chip per service category, plus Everything",
+    "the work grid should offer one filter button per service category, plus All work",
   ).toHaveCount(services.length + 1);
 
   for (const service of services) {
-    const label = HOME_CATEGORY_LABELS[service.id];
-    const chip = band.locator(".home-chip", { hasText: label });
+    const label = STUDIO_FILTER_LABELS[service.id];
+    const chip = band.locator(".filters button", { hasText: label });
     await expect(
       chip,
       `no way to reach "${service.id}" from the homepage at phone width`,
     ).toHaveCount(1);
 
-    /* Pressed, not just present: the chip has to narrow the grid to its
-       own category, and the cards wear the same string the chip does, so
-       the page cannot have two vocabularies for one question. */
+    /* Pressed, not just present: the button has to narrow the grid to its
+       own category, and the cards wear the same string it does, so the
+       page cannot have two vocabularies for one question. */
     await chip.click();
     await expect(chip).toHaveAttribute("aria-pressed", "true");
-    const shown = await band.locator(".home-grid .home-label").allInnerTexts();
+    const shown = await band.locator(".grid-3 .card .cat").allInnerTexts();
     expect(
       shown.length,
       `filtering to "${service.id}" should leave its own work on the page`,
     ).toBeGreaterThan(0);
-    /* Compared case-insensitively: `.home-label` is uppercased by the
-       stylesheet, so the DOM text is the chip's string in caps. The
-       equality is still exact — a card from another category fails. */
-    for (const seen of shown) expect(seen.trim().toLowerCase()).toBe(label.toLowerCase());
+    for (const seen of shown)
+      expect(
+        seen.trim().toLowerCase(),
+        `a card from another category survived the "${service.id}" filter`,
+      ).toBe(label.toLowerCase());
   }
 
   /*
@@ -3472,7 +3688,7 @@ test("a loop paused by a tab switch plays again on the way back", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   /* **Reach the scene before asking about its clip.** The ambient layer
      this replaced was `position: fixed; inset: 0` and so on screen from
@@ -3553,7 +3769,7 @@ test("the hero loop stops once it is scrolled past, and runs again on the way ba
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   const clip = page.locator("#contact [data-vid] video");
   await expect(clip, "the start band should carry its clip").toHaveCount(1);
@@ -4067,7 +4283,7 @@ test("the nav menu still works after picking a tool in the directory", async ({ 
 test("clicking a card at the back brings it forward instead of opening it", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
   const rail = page.locator(".home-rail");
   await rail.scrollIntoViewIfNeeded();
 
@@ -4092,7 +4308,7 @@ test("clicking a card at the back brings it forward instead of opening it", asyn
   expect(
     new URL(page.url()).pathname,
     "a card at the back must come forward, not navigate",
-  ).toBe("/");
+  ).toBe(STAGE_HOME);
   expect(
     (await front.innerText()).trim(),
     "and the card that was clicked should now be the front one",
@@ -4100,7 +4316,7 @@ test("clicking a card at the back brings it forward instead of opening it", asyn
 });
 
 test("arrowing the rail takes the keyboard with it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
   const rail = page.locator(".home-rail");
   await rail.scrollIntoViewIfNeeded();
 
@@ -4137,7 +4353,7 @@ test("arrowing the rail takes the keyboard with it", async ({ page }) => {
 test("with motion off, one click opens the project", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   /* Deliberately not the first card: the bug only showed on a card
      that was not already the selected one. */
@@ -4212,7 +4428,7 @@ test("every hand-cropped capture points at a real project", () => {
 */
 test("the cut-out is decoration at 1440 and gone at 390", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   const cast = page.locator(".stage.home .sc-cast");
   await expect(cast, "the cut-out should be painted at 1440").toBeVisible();
@@ -4272,7 +4488,7 @@ test("a phone does not download the cut-out", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   const onPhone = asked(page);
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto(STAGE_HOME, { waitUntil: "networkidle" });
   expect(
     onPhone,
     "a phone hides the cut-out, so it must not spend a request on it",
@@ -4283,7 +4499,7 @@ test("a phone does not download the cut-out", async ({ page }) => {
   const wide = await page.context().newPage();
   await wide.setViewportSize({ width: 1440, height: 900 });
   const onDesktop = asked(wide);
-  await wide.goto("/", { waitUntil: "networkidle" });
+  await wide.goto(STAGE_HOME, { waitUntil: "networkidle" });
   expect(
     onDesktop.length,
     "and a desktop must still get it, not a blank pixel",
@@ -4307,7 +4523,7 @@ test("a phone does not download the cut-out", async ({ page }) => {
 */
 test("the cut-out stops animating once its section is scrolled past", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   const cast = page.locator(".stage.home .sc-cast--octo");
   const playState = () =>
@@ -4387,7 +4603,7 @@ test("the homepage check reports what Lighthouse measured, and opens one door", 
     route.fulfill({ json: LIGHTHOUSE_FIXTURE }),
   );
 
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
 
   const band = page.locator("#check");
   await expect(band, "the band renders when a key is configured").toBeVisible();
@@ -4435,7 +4651,7 @@ test("the check claims no outcome it cannot measure", async ({ page }) => {
   await page.route("**/api/site-check**", (route) =>
     route.fulfill({ json: LIGHTHOUSE_FIXTURE }),
   );
-  await page.goto("/");
+  await page.goto(STAGE_HOME);
   const band = page.locator("#check");
   await band.locator("#sc-url").fill("example.com");
   await band.getByRole("button", { name: /check my site/i }).click();

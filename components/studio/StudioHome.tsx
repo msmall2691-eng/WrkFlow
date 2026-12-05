@@ -9,6 +9,7 @@ import StudioClip from "./StudioClip";
 import {
   marketItems,
   services,
+  siteMenu,
   siteNav,
   studioStats,
   work,
@@ -103,12 +104,34 @@ const PRODUCT_ART = [
   "/ocean/studio/card-coral.webp",
 ];
 
+/*
+  **The filter row's labels, and the row itself is built from `services`
+  rather than listed here.** The port wrote all five rows out by hand,
+  which reads as harmless and is the count-written-by-hand failure one
+  surface over: a fifth `ServiceCategory` added to `lib/content.ts` would
+  have had no door on the homepage, the grid would have rendered
+  perfectly, and nothing anywhere would have said so.
+
+  The `Record<ServiceCategory, string>` is what makes that impossible
+  rather than merely unlikely: a new category is a type error here, at
+  the point where somebody has to decide what to call it, instead of a
+  missing chip nobody notices. The wording is short because it sits in a
+  row on a phone; `services[].title` is the full sentence and lives on
+  `/services`, which is where the studio makes that claim at length.
+*/
+export const STUDIO_FILTER_LABELS: Record<ServiceCategory, string> = {
+  websites: "Websites",
+  leads: "Booked work",
+  software: "Software",
+  integrations: "Integrations",
+};
+
 const FILTERS: { id: ServiceCategory | "all"; label: string }[] = [
   { id: "all", label: "All work" },
-  { id: "websites", label: "Websites" },
-  { id: "software", label: "Software" },
-  { id: "leads", label: "Booked work" },
-  { id: "integrations", label: "Integrations" },
+  ...services.map((s) => ({
+    id: s.id as ServiceCategory,
+    label: STUDIO_FILTER_LABELS[s.id as ServiceCategory],
+  })),
 ];
 
 export default function StudioHome() {
@@ -151,7 +174,18 @@ export default function StudioHome() {
             </span>
             Linx Studio
           </Link>
-          <nav className="nav" aria-label="Site">
+          {/*
+            **"Main" and "Site menu" are the site's own words for these two
+            navs, not this page's.** `SiteNav` has labelled the bar's inline
+            link row "Main" and `StageTopBar` has labelled the hamburger's
+            menu "Site" since they were written, and this port had them the
+            other way round, with the row as "Site". A screen reader user
+            moving between the homepage and `/services` would have heard the
+            same two regions swap names, which is the nav-in-two-copies
+            failure CLAUDE.md records arriving through the accessible name
+            rather than through a missing link.
+          */}
+          <nav className="nav" aria-label="Main">
             {siteNav.map((n) => (
               <Link key={n.href} href={n.href}>
                 {n.label}
@@ -162,13 +196,18 @@ export default function StudioHome() {
             Start a project
           </Link>
           {/*
-            The phone's way in, and it is not decoration. Below 900px the
-            link row is hidden, and without this the bar is a wordmark and
-            one button: the whole site unreachable from the header on the
-            devices most of Meg's buyers use. That exact failure is written
-            down in CLAUDE.md from the last header, and the first cut of
-            this port reproduced it. A test opens this menu and follows a
-            link rather than asserting it rendered.
+            The way into the site, and it is not decoration. Below 900px
+            the link row is hidden entirely, so without this the bar is a
+            wordmark and one button and the whole site is unreachable from
+            the header on the devices most of Meg's buyers use. That exact
+            failure is written down in CLAUDE.md from the last header, and
+            the first cut of this port reproduced it.
+
+            **It is shown at every width**, unlike every other header
+            here, because the row carries four doors and the menu carries
+            seven. The note in `studio.css` has the reasoning. A test
+            opens this menu and follows a link rather than asserting it
+            rendered.
           */}
           <button
             type="button"
@@ -182,9 +221,21 @@ export default function StudioHome() {
             <span />
           </button>
         </div>
+        {/*
+            **`siteMenu`, not `siteNav`, and the difference is four doors.**
+            This port rendered the sheet from `siteNav`, the bar's own
+            four-item list, so Services, Demos, BrightBase and About could
+            not be reached from the header at all: the homepage's menu led
+            to a strictly smaller site than every other page's menu did.
+            That is CLAUDE.md's "a link quietly disappears from half a
+            site", reached by reading the wrong array rather than by
+            keeping two copies. `siteMenu` is the flatter list `StageTopBar`
+            has always used here, with its own note explaining why it is
+            separate.
+          */}
         {menu && (
-          <nav className="sheet" id="std-menu" aria-label="Site menu">
-            {siteNav.map((n) => (
+          <nav className="sheet" id="std-menu" aria-label="Site">
+            {siteMenu.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setMenu(false)}>
                 {n.label}
               </Link>
@@ -390,7 +441,25 @@ export default function StudioHome() {
                     style={{ backgroundImage: `url(${w.shot})` }}
                   />
                   <div className="card-body">
-                    <p className="tag">{w.tag}</p>
+                    {/*
+                      **The card says which category it is in, and the
+                      filter row above is the reason.** The port rendered
+                      `w.tag` alone, a free-text line like "Ops platform",
+                      so a visitor who pressed "Websites" got a narrowed
+                      grid with nothing on it confirming what it had
+                      narrowed to, and the chip's word appeared nowhere on
+                      the thing it selected. `WorkGrid` has carried the
+                      category on each card since it was written, for this
+                      reason: one question may not have two vocabularies.
+                      The tag stays as the detail after it.
+                    */}
+                    <p className="tag">
+                      <span className="cat">
+                        {STUDIO_FILTER_LABELS[w.category]}
+                      </span>
+                      <span className="dot">·</span>
+                      {w.tag}
+                    </p>
                     <h3 style={{ marginTop: 8 }}>{w.title}</h3>
                     <p className="lede" style={{ marginTop: 8 }}>
                       {w.blurb}
@@ -467,6 +536,12 @@ export default function StudioHome() {
               {n.label}
             </Link>
           ))}
+          {/* About is not in `siteNav` and the homepage is the only way
+              most visitors will find it, so the footer names it. There is
+              a test that every finished, priced thing is clickable from
+              here without a search box, and /about was the one this port
+              dropped. */}
+          <Link href="/about">About</Link>
           <span className="copy">© 2026 M Studio</span>
         </div>
       </footer>

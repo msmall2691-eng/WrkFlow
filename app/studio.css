@@ -26,7 +26,13 @@
 */
 
 .std {
-  --ground: rgb(5, 7, 9);
+  /* **#08070c, not the design's rgb(5,7,9).** The AI Studio page serves
+     a near-black three units off the one this site already serves in
+     `body:has(.cp)` and `body:has(.stage)`. Imperceptible alone and a
+     visible seam in the one place it matters: clicking from here to any
+     `.cp-inner` page changed the ground. The site has one black, and a
+     ported design does not get to bring a second. */
+  --ground: #08070c;
   --ink: rgb(244, 247, 249);
   --muted: rgb(148, 163, 184);
   --muted-2: rgb(100, 116, 139);
@@ -632,7 +638,17 @@
   cursor: pointer;
 }
 .std .menubtn span { height: 1.5px; background: var(--ink); border-radius: 2px; }
-@media (min-width: 900px) { .std .menubtn { display: none; } }
+/*
+  **The menu button stays at every width, which is the opposite of the
+  rule on the rest of the site and is deliberate.** `globals.css` hides
+  `.menubtn` above 860 because the other headers carry the full link row
+  there, so a hamburger beside it would be two ways to the same places.
+  This bar's row carries `siteNav`'s four doors; the menu carries
+  `siteMenu`'s seven. Hidden above 900, a desktop visitor could not reach
+  Services, Demos, BrightBase or About from the header, which is the
+  failure CLAUDE.md records from the 390px bar arriving on the desktop.
+  Two ways to four of the places beats one way to four of the seven.
+*/
 
 .std .sheet {
   display: grid;
@@ -723,3 +739,18 @@
   cursor: pointer;
 }
 .std .arw { display: inline-block; margin-left: 4px; }
+
+/* Every standalone control has to clear 24x24, and the card footers did
+   not: the links and flip buttons were 19px tall because they were bare
+   inline text. Twenty-eight of them on one page. Caught by the phone
+   tap-target sweep the moment it could see this page at all, which is
+   the second thing that sweep's count guard has now paid for. */
+.std .card-foot a,
+.std .card-foot span,
+.std .flip-btn,
+.std .sb-out .btn,
+.std footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
