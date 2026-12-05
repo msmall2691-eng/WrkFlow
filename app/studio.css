@@ -647,3 +647,79 @@
   border-bottom: 1px solid var(--hair);
 }
 .std .sheet a:last-child { border-bottom: 0; color: var(--cyan); }
+
+/* ---------- the enquiry form ----------
+   `EnquiryBody` ships plain class names so each shell styles them in its
+   own scope. These are the `.std` definitions; `.stage` has its own. */
+
+.std .std-contact { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 900px) {
+  .std .std-contact { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+.std .std-reach { margin-top: 14px; font-size: 1.1rem; }
+.std .std-where { margin-top: 10px; }
+
+.std .form { display: grid; gap: 16px; }
+.std .form .hidden { display: none; }
+.std .field { display: grid; gap: 7px; }
+.std .field label { font-size: 0.8rem; color: var(--muted); }
+.std .field input,
+.std .field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--hair-2);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+.std .field textarea { min-height: 128px; resize: vertical; }
+.std .field input::placeholder,
+.std .field textarea::placeholder { color: var(--muted-2); }
+.std .field input:focus-visible,
+.std .field textarea:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.std .form-alert {
+  padding: 11px 14px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: 9px;
+  background: rgba(248, 113, 113, 0.1);
+  color: rgb(254, 202, 202);
+  font-size: 0.86rem;
+}
+.std .form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.std .form-note { font-size: 0.8rem; color: var(--muted); }
+.std .form-fine { font-size: 0.75rem; line-height: 1.55; color: var(--muted-2); }
+.std .form-fine a { color: var(--muted); }
+
+/* The confirmation. It has to be VISIBLE, not merely mounted: there is a
+   test for exactly that, written because a confirmation that renders
+   behind something reads to the sender as a form that did nothing. */
+.std .sent { display: grid; gap: 10px; justify-items: start; padding: 8px 0; }
+.std .sent-tick {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--cyan-dim);
+  color: var(--cyan);
+  font-size: 1.1rem;
+}
+.std .sent h3 { margin-top: 4px; }
+.std .sent p { color: var(--muted); font-size: 0.92rem; }
+.std .tlink {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--cyan);
+  cursor: pointer;
+}
+.std .arw { display: inline-block; margin-left: 4px; }

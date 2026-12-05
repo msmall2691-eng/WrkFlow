@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Contact from "@/components/Contact";
 import { useMemo, useState } from "react";
 import FlipCard from "./FlipCard";
 import ScopeBuilder from "./ScopeBuilder";
@@ -431,65 +432,13 @@ export default function StudioHome() {
           </div>
         </section>
 
-        {/* ---------- contact ---------- */}
-        <section id="contact" className="rule">
-          <div className="wrap">
-            <div className="head">
-              <div>
-                <p className="eyebrow">
-                  Contact <span className="dot">·</span> Direct to Meg
-                </p>
-                <h2>What does the business need next?</h2>
-              </div>
-              <p className="lede">
-                A complete custom website, an M Linx dashboard, or a one-page
-                quote embed. Describe it and a clear scope and timeline come
-                back within one business day.
-              </p>
-            </div>
-            <div className="grid-2">
-              <div className="card">
-                <div className="card-body">
-                  <p className="mono">REACH THE STUDIO</p>
-                  <p style={{ marginTop: 14, fontSize: "1.1rem" }}>
-                    <a href="mailto:contact@mlinx.studio">
-                      contact@mlinx.studio
-                    </a>
-                  </p>
-                  <p className="lede" style={{ marginTop: 6 }}>
-                    <a href="tel:+12074329492">(207) 432-9492</a> · Southern
-                    Maine
-                  </p>
-                  <div className="card-foot">
-                    <span>Answers, then a written scope</span>
-                    <span className="num">24 HRS</span>
-                  </div>
-                </div>
-              </div>
-              <div className="card">
-                <div className="card-body">
-                  <p className="mono">WHAT IT IS</p>
-                  <div className="chips">
-                    {services.map((s) => (
-                      <span key={s.id} className="chip">
-                        {s.short}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="lede" style={{ marginTop: 18 }}>
-                    Direct consultation with Meg. Southern Maine, clients
-                    anywhere.
-                  </p>
-                  <div style={{ marginTop: 18 }}>
-                    <Link className="btn btn-solid" href="/contact">
-                      Send a project brief
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* ---------- contact ----------
+            The real form, not a link to one. The port's first cut linked
+            to /contact, which lost the homepage its conversion and left
+            three smoke tests with no form to submit. `Contact`'s studio
+            shell renders the same `EnquiryBody` the live homepage uses,
+            so the fields cannot drift apart. */}
+        <Contact variant="studio" />
       </main>
 
       <footer>
