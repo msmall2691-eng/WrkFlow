@@ -133,11 +133,98 @@ about evidence, which is the first rule on this page.
   homepage**: there is no `[data-theme="light"] .stage` branch, because the
   design is one near-black world. That is a real exception to the
   both-themes rule below, taken with Meg's sign-off, and it does not
-  generalise to anything else. And **nine components now have no caller** —
-  `OceanHero`, `ReefMap`, `Drift`, `MovingChapter`, `TakeReel`, `Shelf`,
-  `MoreWork`, `TryItNow`, `WhatConnects`. They were left in place rather
-  than deleted inside a port; deleting them is its own change, with
-  `seam-check-before-removal` applied to each.
+  generalise to anything else. And **a pile of components have no caller**;
+  this paragraph used to name nine and the number is now kept by
+  `scripts/orphans.mjs` instead, for the reason below. They were left in
+  place rather than deleted inside a port; deleting one is its own change,
+  with `seam-check-before-removal` applied to each.
+- **Dec 4, 2026: the homepage's art is scenes, and the background layer it
+  replaced is deleted.** Meg's verdict on that layer was "you never use it the
+  right way up there": one clip fixed behind the whole page at `opacity: .4`
+  under `brightness(.46) saturate(.5)`, whose own comment already conceded it
+  "read as a dark smudge rather than a shot". The answer was not a better
+  smudge. `components/home/Scene.tsx` frames her own footage and her Adobe
+  cut-outs as pictures down the scroll, at full strength, with nothing written
+  over them, and `app/page.tsx` spends them one at a time.
+
+  **It was chosen the way the homepage was chosen**, which is the method this
+  file already records: three complete candidate backgrounds, built and
+  published at `/lab/bg-film`, `/lab/bg-band` and `/lab/bg-scenes`, and she
+  picked one by looking at it in one message. `Scene.tsx` is a near-verbatim
+  copy of the chosen page rather than a tidier re-interpretation, for the same
+  reason the homepage was ported verbatim: re-interpreting is how a design
+  drifts away from the thing that was approved.
+
+  Three rules travelled with the code and each is load-bearing. **One thing
+  moves at a time**, which is what `SceneClip`'s 0.45 threshold buys over the
+  usual "any corner is visible". **Under `reduce` the `<video>` is not
+  rendered**, not paused and not hidden, because a paused video still costs
+  the decode somebody asked to avoid; the poster is the frame's background so
+  the scene still reads. **A phone never downloads a cut-out** — `display:
+  none` does not stop a fetch, measured here at 340KB, so the `<picture>`
+  offers the file only above `shell` and the `<img>` falls back to a 43-byte
+  transparent GIF. The clips deliberately stay on a phone, because they are
+  content here rather than decoration.
+
+  **Two rounds of "cheesy" are worth keeping, because the first fix was the
+  same mistake moved sideways.** A painted still used as a full-width divider
+  between two business sections is a screensaver, so it went. The octopus
+  cut-out had a band of its own, centred, slowly rotating; pushing it to the
+  right edge did not help, because a creature alone in 600px of black with
+  nothing anchoring it is a decorative interstitial however it is aligned. It
+  is atmosphere for a real section now, cropped off the lines band's top-right
+  corner, behind the cards and `pointer-events: none`. Centring, then
+  edge-aligning, then giving it a job is the shape of that lesson. The
+  rotation is gone from `sc-float` and the drift is a third of what it was: a
+  cut-out rocking 2.2 degrees over eleven seconds is a mascot waving.
+
+  **`Ambient` and `HeroSprites` are deleted**, which is why the nine above are
+  still nine. Removing them is also the clearest instance of the seam rule
+  paying for itself in the direction nobody expects: a grep for their names
+  found nine files each and every hit was prose, a comment citing the
+  component as the origin of a rule, while an import search found no caller at
+  all. What actually depended on them was CSS and citations. Deleting a
+  component means deleting its rules, including the ones nested inside media
+  queries that a block-level sweep misses, and re-pointing the comments that
+  credit it — the 340KB measurement now cites `Scene.tsx`, which is the
+  component that has to keep the rule.
+
+  **Nine smoke tests asserted on the layer the port removed**, and that is
+  the part a port is most likely to get wrong. They were re-pointed rather
+  than deleted, because every promise still holds, and two notes came out of
+  it. The scene tests have to scroll first, since a scene starts only when it
+  owns the screen and a test that forgot would read as "nothing ran it" rather
+  than as its own bug. And "nothing on the wire before a scroll" stopped being
+  a filename exemption: at 1440x900 the first scene is 49% visible at scroll 0
+  and correctly loads, at 700px tall it is 21% and does not, so an exemption
+  by filename would have been a rule about the CI runner's window. The check
+  is now the rule itself — anything fetched has to be a clip whose frame is on
+  screen.
+- **Dec 5, 2026: the dead-component count is measured, because written down
+  it went stale in the direction that misleads.** The paragraph above said
+  nine and named them. Measured by walking imports from the app router's
+  entry files, it is **fifty-three of a hundred and twenty-five**. The same
+  paragraph said `PanelHeader` was "still serving the rest" of the site;
+  `PanelHeader`'s only importer is `OceanHero`, which is itself unreachable,
+  so it serves nothing. `StageTopBar` has quietly spread past the six routes
+  recorded above, `/turnover` and `/pricing` among them.
+
+  None of that was a bug and none of it failed anything, which is the point:
+  a number a person maintains by hand describes the day it was typed, and
+  the next reader takes it as current. `scripts/orphans.mjs` prints the list
+  so it can be re-measured rather than re-guessed, and its header carries
+  what it cannot see — it follows static specifiers only, so a component
+  reached by a computed path or by a string in a config would be reported as
+  dead and is not. There are none of those here today, checked rather than
+  assumed.
+
+  **Its output is a list to check, not a list to delete**, and the `Ambient`
+  and `HeroSprites` removal is why. The seam that bites is not a missed
+  caller: a grep for those two names found nine files each and every hit was
+  prose, a comment citing the component as the origin of a rule, while what
+  genuinely depended on them was their CSS and those citations. Deleting the
+  other fifty-three is a real change somebody should want, not a tidy-up to
+  slip into an unrelated branch.
 - **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
   bullets prescribing which properties may animate, how many milliseconds each
   kind of transition gets, one easing curve for the whole site, and that

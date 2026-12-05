@@ -1,0 +1,197 @@
+/*
+  Candidate B — "Title band". Every colour here is a `.stage` token, never
+  a hex, and every selector is prefixed `bb-` under `.home-band` so none
+  of it can leak into the live homepage.
+
+  The one rule the whole candidate rests on: **the band carries no filter,
+  no scrim and no opacity below 1.** The footage is shown at full strength
+  because nothing has to be read over it. The moment a word lands on the
+  band, the dimming comes back and this is `app/home.css` again.
+
+  Selectors are scoped under `.home-band` for the specificity trap this
+  repo has recorded three times: `.stage p { margin: 0 }` and
+  `.stage h3` out-specify a bare class, so a one-class rule here would
+  silently lose.
+*/
+
+/* ── The bands ───────────────────────────────────────────────────────── */
+
+.home-band .bb-band {
+  position: relative;
+  width: 100%;
+  /* Letterboxed: a fixed slice of the viewport, floored so it is still a
+     shot on a laptop and capped so it never becomes a hero. */
+  height: clamp(280px, 38vh, 420px);
+  overflow: hidden;
+  /* The poster is the wrapper's ground, so the band reads correctly
+     before the clip loads, if it never loads, and under `reduce` where
+     there is no clip at all. */
+  background-color: var(--ink);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+/* Directly under the fixed top bar, so the bar's own height is the only
+   thing above it. */
+.home-band .bb-band--top {
+  margin-top: var(--bar-h);
+}
+.home-band .bb-band video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Stated rather than left to the default, because the default is what
+     this candidate is an argument about. No `filter`, no `opacity`. */
+  filter: none;
+  opacity: 1;
+}
+/*
+  The seam. One thin accent rule where the footage meets the dark, so the
+  edge reads as deliberate framing rather than as a picture that ran out.
+  Drawn on the band rather than on the section below it, so a band in the
+  middle of the scroll gets the same edge as the one at the top.
+*/
+.home-band .bb-band::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  background: var(--acc);
+}
+.home-band .bb-band--mid {
+  margin-block: 2vh 0;
+}
+
+/* ── The words, on flat ink ──────────────────────────────────────────── */
+
+.home-band .bb-head {
+  padding-block: clamp(40px, 7vh, 84px) clamp(48px, 9vh, 104px);
+  background: var(--ink);
+}
+.home-band .bb-head h1 {
+  max-width: 19em;
+  font-size: clamp(2.1rem, 1.3rem + 3.6vw, 4.1rem);
+}
+.home-band .bb-head .bb-sub {
+  max-width: 44ch;
+  margin-top: 1.1rem;
+  color: var(--fg-2);
+  font-size: clamp(1rem, 0.96rem + 0.3vw, 1.17rem);
+}
+.home-band .bb-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1.8rem;
+}
+.home-band .bb-note {
+  margin-left: 8px;
+  color: var(--fg-3);
+  font-size: 0.78rem;
+}
+.home-band .bb-loc {
+  margin-top: 1.6rem;
+  color: var(--fg-3);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+/* ── The scenes ──────────────────────────────────────────────────────── */
+
+.home-band .bb-scenes {
+  padding-block: clamp(44px, 8vh, 96px);
+  background: var(--ink);
+}
+.home-band .bb-h2 {
+  max-width: 24ch;
+  margin-top: 0.6rem;
+  font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
+}
+.home-band .bb-scene {
+  display: grid;
+  gap: clamp(20px, 3vw, 44px);
+  align-items: center;
+  margin-top: clamp(36px, 6vh, 72px);
+  padding-top: clamp(28px, 4vh, 48px);
+  border-top: 1px solid var(--line-soft);
+}
+.home-band .bb-scene-art {
+  display: none;
+}
+.home-band .bb-scene-copy {
+  min-width: 0;
+}
+.home-band .bb-h3 {
+  margin-top: 0.5rem;
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem);
+}
+.home-band .bb-blurb {
+  max-width: 48ch;
+  margin-top: 0.8rem;
+  color: var(--fg-2);
+}
+.home-band .bb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 1.1rem;
+}
+.home-band .bb-chips li {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--fg-3);
+  font-size: 0.72rem;
+}
+.home-band .bb-more {
+  margin-top: 1.1rem;
+}
+.home-band .bb-more a {
+  color: var(--acc);
+  font-size: 0.9rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+}
+.home-band .bb-all {
+  margin-top: clamp(32px, 5vh, 56px);
+}
+
+/*
+  The cast is drawn at `shell` and above only, and the markup agrees:
+  `<picture>` offers each cut-out to `(min-width: 900px)` and a phone
+  takes a 43-byte transparent GIF instead. Hiding is not skipping.
+*/
+@media (min-width: 900px) {
+  .home-band .bb-scene {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+  .home-band .bb-scene-art {
+    display: block;
+  }
+  .home-band .bb-scene--flip .bb-scene-art {
+    order: 2;
+  }
+  .home-band .bb-cut {
+    /* Every scene gets the same picture height and the creature is
+       fitted inside it. Sized by width instead, these four disagree
+       violently: at one column width the tall jellyfish opened a
+       400px hole in the page and the wide octopus filled it, and the
+       scroll read as four different page layouts. Height is the
+       dimension a scroll feels, so height is the one held constant. */
+    width: 100%;
+    height: clamp(260px, 34vh, 380px);
+    object-fit: contain;
+    /* One creature at a time, shown as art rather than as texture: no
+       filter and no transparency, the same honesty the bands get. */
+    filter: none;
+    opacity: 1;
+  }
+}
+
+/* On a phone the band is shorter and still at full strength. */
+@media (max-width: 759px) {
+  .home-band .bb-band {
+    height: clamp(190px, 26vh, 260px);
+  }
+}
