@@ -8,110 +8,24 @@
 .home-hero {
   padding-top: calc(var(--bar-h) + 7vh);
   padding-bottom: 5vh;
-  /* The cast is absolutely positioned against this, so the hero owns a
-     stacking context of its own. Without it the sprites resolve against
-     `.home-amb`, which is `position: fixed`, and follow the scroll. */
+  /* **Kept deliberately after the layer it was written for went away.**
+     This existed so the hero's absolutely positioned cast resolved
+     against the hero rather than against `.home-amb`, a fixed layer
+     that no longer exists. It stays because the hero is still a
+     positioned ancestor for anything placed inside it, and removing a
+     stacking context is how a z-index somewhere else quietly changes
+     meaning. */
   position: relative;
   isolation: isolate;
 }
-/*
-  **The hero's cast.** See components/home/HeroSprites.tsx for what
-  these are and why they are cut-outs rather than the whole painting.
 
-  `overflow: clip` rather than `hidden`: the octopus is deliberately
-  hung off the right edge, and `hidden` on an ancestor of a sticky or
-  focused child is the scroll trap this repo has already hit once.
-*/
-.hero-cast {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  pointer-events: none;
-  z-index: 0;
-  /*
-    **The fade is not decoration, it is the fix for a visible bug.**
-    Clipped alone, the octopus met the hero's bottom edge as a straight
-    horizontal cut across his arms, which reads as a broken image
-    rather than a crop. Masking the last third of the layer lets him
-    sink out of the frame instead. Looked at rather than reasoned
-    about: the slice was obvious in a 1440px screenshot and invisible
-    in the diff.
-  */
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 14%,
-    #000 62%,
-    transparent 97%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 14%,
-    #000 62%,
-    transparent 97%
-  );
-}
-.hero-cast .cast {
-  position: absolute;
-  height: auto;
-  /* Screened rather than laid over the ground: these were photographed
-     against black, so the blend keeps their own darks transparent and
-     stops each sprite reading as a rectangle of slightly different
-     black. It is also what makes the bioluminescence glow rather than
-     sit. */
-  mix-blend-mode: screen;
-}
-/*
-  Both halves of "it stops when it cannot be seen": the animation is
-  paused, and the compositor hint goes with it. `will-change` left
-  standing would hold a layer per sprite for the rest of the visit,
-  which is the cost the pause exists to avoid. Set only while the hero
-  is on screen and the tab is visible; see HeroSprites.tsx.
-*/
-.hero-cast:not([data-still]) .cast {
-  will-change: transform;
-}
-.hero-cast[data-still] .cast {
-  animation-play-state: paused;
-}
-/*
-  The octopus is the one creature big enough to be a composition rather
-  than a detail, so he anchors the right and runs off it. He sits
-  lowest in the stack and lowest in opacity: the headline crosses him.
-*/
-.hero-cast .cast-octopus {
-  right: -11%;
-  bottom: -9%;
-  width: min(72ch, 66%);
-  /* 0.44 and pushed to the margin read as a texture rather than a
-     creature, which is the failure this whole layer exists to avoid.
-     Held under the headline's weight all the same: the sub crosses a
-     tentacle and has to stay the brighter of the two. */
-  opacity: 0.56;
-  animation: castDriftA 48s var(--ease) infinite alternate;
-}
-.hero-cast .cast-fan {
-  left: -7%;
-  bottom: -30%;
-  width: min(34ch, 26%);
-  opacity: 0.42;
-  animation: castDriftB 61s var(--ease) infinite alternate;
-}
-.hero-cast .cast-jelly-a {
-  left: 38%;
-  top: -12%;
-  width: min(18ch, 14%);
-  opacity: 0.5;
-  animation: castDriftB 39s var(--ease) infinite alternate;
-}
-.hero-cast .cast-jelly-b {
-  right: 24%;
-  top: 4%;
-  width: min(15ch, 11%);
-  opacity: 0.4;
-  animation: castDriftA 55s var(--ease) infinite alternate-reverse;
-}
+
+
+
+
+
+
+
 /* Two drifts, both tiny. A hero creature that visibly travels is a
    distraction from the sentence in front of it; the point is that the
    water is moving, not that the octopus is going somewhere. */
@@ -137,28 +51,15 @@
   z-index: 1;
 }
 /*
-  Below `shell` the hero is a headline and two buttons on a phone, and
-  a tentacle behind four lines of type is noise at that width. Not
-  shrunk: removed.
-
-  **This used to add "so the bytes are not fetched either", and that was
-  false.** Hiding an element does not stop the browser loading it:
-  measured at 390px against a production build, all four sprites were
-  requested on every phone visit. What skips the fetch is the
-  `<picture>` in `components/home/HeroSprites.tsx`, which offers them
-  only at `(min-width: 900px)` — the same breakpoint as this query, and
-  the reason the two have to move together.
+  **The 340KB lesson moved with the code it was about.** A comment here
+  recorded that `display: none` does not stop a fetch — measured at
+  390px against a production build, all four of the hero's sprites were
+  requested on every phone visit — and that the `<picture>` in
+  `HeroSprites.tsx` was what skipped it. Both that component and the
+  rules it styled are gone; `components/home/Scene.tsx` carries the
+  rule and the measurement now, because `SceneCast` is the thing that
+  has to keep it.
 */
-@media (max-width: 899px) {
-  .hero-cast {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-cast .cast {
-    animation: none;
-  }
-}
 .home-hero h1 {
   font-size: clamp(2rem, 1.1rem + 4.4vw, 4rem);
   max-width: 20ch;
@@ -396,53 +297,11 @@ a.home-hit:hover .home-title {
   position: relative;
   z-index: 1;
 }
-.home-amb {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background-color: var(--ink);
-  background-size: cover;
-  background-position: center;
-}
-.home-amb video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* Dark and desaturated so it is weather behind the work rather than a
-     second thing to read. The cards sit over it at full contrast. */
-  /* Raised from 0.32/0.22 after looking at the live page: at that
-     setting the clip read as a dark smudge rather than a shot, which
-     is the opposite of cinematic. Still well under the headline. */
-  filter: brightness(0.46) saturate(0.5) contrast(1.04);
-  opacity: 0.4;
-}
-.home-amb-wash,
-.home-amb-scrim {
-  position: absolute;
-  inset: -20%;
-}
-.home-amb-wash {
-  mix-blend-mode: screen;
-  opacity: 0.24;
-  background: radial-gradient(
-    42% 38% at 30% 32%,
-    color-mix(in oklab, var(--acc) 70%, transparent) 0%,
-    transparent 70%
-  );
-  animation: homeDrift 70s linear infinite alternate;
-}
-.home-amb-wash--b {
-  opacity: 0.17;
-  background: radial-gradient(
-    46% 40% at 72% 66%,
-    color-mix(in oklab, #7c6cf0 65%, transparent) 0%,
-    transparent 72%
-  );
-  animation-duration: 94s;
-  animation-direction: alternate-reverse;
-}
+
+
+
+
+
 /*
   **Calmed on Meg's word, Nov 29 2026: "i like the reef to calm down or
   do a more calm movement".** The washes used to travel 11% of the
@@ -457,22 +316,7 @@ a.home-hit:hover .home-title {
   around, which is the part that caught the eye. Linear on a 70-second
   cycle has no turn to see.
 */
-@keyframes homeDrift {
-  from {
-    transform: translate3d(-2.5%, 1.5%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(3%, -2%, 0) scale(1.05);
-  }
-}
-.home-amb-scrim {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--ink) 72%, transparent) 0%,
-    color-mix(in oklab, var(--ink) 58%, transparent) 45%,
-    color-mix(in oklab, var(--ink) 86%, transparent) 100%
-  );
-}
+
 
 /*
   The hero's two buttons. `.btn`, `.btn-solid` and `.btn-ghost` are the
@@ -593,9 +437,6 @@ a.home-hit:hover .home-title {
     object-position: top center;
     transform: none;
     transition: none;
-  }
-  .home-amb-wash {
-    animation: none;
   }
 }
 
