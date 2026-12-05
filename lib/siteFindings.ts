@@ -66,6 +66,62 @@ const CATEGORY_OF: Record<string, FindingCategory> = {
   says what the audit tests, which is true of any site failing it.
 */
 const MEANS: Record<string, string> = {
+  /*
+    **Lighthouse 13 renamed most of what fails to an `-insight` family**,
+    and this table was written against the older ids. Caught by running a
+    real audit rather than the fixture: on example.com, five of six
+    findings had no entry, so the homepage would have shown a contractor
+    "Forced reflow" and "Network dependency tree". Not invented, which is
+    the rule that matters, but useless, which is the point of the
+    feature. The legacy ids below are kept because Lighthouse still ships
+    them and they still fail on other sites.
+
+    **Two spellings of three audits, because the id set moved again after
+    the release notes were written.** The Lighthouse 13.0 notes name
+    `use-cache-insight`, `interaction-to-next-paint-insight` and
+    `lcp-phases-insight`; the real 13.6.0 capture in
+    `e2e/fixtures/lighthouse-13-example-com.json` carries `cache-insight`
+    and `forced-reflow-insight`, which appear in no published table at
+    all. So the documented spelling and the observed one are both here.
+    A table that maps an id to a sentence costs nothing for a key that
+    never arrives, and the alternative is picking one of two and being
+    wrong for whichever version a visitor's audit happens to run.
+
+    `modern-http-insight` was missing outright. It is `uses-http2`
+    renamed, the one row of that table nothing here covered, and a bot
+    found it. Worth recording that the finding was narrower than the
+    problem: looking for it turned up two of these entries as ids that
+    were never observed in any capture and are not in the notes either,
+    so they are kept only alongside their documented spellings rather
+    than trusted on their own.
+  */
+  /* Three old audits in one: `redirects`, `server-response-time` and
+     `uses-text-compression`. The sentence names all three causes,
+     because a site that fails only on compression was being told its
+     server is slow, which is a different problem and a different fix. */
+  "document-latency-insight":
+    "The first response is slow to arrive: a slow server, a redirect on the way, or HTML sent without compression.",
+  "viewport-insight": "The page does not tell a phone how to size itself.",
+  "inp-breakdown-insight": "The page is slow to react when somebody taps or clicks.",
+  "duplicated-javascript-insight": "The same script is being downloaded more than once.",
+  "render-blocking-insight": "Files loaded in the head hold up the first paint of the page.",
+  "cls-culprits-insight": "Content moves around while the page is still loading.",
+  "lcp-breakdown-insight": "The main thing on the page takes a while to appear.",
+  "font-display-insight": "Text is invisible while a web font loads.",
+  "legacy-javascript-insight": "Script is shipped that only very old browsers need.",
+  "network-dependency-tree-insight": "Files load in a chain, each one waiting on the one before it.",
+  "forced-reflow-insight": "Scripts keep making the browser re-measure the page while it loads.",
+  "dom-size-insight": "The page is built from a very large number of elements.",
+  "cache-insight": "Returning visitors download files they already have.",
+  "lcp-discovery-insight": "The main image is found late, so it starts loading late.",
+  "third-parties-insight": "Code from other companies makes up a large part of the load.",
+  "image-delivery-insight": "Images could be sent smaller or in a lighter format.",
+  "modern-http-insight": "The connection is not using a current version of HTTP.",
+  /* The 13.0 spellings of three entries above. See the note at the top. */
+  "use-cache-insight": "Returning visitors download files they already have.",
+  "interaction-to-next-paint-insight": "The page is slow to react when somebody taps or clicks.",
+  "lcp-phases-insight": "The main thing on the page takes a while to appear.",
+  "link-text": "Some links have vague text like \"click here\" instead of saying where they go.",
   "uses-responsive-images": "Images are being sent bigger than they are ever shown.",
   "uses-optimized-images": "Images could be compressed further without looking different.",
   "modern-image-formats": "Images are in older formats that weigh more than WebP or AVIF.",
