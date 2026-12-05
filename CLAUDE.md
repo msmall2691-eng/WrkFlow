@@ -133,11 +133,11 @@ about evidence, which is the first rule on this page.
   homepage**: there is no `[data-theme="light"] .stage` branch, because the
   design is one near-black world. That is a real exception to the
   both-themes rule below, taken with Meg's sign-off, and it does not
-  generalise to anything else. And **nine components now have no caller** —
-  `OceanHero`, `ReefMap`, `Drift`, `MovingChapter`, `TakeReel`, `Shelf`,
-  `MoreWork`, `TryItNow`, `WhatConnects`. They were left in place rather
-  than deleted inside a port; deleting them is its own change, with
-  `seam-check-before-removal` applied to each.
+  generalise to anything else. And **a pile of components have no caller**;
+  this paragraph used to name nine and the number is now kept by
+  `scripts/orphans.mjs` instead, for the reason below. They were left in
+  place rather than deleted inside a port; deleting one is its own change,
+  with `seam-check-before-removal` applied to each.
 - **Dec 4, 2026: the homepage's art is scenes, and the background layer it
   replaced is deleted.** Meg's verdict on that layer was "you never use it the
   right way up there": one clip fixed behind the whole page at `opacity: .4`
@@ -200,6 +200,31 @@ about evidence, which is the first rule on this page.
   by filename would have been a rule about the CI runner's window. The check
   is now the rule itself — anything fetched has to be a clip whose frame is on
   screen.
+- **Dec 5, 2026: the dead-component count is measured, because written down
+  it went stale in the direction that misleads.** The paragraph above said
+  nine and named them. Measured by walking imports from the app router's
+  entry files, it is **fifty-three of a hundred and twenty-five**. The same
+  paragraph said `PanelHeader` was "still serving the rest" of the site;
+  `PanelHeader`'s only importer is `OceanHero`, which is itself unreachable,
+  so it serves nothing. `StageTopBar` has quietly spread past the six routes
+  recorded above, `/turnover` and `/pricing` among them.
+
+  None of that was a bug and none of it failed anything, which is the point:
+  a number a person maintains by hand describes the day it was typed, and
+  the next reader takes it as current. `scripts/orphans.mjs` prints the list
+  so it can be re-measured rather than re-guessed, and its header carries
+  what it cannot see — it follows static specifiers only, so a component
+  reached by a computed path or by a string in a config would be reported as
+  dead and is not. There are none of those here today, checked rather than
+  assumed.
+
+  **Its output is a list to check, not a list to delete**, and the `Ambient`
+  and `HeroSprites` removal is why. The seam that bites is not a missed
+  caller: a grep for those two names found nine files each and every hit was
+  prose, a comment citing the component as the origin of a rule, while what
+  genuinely depended on them was their CSS and those citations. Deleting the
+  other fifty-three is a real change somebody should want, not a tidy-up to
+  slip into an unrelated branch.
 - **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
   bullets prescribing which properties may animate, how many milliseconds each
   kind of transition gets, one easing curve for the whole site, and that
