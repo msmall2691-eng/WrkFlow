@@ -296,6 +296,63 @@ about evidence, which is the first rule on this page.
   `status === "success" ? (` on the page as literal text, which the build
   caught, and the four tests already covering this form on the live
   homepage are what made the refactor safe to attempt at all.
+
+- **Dec 5, 2026 (same day, later): it is the homepage, and the two
+  product decisions above are answered.** Meg: "make it the homepage,
+  prices and art are fine". `app/page.tsx` renders `StudioHome`; the
+  November homepage lives at `/lab/stage-home`.
+
+  **The 29 red tests are the part worth reading.** None was deleted and
+  none was quarantined. Fifteen guard components the swap orphaned
+  (`Scene`, `WorkGrid`, `SiteCheckBand`, `ProductLines`) and follow them
+  to the route that still renders them, which is the whole reason that
+  route exists: a clip that keeps decoding after it leaves the screen is
+  a bug wherever it lives. Two are the promises Meg reversed, and
+  **rewriting them rather than removing them is the rule**, because a
+  rule that is merely removed is a rule nobody decided to stop keeping.
+
+  *No price* became **every price on the page exists in `lib/content.ts`**,
+  which is the stronger half of what the old rule was protecting. "No
+  price" was only ever a line that could be drawn exactly while prices
+  were off the site; the thing underneath it is the first rule on this
+  page, and the AI Studio calculator is exactly how that gets broken.
+  The volume-claim sweep is untouched. *Every picture is a real capture*
+  became the **cover-art rule**: every asset is a capture under
+  `/shots/` or studio art under `/ocean/` and exists on disk, a card
+  showing art says "Cover art", a card showing a capture says "Real
+  screen", and **the work section is still captures only** — the
+  original rule, unweakened, in the one place the page claims work it
+  did. Both were proved by breaking them: the live page's own $2,400
+  planted in a heading, and art planted in the work grid.
+
+  **It first failed on an honest number**, `studioStats`' "$0 to scope,
+  nothing binding", which the allowed-set had not swept. That is the
+  useful direction for a guard like this to be wrong in.
+
+  **Clearing the rest found four real bugs, not stale selectors**, which
+  is the argument for re-pointing a test instead of deleting it.
+  The phone menu rendered `siteNav`, the bar's four-item list, rather
+  than `siteMenu`'s seven, so Services, Demos, BrightBase and About
+  could not be reached from the header at any width — "a link quietly
+  disappears from half a site", reached by reading the wrong array
+  rather than by keeping two copies. The header's two navs had the
+  site's own accessible names swapped, so a screen reader user crossing
+  from `/` to `/services` heard the same two regions change names. The
+  filter row listed its five buttons by hand, so a fifth
+  `ServiceCategory` would have had no door and nothing would have
+  failed; it is built from `services` through a
+  `Record<ServiceCategory, string>`, which makes a new category a type
+  error at the point somebody has to name it. And work cards showed a
+  free-text tag and never their category, so pressing "Websites"
+  narrowed the grid with nothing on screen confirming what it had
+  narrowed *to*.
+
+  **`.menubtn` is shown at every width here, which inverts
+  `globals.css`'s rule and is deliberate.** Elsewhere it is hidden above
+  860 because the bar carries the full link row there. This bar's row
+  carries four doors and its menu carries seven, so hiding it put the
+  desktop in the same position the 390px bar was once in. Two ways to
+  four of the places beats one way to four of the seven.
 - **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
   bullets prescribing which properties may animate, how many milliseconds each
   kind of transition gets, one easing curve for the whole site, and that
