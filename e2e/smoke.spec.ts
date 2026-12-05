@@ -4731,7 +4731,17 @@ test("real Lighthouse output is turned into plain English, not developer titles"
       },
     }),
   );
-  await page.goto("/");
+  /* **`/lab/stage-home`, because the check band moved there with the
+     homepage swap on Dec 5**, the same day this test landed on `main`
+     from #195. The half above is the part that broke in production and
+     it asks `findingsFrom` directly, so it is unaffected; the half
+     below drives `SiteCheckBand`, which the AI Studio homepage does not
+     carry. Re-pointed rather than dropped, for the reason the fifteen
+     other component tests here were: a rename reaching a visitor as
+     "Forced reflow" is a bug wherever the band is mounted. Whether the
+     new homepage should carry a site check at all is a product question
+     for Meg, not one this test gets to answer by failing. */
+  await page.goto(STAGE_HOME);
   const band = page.locator("#check");
   await band.locator("#sc-url").fill("example.com");
   await band.getByRole("button", { name: /check my site/i }).click();
