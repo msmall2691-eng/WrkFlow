@@ -1,0 +1,649 @@
+/*
+  `.std` — the homepage Meg built in Google AI Studio (mlinx-studio.ai.studio),
+  ported.
+
+  **Ported close to verbatim, which is deliberate and is this repo's own
+  rule.** The `.stage` block it sits beside was ported the same way in
+  November, with the reason written down: re-interpreting an approved design
+  into the utilities already in the project is how it drifts away from the
+  thing that was approved. So the values here are MEASURED off the live page
+  rather than matched by eye, and the comments record what was measured.
+
+  Measured at 1440 on 2026-12-05: ground rgb(5,7,9), ink rgb(244,247,249),
+  muted rgb(148,163,184), container max-width 1280 with a 40px gutter,
+  h1 60.48px/62.29 at weight 600 and -1.512px tracking, h2 36/40 at -0.9px,
+  the bar 65px tall on a 0.85-alpha ground over a 0.08-alpha hairline,
+  buttons 14px/600 on an 8px radius.
+
+  **What is NOT ported is the money.** The live page's estimate calculator
+  quotes $2,400, $3,600, $4,200 and $5,800, and those figures exist nowhere
+  in `lib/content.ts`. See `components/studio/ScopeBuilder.tsx`.
+
+  Tokens keep their own names rather than re-using `--cp-*` or the `.stage`
+  set, for the reason that block gives: a design's values want exactly one
+  author, and borrowing half of another system's names is how two systems
+  start disagreeing about what `--line` means.
+*/
+
+.std {
+  --ground: rgb(5, 7, 9);
+  --ink: rgb(244, 247, 249);
+  --muted: rgb(148, 163, 184);
+  --muted-2: rgb(100, 116, 139);
+  --hair: rgba(255, 255, 255, 0.08);
+  --hair-2: rgba(255, 255, 255, 0.14);
+  --fill: rgba(255, 255, 255, 0.03);
+  --fill-2: rgba(255, 255, 255, 0.06);
+  --cyan: rgb(34, 211, 238);
+  --cyan-dim: rgba(34, 211, 238, 0.14);
+  --maxw: 1280px;
+  --gut: 40px;
+  --bar: 65px;
+
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (max-width: 859px) {
+  .std { --gut: 20px; }
+}
+
+.std ::selection { background: rgba(34, 211, 238, 0.3); color: rgb(207, 250, 254); }
+
+.std .wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding-inline: var(--gut);
+}
+
+/* ---------- type ---------- */
+
+.std h1, .std h2, .std h3, .std .display {
+  font-family: var(--font-bricolage), var(--font-inter-tight), system-ui, sans-serif;
+  font-weight: 600;
+  margin: 0;
+}
+.std h1 {
+  /* 60.48px measured at 1440; clamped so a phone is not handed a 60px line. */
+  font-size: clamp(2.3rem, 4.2vw, 3.78rem);
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+}
+.std h2 {
+  font-size: clamp(1.7rem, 2.5vw, 2.25rem);
+  line-height: 1.11;
+  letter-spacing: -0.025em;
+}
+.std h3 {
+  font-size: 1.22rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.std p { margin: 0; }
+
+/* The small all-caps label above a heading, and the mono data line. Both
+   are 12px/500 with 0.3px tracking on the live page. */
+.std .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.std .eyebrow .dot { color: var(--muted-2); }
+.std .mono {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.std .lede { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+
+/* ---------- bar ---------- */
+
+.std .bar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  background: rgba(5, 7, 9, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--hair);
+}
+.std .bar .wrap { display: flex; align-items: center; gap: 20px; }
+.std .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-decoration: none;
+  margin-right: auto;
+}
+/* The monogram tile. It needs no transparency: the art's own corners
+   measure (2,10,13) against this ground's (5,7,9), so the square reads as
+   a rounded mark rather than as a pasted rectangle. */
+.std .brand .tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  overflow: hidden;
+  flex: none;
+  background: var(--ground) center / cover no-repeat;
+}
+.std .brand .tile video,
+.std .brand .tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.std .nav { display: none; gap: 26px; }
+@media (min-width: 900px) { .std .nav { display: flex; } }
+.std .nav a {
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.std .nav a:hover, .std .nav a:focus-visible { color: var(--ink); }
+
+/* ---------- buttons ---------- */
+
+.std .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.std .btn-solid { background: var(--ink); color: var(--ground); }
+.std .btn-solid:hover { background: #fff; }
+.std .btn-ghost { background: transparent; color: var(--ink); border-color: var(--hair-2); }
+.std .btn-ghost:hover { background: var(--fill-2); }
+.std .btn-sm { height: 36px; padding: 0 14px; font-size: 0.8rem; }
+
+/* ---------- layout ---------- */
+
+.std section { padding: 86px 0; }
+.std .rule { border-top: 1px solid var(--hair); }
+.std .head {
+  display: grid;
+  gap: 18px;
+  align-items: end;
+  margin-bottom: 40px;
+}
+@media (min-width: 900px) {
+  .std .head { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 48px; }
+}
+
+.std .card {
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.std .card-art {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #0a0d12 center / cover no-repeat;
+}
+.std .card-art img,
+.std .card-art video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.std .card-body { padding: 20px; }
+
+/* ---------- hero ---------- */
+
+.std .hero { padding-top: 56px; }
+.std .hero-grid { display: grid; gap: 36px; align-items: center; }
+@media (min-width: 1000px) {
+  .std .hero-grid { grid-template-columns: minmax(0, 0.84fr) minmax(0, 1fr); gap: 56px; }
+}
+.std .hero h1 { margin-bottom: 20px; }
+.std .hero .lede { max-width: 46ch; margin-bottom: 26px; }
+.std .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+
+.std .hero-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 22px;
+  border-top: 1px solid var(--hair);
+}
+.std .hero-id .tile { width: 42px; height: 42px; border-radius: 10px; overflow: hidden; flex: none; }
+.std .hero-id .tile img { display: block; width: 100%; height: 100%; }
+
+/* The clip card. Two cuts, because there are genuinely two clips. */
+.std .reel {
+  position: relative;
+  border: 1px solid var(--hair);
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #0a0d12 center / cover no-repeat;
+}
+.std .reel video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.std .reel-cuts {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(5, 7, 9, 0.62);
+  backdrop-filter: blur(10px);
+}
+.std .reel-cuts button {
+  border: 0;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--muted);
+}
+.std .reel-cuts button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+.std .reel-foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 44px 16px 14px;
+  background: linear-gradient(to top, rgba(5, 7, 9, 0.9), transparent);
+}
+.std .reel-foot p { font-size: 0.85rem; }
+.std .reel-foot .sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+
+/* ---------- stats ---------- */
+
+.std .stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--hair);
+}
+@media (min-width: 900px) { .std .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.std .stats > div { padding: 26px 0 26px 24px; border-left: 1px solid var(--hair); }
+.std .stats > div:first-child { padding-left: 0; border-left: 0; }
+@media (max-width: 899px) {
+  .std .stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+}
+.std .stats .v {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.std .stats .k { font-size: 0.85rem; margin-top: 4px; }
+.std .stats .n { font-size: 0.78rem; color: var(--muted-2); margin-top: 2px; }
+
+/* ---------- marquee ---------- */
+
+.std .strip {
+  border-block: 1px solid var(--hair);
+  padding: 18px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.std .strip-track {
+  display: inline-flex;
+  gap: 42px;
+  padding-right: 42px;
+  animation: std-drift 42s linear infinite;
+}
+.std .strip span { font-size: 0.85rem; color: var(--muted); }
+.std .strip .dot { color: var(--muted-2); }
+@keyframes std-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+/* ---------- grids ---------- */
+
+.std .grid-2 { display: grid; gap: 20px; }
+.std .grid-3 { display: grid; gap: 20px; }
+@media (min-width: 760px) { .std .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .std .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1060px) { .std .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.std .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.std .num {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  color: var(--cyan);
+}
+.std .card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.std .card-foot a { color: var(--ink); text-decoration: none; }
+.std .card-foot a:hover { color: var(--cyan); }
+
+/* ---------- filter row ---------- */
+
+.std .filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--hair);
+  border-radius: 11px;
+  background: var(--fill);
+}
+.std .filters button {
+  border: 0;
+  cursor: pointer;
+  border-radius: 7px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  background: transparent;
+  color: var(--muted);
+}
+.std .filters button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+
+/* ---------- divider band ---------- */
+
+.std .band {
+  height: 190px;
+  background: #07090c center / cover no-repeat;
+  border-block: 1px solid var(--hair);
+}
+
+/* ---------- footer ---------- */
+
+.std footer { border-top: 1px solid var(--hair); padding: 30px 0; }
+.std footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 26px;
+}
+.std footer a { font-size: 0.85rem; color: var(--muted); text-decoration: none; }
+.std footer a:hover { color: var(--ink); }
+.std footer .copy { margin-left: auto; font-size: 0.78rem; color: var(--muted-2); }
+
+/* ---------- reduced motion ----------
+   Accessibility rather than taste, and the one motion rule this repo keeps.
+   The marquee stops; clips are not rendered at all by their components, so
+   there is nothing to pause here. */
+@media (prefers-reduced-motion: reduce) {
+  .std .strip-track { animation: none; }
+  .std * { transition-duration: 0.01ms !important; }
+}
+
+/* ---------- scope builder ---------- */
+
+.std .sb { display: grid; gap: 0; }
+@media (min-width: 960px) {
+  .std .sb { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+.std .sb-pick { padding: 26px; }
+.std .sb-step2 { margin-top: 26px; }
+.std .sb-opts { display: grid; gap: 8px; margin-top: 12px; }
+@media (min-width: 620px) {
+  .std .sb-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.std .sb-opts button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.std .sb-opts button:hover { border-color: var(--hair-2); }
+.std .sb-opts button[aria-pressed="true"] {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: var(--cyan-dim);
+}
+.std .sb-opts em { font-style: normal; flex: none; }
+.std .sb-q { color: var(--muted-2); }
+
+.std .sb-out {
+  padding: 26px;
+  border-top: 1px solid var(--hair);
+  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 960px) {
+  .std .sb-out { border-top: 0; border-left: 1px solid var(--hair); }
+}
+.std .sb-total {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 2.1rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  margin: 12px 0 0;
+}
+.std .sb-empty { color: var(--muted-2); font-size: 1.1rem; letter-spacing: -0.02em; }
+.std .sb-lines { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 9px; }
+.std .sb-lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.std .sb-lines em { font-style: normal; color: var(--ink); }
+.std .sb-note {
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--muted-2);
+}
+.std .sb-out .btn { margin-top: 16px; }
+
+/* ---------- chips ---------- */
+
+.std .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.std .chip {
+  padding: 8px 13px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--fill);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.std .card-body a { color: var(--ink); text-decoration: none; }
+.std .card-body a:hover { color: var(--cyan); }
+
+/* Cards in a grid row must share a height and pin their footer, or the
+   "View specs" line floats at a different height in every card and the
+   row reads as broken rather than as varied. Caught by looking: every
+   measurement was correct and the grid still looked wrong. */
+.std .grid-2 > .card,
+.std .grid-3 > .card { display: flex; flex-direction: column; }
+.std .grid-2 > .card > .card-body,
+.std .grid-3 > .card > .card-body { display: flex; flex-direction: column; flex: 1; }
+.std .grid-2 > .card .card-foot,
+.std .grid-3 > .card .card-foot { margin-top: auto; }
+
+/* ---------- flip cards ----------
+   The brand art is a cover and the real capture is behind it. Geometry
+   notes, because each one is load-bearing:
+
+   - The two faces are stacked in a grid cell rather than absolutely
+     positioned, so the card's height is the TALLER of them. Positioned
+     absolutely, the back would be clipped to the front's height and a
+     four-line feature list would be cut off at two.
+   - `backface-visibility` plus a 0.6s rotate is the whole effect. Under
+     `reduce` the rotation is removed and the faces simply swap, because
+     a card spinning in 3D is exactly what that preference is asking not
+     to be sent. */
+
+.std .flip { perspective: 1600px; background: transparent; border: 0; overflow: visible; }
+.std .flip-inner {
+  display: grid;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.std .flip.is-open .flip-inner { transform: rotateY(180deg); }
+
+.std .flip-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--fill);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.std .flip-face > .card-body { display: flex; flex-direction: column; flex: 1; }
+.std .flip-face .card-foot { margin-top: auto; }
+.std .flip-back { transform: rotateY(180deg); }
+
+/* The label that keeps the cover honest. Without it a visitor who never
+   flips reads a generated picture as a screenshot of the product. */
+.std .art-note {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(5, 7, 9, 0.72);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.std .art-real { color: var(--cyan); }
+
+/* The capture gets a slow push, which reveals detail in a dense UI shot.
+   It is the real file: nothing is cropped to flatter it. */
+.std .card-art.shot { background-position: center top; animation: std-push 18s ease-in-out infinite alternate; }
+@keyframes std-push {
+  from { background-size: 100% auto; }
+  to   { background-size: 124% auto; }
+}
+
+.std .flip-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+.std .flip-btn:hover { color: var(--cyan); }
+.std .flip-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
+.std .flip-list li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.std .flip-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .std .flip-inner { transition: none; }
+  .std .flip.is-open .flip-inner { transform: none; }
+  .std .flip-back { transform: none; }
+  /* With no rotation, the faces have to be hidden outright or they stack. */
+  .std .flip .flip-back { visibility: hidden; }
+  .std .flip.is-open .flip-front { visibility: hidden; }
+  .std .flip.is-open .flip-back { visibility: visible; }
+  .std .card-art.shot { animation: none; }
+}
+
+/* ---------- the phone menu ----------
+   Hidden above 900px, where the link row is visible. The bar stops being
+   `display: flex` on its own at that point because the sheet has to sit
+   BELOW the row rather than inside it. */
+.std .bar { flex-direction: column; align-items: stretch; height: auto; }
+.std .bar > .wrap { display: flex; align-items: center; gap: 20px; min-height: var(--bar); }
+
+.std .menubtn {
+  display: inline-grid;
+  gap: 5px;
+  align-content: center;
+  justify-items: stretch;
+  width: 38px;
+  height: 38px;
+  padding: 0 9px;
+  border: 1px solid var(--hair-2);
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+}
+.std .menubtn span { height: 1.5px; background: var(--ink); border-radius: 2px; }
+@media (min-width: 900px) { .std .menubtn { display: none; } }
+
+.std .sheet {
+  display: grid;
+  border-top: 1px solid var(--hair);
+  padding: 8px var(--gut) 16px;
+}
+.std .sheet a {
+  padding: 13px 0;
+  font-size: 0.95rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--hair);
+}
+.std .sheet a:last-child { border-bottom: 0; color: var(--cyan); }
