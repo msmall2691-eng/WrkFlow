@@ -225,6 +225,77 @@ about evidence, which is the first rule on this page.
   genuinely depended on them was their CSS and those citations. Deleting the
   other fifty-three is a real change somebody should want, not a tidy-up to
   slip into an unrelated branch.
+- **Dec 5, 2026: Meg built a homepage herself, in Google AI Studio, and it
+  is ported at `/lab/studio`.** `mlinx-studio.ai.studio` is a complete
+  alternative homepage she made and then asked for. That is the strongest
+  version yet of this file's own method: the previous homepage was chosen
+  by looking at three built candidates, and this one was chosen by her
+  building it. Ported close to verbatim for the reason the November port
+  gives, and `components/studio/StudioHome.tsx` carries what changed.
+
+  **Two faces are self-hosted because the design is the type.** Bricolage
+  Grotesque and Plus Jakarta Sans, fetched once by hand into `app/fonts/`
+  like every other face here. `next/font/google` fetches at build time and
+  has failed this build twice, so adding them the obvious way would have
+  reintroduced a scar already recorded in `app/layout.tsx`.
+
+  **The flip cards are Meg's idea and they are the honest answer to a real
+  problem.** The AI Studio page puts generated reef art on cards that name
+  products, which is the fabricated-proof failure wearing a card instead of
+  a filename. Her fix was better than deleting the art: make it a cover and
+  put the real capture one flip behind it. Three rules came out of building
+  it. **A card only flips if there is something real on the back** — two of
+  the seven `marketItems` have no capture, so they get no flip affordance,
+  because the affordance is itself the claim, which is `siteNav`'s missing
+  Website Templates door one surface over. **The front says "Cover art" and
+  the back says "Real screen"**, because a visitor who never flips must not
+  come away thinking a jellyfish was a dashboard, and that line is the one a
+  tidy-up deletes. And **the flip is a click on a real button, never hover**,
+  with no 3D rotation under `reduce`.
+
+  **The calculator quoted prices that do not exist**, which is the find worth
+  keeping. Its "Live Estimate Summary" offers $2,400, $3,600, $4,200 and
+  $5,800 with add-ons, prints a $5,150 total and a "~5 WEEKS" timeline, and
+  none of those figures is anywhere in `lib/content.ts`, whose real fixed
+  prices are four ranges from $250 to $900. A working calculator is the most
+  convincing possible place to break the first rule on this page, and it was
+  aimed at a contractor on the screen where they decide whether to call.
+  `ScopeBuilder` parses the real ranges rather than retyping them, answers
+  with a range, lists anything bigger as quoted to scope, and prints no
+  timeline at all. **The guard for it is asserted on the money and was
+  proved by planting the live page's own $2,400 and watching it fail** —
+  every dollar figure rendered has to exist in `lib/content.ts`.
+
+  **The port also tried to render `marketItems` prices, and that array says
+  not to.** Its own comment records that it is dormant, that nothing reads
+  its `price` strings today, and that the early-client rate is named only
+  where `earlyClientRateOpen` can reach, precisely so a future caller does
+  not wake a conditional claim without knowing it needs gating. This was
+  that future caller, arriving five days later (the warning is dated
+  Nov 30) exactly as predicted. The
+  cards show a spec link instead, which is what the design did anyway.
+
+  **Swapping it in turns 29 smoke tests red, and that is the real finding.**
+  About half are promises rather than selectors, and two of them are
+  product decisions rather than bugs: `the homepage states no price and
+  claims no volume` says in its own words "while prices are off the site",
+  and `every picture on the homepage is a real capture of something real`.
+  This design reverses both. A third was a regression the port caused and
+  has since been fixed: it linked to /contact instead of embedding the
+  form, so three tests about submitting had no form. **The page stays at a
+  route until those two are answered**, because leaving it live and the
+  suite red is what the merge rule forbids, and quarantining the tests that
+  disagree with a redesign is how a promise gets dropped without anybody
+  deciding to drop it.
+
+  **`Contact` grew a third shell and the form came out of the shells.** That
+  file defends two shells rather than variant-driven class names, and it
+  still should: a shell is chrome. The field list is not. `EnquiryBody` is
+  now rendered by all three, so they cannot disagree about what the form
+  collects. The extraction dropped the block's JSX braces and put
+  `status === "success" ? (` on the page as literal text, which the build
+  caught, and the four tests already covering this form on the live
+  homepage are what made the refactor safe to attempt at all.
 - **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
   bullets prescribing which properties may animate, how many milliseconds each
   kind of transition gets, one easing curve for the whole site, and that
