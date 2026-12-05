@@ -387,10 +387,121 @@
 
 /* ---------- divider band ---------- */
 
+/*
+  **The signature band**, which replaced a 190px painted still used as a
+  full-width divider. `components/studio/StudioBand.tsx` carries the
+  reasoning, including what was taken from the reference Meg sent and
+  what was left behind. Everything here is tokens and CSS: no image is
+  loaded for the motion, which is the part of that reference worth
+  copying.
+*/
 .std .band {
-  height: 190px;
-  background: #07090c center / cover no-repeat;
+  position: relative;
+  overflow: hidden;
+  height: 150px;
   border-block: 1px solid var(--hair);
+  background:
+    radial-gradient(120% 180% at 82% 50%, rgba(34, 211, 238, 0.12), transparent 60%),
+    linear-gradient(105deg, var(--ground), #0b1016 58%, #0a1419);
+  display: flex;
+  align-items: center;
+}
+
+/*
+  Her octopus, cropped off the right edge and behind everything, at the
+  strength the Dec 4 note settled on: atmosphere for real content rather
+  than a creature alone in a dark band. It is masked out towards the left
+  so it becomes the dark getting deeper rather than a picture with an
+  edge.
+*/
+.std .band-art {
+  position: absolute;
+  inset: 0 -4% 0 auto;
+  width: min(46%, 520px);
+  background: url(/ocean/studio/card-octopus.webp) right center / cover no-repeat;
+  opacity: 0.4;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 58%);
+  mask-image: linear-gradient(90deg, transparent, #000 58%);
+}
+
+.std .band-drift { position: absolute; inset: 0; pointer-events: none; }
+.std .band-drift span {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--cyan);
+  opacity: 0.25;
+  animation: band-drift 14s ease-in-out infinite alternate;
+}
+@keyframes band-drift {
+  from { transform: translate(0, 0); opacity: 0.16; }
+  to   { transform: translate(-26px, -18px); opacity: 0.6; }
+}
+
+.std .band-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.std .band-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+}
+.std .band-mark img { border-radius: 9px; position: relative; }
+
+/*
+  Two rings, counter-rotating at very different speeds, which is the one
+  device taken almost unchanged from the reference. Slower than his (he
+  runs 40s and 70s on a masthead; this is furniture beside a wordmark, so
+  it is slower still) and in her cyan rather than his red.
+*/
+.std .band-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  animation: band-spin 54s linear infinite;
+}
+.std .band-ring2 {
+  inset: -9px;
+  border-style: dashed;
+  border-color: rgba(34, 211, 238, 0.22);
+  animation-duration: 96s;
+  animation-direction: reverse;
+}
+@keyframes band-spin { to { transform: rotate(360deg); } }
+
+.std .band-name {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.3rem, 3.4vw, 1.9rem);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.std .band-where {
+  font-size: 0.74rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The band keeps its art and its words; only the motion goes. */
+@media (prefers-reduced-motion: reduce) {
+  .std .band-drift span,
+  .std .band-ring { animation: none; }
+  .std .band-drift span { opacity: 0.3; }
+}
+
+@media (max-width: 560px) {
+  .std .band { height: auto; padding: 26px 0; }
+  .std .band-art { width: 62%; opacity: 0.3; }
 }
 
 /* ---------- footer ---------- */

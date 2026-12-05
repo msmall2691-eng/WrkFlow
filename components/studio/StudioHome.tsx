@@ -5,6 +5,7 @@ import Contact from "@/components/Contact";
 import { useMemo, useState } from "react";
 import FlipCard from "./FlipCard";
 import ScopeBuilder from "./ScopeBuilder";
+import StudioBand from "./StudioBand";
 import StudioClip from "./StudioClip";
 import {
   marketItems,
@@ -384,11 +385,7 @@ export default function StudioHome() {
           </div>
         </section>
 
-        <div
-          className="band"
-          style={{ backgroundImage: "url(/ocean/studio/divider-current.webp)" }}
-          aria-hidden="true"
-        />
+        <StudioBand />
 
         {/* ---------- scope builder ---------- */}
         <section id="scope">
