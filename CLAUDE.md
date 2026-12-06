@@ -353,6 +353,57 @@ about evidence, which is the first rule on this page.
   carries four doors and its menu carries seven, so hiding it put the
   desktop in the same position the 390px bar was once in. Two ways to
   four of the places beats one way to four of the seven.
+
+- **Dec 6, 2026: the site check is back on the homepage, at Meg's word,
+  and putting it there found two things worth more than the section.**
+  The AI Studio design has no equivalent, so `SiteCheckBand` dropped off
+  `/` when that design went live and lived only at `/lab/stage-home`.
+  It is a working tool a visitor points at their own site, which is the
+  strongest form of this file's "show the work" rule: not a picture of
+  something built, something they use.
+
+  **`SiteCheckBand` is reused, never reimplemented.** Everything about
+  what it may *say* keeps one author, including that no finding is
+  invented and that Lighthouse's developer titles never reach a visitor.
+  `.std` supplies only the chrome, written from scratch rather than
+  inherited, because `app/home.css` styles the same class names for
+  `.stage` against different tokens.
+
+  **Seven `.sc-*` rules in `home.css` were unscoped, in a block whose own
+  comment opens "Every selector here is scoped `.stage`".** They worked
+  because the reset that forced the scoping only bites `p` and `h3`, and
+  those seven dress spans and an input. Nothing failed and nobody
+  looked. Mounting the component a second time is what surfaced it: the
+  band came up half wearing another design's clothes, which is the
+  half-converted failure recorded above. **A stale claim in a comment is
+  this file's commonest bug, and it is cheapest to find the day somebody
+  relies on the claim.**
+
+  **`siteCheckConfigured()` was called inside `StudioHome`, which is
+  `"use client"`.** `process.env.PAGESPEED_API_KEY` does not exist in a
+  browser bundle, so the gate returned false on every render and the
+  section Meg had just asked for silently never appeared. The build was
+  clean, types passed, no test could see it, and it was found by looking
+  at the page. It is read in `app/page.tsx` and passed down as a
+  boolean.
+
+  Two things to take from that. **It failed closed, which is luck rather
+  than design**: the same mistake on a gate that opens on a missing
+  value would have put a form onto a page that cannot answer it, which
+  is exactly what `siteCheckConfigured` exists to prevent. And a gate
+  whose answer depends on a secret belongs on the server, so the client
+  learns whether a feature is available and nothing about the key.
+
+- **Dec 6, 2026: CI was red on #196 for two pushes while the suite passed
+  locally, and the reason is structural rather than a flake.** GitHub
+  Actions tests the **merge** of `main` and the branch, not the branch.
+  `main` had taken #195, a Lighthouse 13 fix whose test drives the site
+  check band on `/` — the one route this branch had just moved it off.
+  Neither side was wrong alone, and both were green alone.
+
+  **A green local suite says nothing about a branch whose base has
+  moved.** Merge the base in and re-run before believing a local pass,
+  and read a CI failure against the merge rather than against the diff.
 - **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
   bullets prescribing which properties may animate, how many milliseconds each
   kind of transition gets, one easing curve for the whole site, and that
