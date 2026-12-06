@@ -133,11 +133,277 @@ about evidence, which is the first rule on this page.
   homepage**: there is no `[data-theme="light"] .stage` branch, because the
   design is one near-black world. That is a real exception to the
   both-themes rule below, taken with Meg's sign-off, and it does not
-  generalise to anything else. And **nine components now have no caller** —
-  `OceanHero`, `ReefMap`, `Drift`, `MovingChapter`, `TakeReel`, `Shelf`,
-  `MoreWork`, `TryItNow`, `WhatConnects`. They were left in place rather
-  than deleted inside a port; deleting them is its own change, with
-  `seam-check-before-removal` applied to each.
+  generalise to anything else. And **a pile of components have no caller**;
+  this paragraph used to name nine and the number is now kept by
+  `scripts/orphans.mjs` instead, for the reason below. They were left in
+  place rather than deleted inside a port; deleting one is its own change,
+  with `seam-check-before-removal` applied to each.
+- **Dec 4, 2026: the homepage's art is scenes, and the background layer it
+  replaced is deleted.** Meg's verdict on that layer was "you never use it the
+  right way up there": one clip fixed behind the whole page at `opacity: .4`
+  under `brightness(.46) saturate(.5)`, whose own comment already conceded it
+  "read as a dark smudge rather than a shot". The answer was not a better
+  smudge. `components/home/Scene.tsx` frames her own footage and her Adobe
+  cut-outs as pictures down the scroll, at full strength, with nothing written
+  over them, and `app/page.tsx` spends them one at a time.
+
+  **It was chosen the way the homepage was chosen**, which is the method this
+  file already records: three complete candidate backgrounds, built and
+  published at `/lab/bg-film`, `/lab/bg-band` and `/lab/bg-scenes`, and she
+  picked one by looking at it in one message. `Scene.tsx` is a near-verbatim
+  copy of the chosen page rather than a tidier re-interpretation, for the same
+  reason the homepage was ported verbatim: re-interpreting is how a design
+  drifts away from the thing that was approved.
+
+  Three rules travelled with the code and each is load-bearing. **One thing
+  moves at a time**, which is what `SceneClip`'s 0.45 threshold buys over the
+  usual "any corner is visible". **Under `reduce` the `<video>` is not
+  rendered**, not paused and not hidden, because a paused video still costs
+  the decode somebody asked to avoid; the poster is the frame's background so
+  the scene still reads. **A phone never downloads a cut-out** — `display:
+  none` does not stop a fetch, measured here at 340KB, so the `<picture>`
+  offers the file only above `shell` and the `<img>` falls back to a 43-byte
+  transparent GIF. The clips deliberately stay on a phone, because they are
+  content here rather than decoration.
+
+  **Two rounds of "cheesy" are worth keeping, because the first fix was the
+  same mistake moved sideways.** A painted still used as a full-width divider
+  between two business sections is a screensaver, so it went. The octopus
+  cut-out had a band of its own, centred, slowly rotating; pushing it to the
+  right edge did not help, because a creature alone in 600px of black with
+  nothing anchoring it is a decorative interstitial however it is aligned. It
+  is atmosphere for a real section now, cropped off the lines band's top-right
+  corner, behind the cards and `pointer-events: none`. Centring, then
+  edge-aligning, then giving it a job is the shape of that lesson. The
+  rotation is gone from `sc-float` and the drift is a third of what it was: a
+  cut-out rocking 2.2 degrees over eleven seconds is a mascot waving.
+
+  **`Ambient` and `HeroSprites` are deleted**, which is why the nine above are
+  still nine. Removing them is also the clearest instance of the seam rule
+  paying for itself in the direction nobody expects: a grep for their names
+  found nine files each and every hit was prose, a comment citing the
+  component as the origin of a rule, while an import search found no caller at
+  all. What actually depended on them was CSS and citations. Deleting a
+  component means deleting its rules, including the ones nested inside media
+  queries that a block-level sweep misses, and re-pointing the comments that
+  credit it — the 340KB measurement now cites `Scene.tsx`, which is the
+  component that has to keep the rule.
+
+  **Nine smoke tests asserted on the layer the port removed**, and that is
+  the part a port is most likely to get wrong. They were re-pointed rather
+  than deleted, because every promise still holds, and two notes came out of
+  it. The scene tests have to scroll first, since a scene starts only when it
+  owns the screen and a test that forgot would read as "nothing ran it" rather
+  than as its own bug. And "nothing on the wire before a scroll" stopped being
+  a filename exemption: at 1440x900 the first scene is 49% visible at scroll 0
+  and correctly loads, at 700px tall it is 21% and does not, so an exemption
+  by filename would have been a rule about the CI runner's window. The check
+  is now the rule itself — anything fetched has to be a clip whose frame is on
+  screen.
+- **Dec 5, 2026: the dead-component count is measured, because written down
+  it went stale in the direction that misleads.** The paragraph above said
+  nine and named them. Measured by walking imports from the app router's
+  entry files, it is **fifty-three of a hundred and twenty-five**. The same
+  paragraph said `PanelHeader` was "still serving the rest" of the site;
+  `PanelHeader`'s only importer is `OceanHero`, which is itself unreachable,
+  so it serves nothing. `StageTopBar` has quietly spread past the six routes
+  recorded above, `/turnover` and `/pricing` among them.
+
+  None of that was a bug and none of it failed anything, which is the point:
+  a number a person maintains by hand describes the day it was typed, and
+  the next reader takes it as current. `scripts/orphans.mjs` prints the list
+  so it can be re-measured rather than re-guessed, and its header carries
+  what it cannot see — it follows static specifiers only, so a component
+  reached by a computed path or by a string in a config would be reported as
+  dead and is not. There are none of those here today, checked rather than
+  assumed.
+
+  **Its output is a list to check, not a list to delete**, and the `Ambient`
+  and `HeroSprites` removal is why. The seam that bites is not a missed
+  caller: a grep for those two names found nine files each and every hit was
+  prose, a comment citing the component as the origin of a rule, while what
+  genuinely depended on them was their CSS and those citations. Deleting the
+  other fifty-three is a real change somebody should want, not a tidy-up to
+  slip into an unrelated branch.
+- **Dec 5, 2026: Meg built a homepage herself, in Google AI Studio, and it
+  is ported at `/lab/studio`.** `mlinx-studio.ai.studio` is a complete
+  alternative homepage she made and then asked for. That is the strongest
+  version yet of this file's own method: the previous homepage was chosen
+  by looking at three built candidates, and this one was chosen by her
+  building it. Ported close to verbatim for the reason the November port
+  gives, and `components/studio/StudioHome.tsx` carries what changed.
+
+  **Two faces are self-hosted because the design is the type.** Bricolage
+  Grotesque and Plus Jakarta Sans, fetched once by hand into `app/fonts/`
+  like every other face here. `next/font/google` fetches at build time and
+  has failed this build twice, so adding them the obvious way would have
+  reintroduced a scar already recorded in `app/layout.tsx`.
+
+  **The flip cards are Meg's idea and they are the honest answer to a real
+  problem.** The AI Studio page puts generated reef art on cards that name
+  products, which is the fabricated-proof failure wearing a card instead of
+  a filename. Her fix was better than deleting the art: make it a cover and
+  put the real capture one flip behind it. Three rules came out of building
+  it. **A card only flips if there is something real on the back** — two of
+  the seven `marketItems` have no capture, so they get no flip affordance,
+  because the affordance is itself the claim, which is `siteNav`'s missing
+  Website Templates door one surface over. **The front says "Cover art" and
+  the back says "Real screen"**, because a visitor who never flips must not
+  come away thinking a jellyfish was a dashboard, and that line is the one a
+  tidy-up deletes. And **the flip is a click on a real button, never hover**,
+  with no 3D rotation under `reduce`.
+
+  **The calculator quoted prices that do not exist**, which is the find worth
+  keeping. Its "Live Estimate Summary" offers $2,400, $3,600, $4,200 and
+  $5,800 with add-ons, prints a $5,150 total and a "~5 WEEKS" timeline, and
+  none of those figures is anywhere in `lib/content.ts`, whose real fixed
+  prices are four ranges from $250 to $900. A working calculator is the most
+  convincing possible place to break the first rule on this page, and it was
+  aimed at a contractor on the screen where they decide whether to call.
+  `ScopeBuilder` parses the real ranges rather than retyping them, answers
+  with a range, lists anything bigger as quoted to scope, and prints no
+  timeline at all. **The guard for it is asserted on the money and was
+  proved by planting the live page's own $2,400 and watching it fail** —
+  every dollar figure rendered has to exist in `lib/content.ts`.
+
+  **The port also tried to render `marketItems` prices, and that array says
+  not to.** Its own comment records that it is dormant, that nothing reads
+  its `price` strings today, and that the early-client rate is named only
+  where `earlyClientRateOpen` can reach, precisely so a future caller does
+  not wake a conditional claim without knowing it needs gating. This was
+  that future caller, arriving five days later (the warning is dated
+  Nov 30) exactly as predicted. The
+  cards show a spec link instead, which is what the design did anyway.
+
+  **Swapping it in turns 29 smoke tests red, and that is the real finding.**
+  About half are promises rather than selectors, and two of them are
+  product decisions rather than bugs: `the homepage states no price and
+  claims no volume` says in its own words "while prices are off the site",
+  and `every picture on the homepage is a real capture of something real`.
+  This design reverses both. A third was a regression the port caused and
+  has since been fixed: it linked to /contact instead of embedding the
+  form, so three tests about submitting had no form. **The page stays at a
+  route until those two are answered**, because leaving it live and the
+  suite red is what the merge rule forbids, and quarantining the tests that
+  disagree with a redesign is how a promise gets dropped without anybody
+  deciding to drop it.
+
+  **`Contact` grew a third shell and the form came out of the shells.** That
+  file defends two shells rather than variant-driven class names, and it
+  still should: a shell is chrome. The field list is not. `EnquiryBody` is
+  now rendered by all three, so they cannot disagree about what the form
+  collects. The extraction dropped the block's JSX braces and put
+  `status === "success" ? (` on the page as literal text, which the build
+  caught, and the four tests already covering this form on the live
+  homepage are what made the refactor safe to attempt at all.
+
+- **Dec 5, 2026 (same day, later): it is the homepage, and the two
+  product decisions above are answered.** Meg: "make it the homepage,
+  prices and art are fine". `app/page.tsx` renders `StudioHome`; the
+  November homepage lives at `/lab/stage-home`.
+
+  **The 29 red tests are the part worth reading.** None was deleted and
+  none was quarantined. Fifteen guard components the swap orphaned
+  (`Scene`, `WorkGrid`, `SiteCheckBand`, `ProductLines`) and follow them
+  to the route that still renders them, which is the whole reason that
+  route exists: a clip that keeps decoding after it leaves the screen is
+  a bug wherever it lives. Two are the promises Meg reversed, and
+  **rewriting them rather than removing them is the rule**, because a
+  rule that is merely removed is a rule nobody decided to stop keeping.
+
+  *No price* became **every price on the page exists in `lib/content.ts`**,
+  which is the stronger half of what the old rule was protecting. "No
+  price" was only ever a line that could be drawn exactly while prices
+  were off the site; the thing underneath it is the first rule on this
+  page, and the AI Studio calculator is exactly how that gets broken.
+  The volume-claim sweep is untouched. *Every picture is a real capture*
+  became the **cover-art rule**: every asset is a capture under
+  `/shots/` or studio art under `/ocean/` and exists on disk, a card
+  showing art says "Cover art", a card showing a capture says "Real
+  screen", and **the work section is still captures only** — the
+  original rule, unweakened, in the one place the page claims work it
+  did. Both were proved by breaking them: the live page's own $2,400
+  planted in a heading, and art planted in the work grid.
+
+  **It first failed on an honest number**, `studioStats`' "$0 to scope,
+  nothing binding", which the allowed-set had not swept. That is the
+  useful direction for a guard like this to be wrong in.
+
+  **Clearing the rest found four real bugs, not stale selectors**, which
+  is the argument for re-pointing a test instead of deleting it.
+  The phone menu rendered `siteNav`, the bar's four-item list, rather
+  than `siteMenu`'s seven, so Services, Demos, BrightBase and About
+  could not be reached from the header at any width — "a link quietly
+  disappears from half a site", reached by reading the wrong array
+  rather than by keeping two copies. The header's two navs had the
+  site's own accessible names swapped, so a screen reader user crossing
+  from `/` to `/services` heard the same two regions change names. The
+  filter row listed its five buttons by hand, so a fifth
+  `ServiceCategory` would have had no door and nothing would have
+  failed; it is built from `services` through a
+  `Record<ServiceCategory, string>`, which makes a new category a type
+  error at the point somebody has to name it. And work cards showed a
+  free-text tag and never their category, so pressing "Websites"
+  narrowed the grid with nothing on screen confirming what it had
+  narrowed *to*.
+
+  **`.menubtn` is shown at every width here, which inverts
+  `globals.css`'s rule and is deliberate.** Elsewhere it is hidden above
+  860 because the bar carries the full link row there. This bar's row
+  carries four doors and its menu carries seven, so hiding it put the
+  desktop in the same position the 390px bar was once in. Two ways to
+  four of the places beats one way to four of the seven.
+
+- **Dec 6, 2026: the site check is back on the homepage, at Meg's word,
+  and putting it there found two things worth more than the section.**
+  The AI Studio design has no equivalent, so `SiteCheckBand` dropped off
+  `/` when that design went live and lived only at `/lab/stage-home`.
+  It is a working tool a visitor points at their own site, which is the
+  strongest form of this file's "show the work" rule: not a picture of
+  something built, something they use.
+
+  **`SiteCheckBand` is reused, never reimplemented.** Everything about
+  what it may *say* keeps one author, including that no finding is
+  invented and that Lighthouse's developer titles never reach a visitor.
+  `.std` supplies only the chrome, written from scratch rather than
+  inherited, because `app/home.css` styles the same class names for
+  `.stage` against different tokens.
+
+  **Seven `.sc-*` rules in `home.css` were unscoped, in a block whose own
+  comment opens "Every selector here is scoped `.stage`".** They worked
+  because the reset that forced the scoping only bites `p` and `h3`, and
+  those seven dress spans and an input. Nothing failed and nobody
+  looked. Mounting the component a second time is what surfaced it: the
+  band came up half wearing another design's clothes, which is the
+  half-converted failure recorded above. **A stale claim in a comment is
+  this file's commonest bug, and it is cheapest to find the day somebody
+  relies on the claim.**
+
+  **`siteCheckConfigured()` was called inside `StudioHome`, which is
+  `"use client"`.** `process.env.PAGESPEED_API_KEY` does not exist in a
+  browser bundle, so the gate returned false on every render and the
+  section Meg had just asked for silently never appeared. The build was
+  clean, types passed, no test could see it, and it was found by looking
+  at the page. It is read in `app/page.tsx` and passed down as a
+  boolean.
+
+  Two things to take from that. **It failed closed, which is luck rather
+  than design**: the same mistake on a gate that opens on a missing
+  value would have put a form onto a page that cannot answer it, which
+  is exactly what `siteCheckConfigured` exists to prevent. And a gate
+  whose answer depends on a secret belongs on the server, so the client
+  learns whether a feature is available and nothing about the key.
+
+- **Dec 6, 2026: CI was red on #196 for two pushes while the suite passed
+  locally, and the reason is structural rather than a flake.** GitHub
+  Actions tests the **merge** of `main` and the branch, not the branch.
+  `main` had taken #195, a Lighthouse 13 fix whose test drives the site
+  check band on `/` — the one route this branch had just moved it off.
+  Neither side was wrong alone, and both were green alone.
+
+  **A green local suite says nothing about a branch whose base has
+  moved.** Merge the base in and re-run before believing a local pass,
+  and read a CI failure against the merge rather than against the diff.
 - **Motion is a design decision, not a rule set.** Nov 30, 2026: this was four
   bullets prescribing which properties may animate, how many milliseconds each
   kind of transition gets, one easing curve for the whole site, and that

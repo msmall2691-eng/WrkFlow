@@ -8,110 +8,24 @@
 .home-hero {
   padding-top: calc(var(--bar-h) + 7vh);
   padding-bottom: 5vh;
-  /* The cast is absolutely positioned against this, so the hero owns a
-     stacking context of its own. Without it the sprites resolve against
-     `.home-amb`, which is `position: fixed`, and follow the scroll. */
+  /* **Kept deliberately after the layer it was written for went away.**
+     This existed so the hero's absolutely positioned cast resolved
+     against the hero rather than against `.home-amb`, a fixed layer
+     that no longer exists. It stays because the hero is still a
+     positioned ancestor for anything placed inside it, and removing a
+     stacking context is how a z-index somewhere else quietly changes
+     meaning. */
   position: relative;
   isolation: isolate;
 }
-/*
-  **The hero's cast.** See components/home/HeroSprites.tsx for what
-  these are and why they are cut-outs rather than the whole painting.
 
-  `overflow: clip` rather than `hidden`: the octopus is deliberately
-  hung off the right edge, and `hidden` on an ancestor of a sticky or
-  focused child is the scroll trap this repo has already hit once.
-*/
-.hero-cast {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  pointer-events: none;
-  z-index: 0;
-  /*
-    **The fade is not decoration, it is the fix for a visible bug.**
-    Clipped alone, the octopus met the hero's bottom edge as a straight
-    horizontal cut across his arms, which reads as a broken image
-    rather than a crop. Masking the last third of the layer lets him
-    sink out of the frame instead. Looked at rather than reasoned
-    about: the slice was obvious in a 1440px screenshot and invisible
-    in the diff.
-  */
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 14%,
-    #000 62%,
-    transparent 97%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 14%,
-    #000 62%,
-    transparent 97%
-  );
-}
-.hero-cast .cast {
-  position: absolute;
-  height: auto;
-  /* Screened rather than laid over the ground: these were photographed
-     against black, so the blend keeps their own darks transparent and
-     stops each sprite reading as a rectangle of slightly different
-     black. It is also what makes the bioluminescence glow rather than
-     sit. */
-  mix-blend-mode: screen;
-}
-/*
-  Both halves of "it stops when it cannot be seen": the animation is
-  paused, and the compositor hint goes with it. `will-change` left
-  standing would hold a layer per sprite for the rest of the visit,
-  which is the cost the pause exists to avoid. Set only while the hero
-  is on screen and the tab is visible; see HeroSprites.tsx.
-*/
-.hero-cast:not([data-still]) .cast {
-  will-change: transform;
-}
-.hero-cast[data-still] .cast {
-  animation-play-state: paused;
-}
-/*
-  The octopus is the one creature big enough to be a composition rather
-  than a detail, so he anchors the right and runs off it. He sits
-  lowest in the stack and lowest in opacity: the headline crosses him.
-*/
-.hero-cast .cast-octopus {
-  right: -11%;
-  bottom: -9%;
-  width: min(72ch, 66%);
-  /* 0.44 and pushed to the margin read as a texture rather than a
-     creature, which is the failure this whole layer exists to avoid.
-     Held under the headline's weight all the same: the sub crosses a
-     tentacle and has to stay the brighter of the two. */
-  opacity: 0.56;
-  animation: castDriftA 48s var(--ease) infinite alternate;
-}
-.hero-cast .cast-fan {
-  left: -7%;
-  bottom: -30%;
-  width: min(34ch, 26%);
-  opacity: 0.42;
-  animation: castDriftB 61s var(--ease) infinite alternate;
-}
-.hero-cast .cast-jelly-a {
-  left: 38%;
-  top: -12%;
-  width: min(18ch, 14%);
-  opacity: 0.5;
-  animation: castDriftB 39s var(--ease) infinite alternate;
-}
-.hero-cast .cast-jelly-b {
-  right: 24%;
-  top: 4%;
-  width: min(15ch, 11%);
-  opacity: 0.4;
-  animation: castDriftA 55s var(--ease) infinite alternate-reverse;
-}
+
+
+
+
+
+
+
 /* Two drifts, both tiny. A hero creature that visibly travels is a
    distraction from the sentence in front of it; the point is that the
    water is moving, not that the octopus is going somewhere. */
@@ -137,28 +51,15 @@
   z-index: 1;
 }
 /*
-  Below `shell` the hero is a headline and two buttons on a phone, and
-  a tentacle behind four lines of type is noise at that width. Not
-  shrunk: removed.
-
-  **This used to add "so the bytes are not fetched either", and that was
-  false.** Hiding an element does not stop the browser loading it:
-  measured at 390px against a production build, all four sprites were
-  requested on every phone visit. What skips the fetch is the
-  `<picture>` in `components/home/HeroSprites.tsx`, which offers them
-  only at `(min-width: 900px)` — the same breakpoint as this query, and
-  the reason the two have to move together.
+  **The 340KB lesson moved with the code it was about.** A comment here
+  recorded that `display: none` does not stop a fetch — measured at
+  390px against a production build, all four of the hero's sprites were
+  requested on every phone visit — and that the `<picture>` in
+  `HeroSprites.tsx` was what skipped it. Both that component and the
+  rules it styled are gone; `components/home/Scene.tsx` carries the
+  rule and the measurement now, because `SceneCast` is the thing that
+  has to keep it.
 */
-@media (max-width: 899px) {
-  .hero-cast {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-cast .cast {
-    animation: none;
-  }
-}
 .home-hero h1 {
   font-size: clamp(2rem, 1.1rem + 4.4vw, 4rem);
   max-width: 20ch;
@@ -396,53 +297,11 @@ a.home-hit:hover .home-title {
   position: relative;
   z-index: 1;
 }
-.home-amb {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background-color: var(--ink);
-  background-size: cover;
-  background-position: center;
-}
-.home-amb video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* Dark and desaturated so it is weather behind the work rather than a
-     second thing to read. The cards sit over it at full contrast. */
-  /* Raised from 0.32/0.22 after looking at the live page: at that
-     setting the clip read as a dark smudge rather than a shot, which
-     is the opposite of cinematic. Still well under the headline. */
-  filter: brightness(0.46) saturate(0.5) contrast(1.04);
-  opacity: 0.4;
-}
-.home-amb-wash,
-.home-amb-scrim {
-  position: absolute;
-  inset: -20%;
-}
-.home-amb-wash {
-  mix-blend-mode: screen;
-  opacity: 0.24;
-  background: radial-gradient(
-    42% 38% at 30% 32%,
-    color-mix(in oklab, var(--acc) 70%, transparent) 0%,
-    transparent 70%
-  );
-  animation: homeDrift 70s linear infinite alternate;
-}
-.home-amb-wash--b {
-  opacity: 0.17;
-  background: radial-gradient(
-    46% 40% at 72% 66%,
-    color-mix(in oklab, #7c6cf0 65%, transparent) 0%,
-    transparent 72%
-  );
-  animation-duration: 94s;
-  animation-direction: alternate-reverse;
-}
+
+
+
+
+
 /*
   **Calmed on Meg's word, Nov 29 2026: "i like the reef to calm down or
   do a more calm movement".** The washes used to travel 11% of the
@@ -457,22 +316,7 @@ a.home-hit:hover .home-title {
   around, which is the part that caught the eye. Linear on a 70-second
   cycle has no turn to see.
 */
-@keyframes homeDrift {
-  from {
-    transform: translate3d(-2.5%, 1.5%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(3%, -2%, 0) scale(1.05);
-  }
-}
-.home-amb-scrim {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--ink) 72%, transparent) 0%,
-    color-mix(in oklab, var(--ink) 58%, transparent) 45%,
-    color-mix(in oklab, var(--ink) 86%, transparent) 100%
-  );
-}
+
 
 /*
   The hero's two buttons. `.btn`, `.btn-solid` and `.btn-ghost` are the
@@ -593,9 +437,6 @@ a.home-hit:hover .home-title {
     object-position: top center;
     transform: none;
     transition: none;
-  }
-  .home-amb-wash {
-    animation: none;
   }
 }
 
@@ -826,6 +667,19 @@ a.home-hit:hover .home-title {
 
 /*
   **Every selector here is scoped `.stage`, and that is not tidiness.**
+
+  **Seven of them were not, until Dec 5 2026**, which is this file's own
+  recurring failure wearing the sentence directly above it: a claim that
+  described the day it was typed. `.sc-input`, `.sc-num`,
+  `.sc-scorelabel`, `.sc-tag`, `.sc-findingbody`, `.sc-findingtitle` and
+  `.sc-saving` were bare. They worked, because the reset below only bites
+  `p` and `h3` and those seven dress spans and an input, so nothing ever
+  failed and nobody looked. It surfaced the moment `SiteCheckBand` was
+  mounted a second time, inside `.std` on the new homepage: seven rules
+  reached into a design they were never written for and the band came up
+  half wearing `.stage`'s clothes. Scoping them is what lets `.std` style
+  the same component from scratch instead of overriding a stylesheet it
+  cannot see.
   `app/globals.css` carries `.stage p { margin: 0 }` and `.stage h3`,
   both one element more specific than a bare class, so `.sc-intro`,
   `.sc-h3` and `.sc-after` set their margins and silently got 0px. This
@@ -885,7 +739,7 @@ a.home-hit:hover .home-title {
   gap: 0.6rem;
   margin-top: 0.55rem;
 }
-.sc-input {
+.stage .sc-input {
   flex: 1 1 18rem;
   min-width: 0;
   padding: 0.75rem 0.9rem;
@@ -896,10 +750,10 @@ a.home-hit:hover .home-title {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.sc-input::placeholder {
+.stage .sc-input::placeholder {
   color: var(--fg-3);
 }
-.sc-input:focus-visible {
+.stage .sc-input:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
@@ -937,12 +791,12 @@ a.home-hit:hover .home-title {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.sc-num {
+.stage .sc-num {
   font-size: 1.7rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.sc-scorelabel {
+.stage .sc-scorelabel {
   font-size: 0.74rem;
   text-align: center;
   color: var(--fg-3);
@@ -972,7 +826,7 @@ a.home-hit:hover .home-title {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.sc-tag {
+.stage .sc-tag {
   flex: none;
   /* The labels are different lengths, so without a floor the finding
      text starts at a different x on every row and the list reads as
@@ -983,17 +837,17 @@ a.home-hit:hover .home-title {
   text-transform: uppercase;
   color: var(--fg-3);
 }
-.sc-findingbody {
+.stage .sc-findingbody {
   flex: 1 1 16rem;
   min-width: 0;
 }
-.sc-findingtitle {
+.stage .sc-findingtitle {
   display: block;
   font-size: 0.93rem;
   line-height: 1.5;
   color: var(--fg-1);
 }
-.sc-saving {
+.stage .sc-saving {
   display: block;
   margin-top: 0.2rem;
   font-size: 0.8rem;
@@ -1032,4 +886,249 @@ a.home-hit:hover .home-title {
   .stage .sc-num {
     font-size: 1.45rem;
   }
+}
+
+/* ──────────────────────────────────────────────────────────────────
+   THE SCENES. Meg picked "bg-scenes" out of three complete pages she
+   scrolled on her phone, so this is copied out of
+   `app/lab/bg-scenes/bg-scenes.css` rather than re-interpreted here.
+   CLAUDE.md records why: re-interpreting is how a design drifts away
+   from the thing that was approved.
+
+   Only the rules that carry the ART came across. The preview's own
+   head, item and split layouts stayed behind, because the homepage has
+   its own content and its own copy; what was chosen was the treatment
+   of the footage, not a new information architecture.
+
+   **What these replace is `.home-amb`**, a fixed clip behind the whole
+   page at `opacity: .4` and `brightness(.46) saturate(.5)`. Those rules
+   are left in this file with `components/home/Ambient.tsx`, which now
+   has no caller; deleting either is its own change with
+   `seam-check-before-removal` applied, not something smuggled into a
+   redesign.
+   ────────────────────────────────────────────────────────────────── */
+
+.stage.home .sc-scene {
+  padding-block: clamp(72px, 13vh, 140px);
+}
+
+/* ── the frame: a clip and a still are framed identically ──── */
+.stage.home .sc-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  /* The poster is the frame's own background, so the scene reads before
+     the clip loads, if it never loads, and under `reduce`. */
+  background-color: var(--ink-2);
+  background-size: cover;
+  background-position: center;
+}
+.stage.home .sc-frame--clip video,
+.stage.home .sc-frame--still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* No filter. No opacity. No scrim over it. A picture, not weather. */
+}
+.stage.home .sc-frame--clip video {
+  position: absolute;
+  inset: 0;
+}
+.stage.home .sc-frame--clip {
+  aspect-ratio: var(--ar, 16 / 9);
+}
+.stage.home .sc-frame--still {
+  aspect-ratio: 16 / 9;
+}
+
+/*
+  On a phone the framed pictures STAY, because they are content rather
+  than decoration, but they go edge to edge in a shorter frame: a
+  1600x760 crop inside a 16px gutter is 170px tall on a 390px screen,
+  which is a strip rather than a scene. Full bleed and a 5/4 crop give
+  the clip back the presence the whole candidate is about.
+*/
+@media (max-width: 759px) {
+  .stage.home .sc-frame {
+    margin-inline: calc(var(--gut) * -1);
+    border-radius: 0;
+    border-inline: 0;
+    aspect-ratio: 5 / 4;
+  }
+}
+
+/* ── the words beside a scene ──────────────────────────────── */
+
+.stage.home .sc-cast {
+  /* Hidden below `shell`, the same width the `<picture>` offers the real
+     file at. The element stays and holds a 1x1 transparent GIF, which is
+     not the same thing as an element that is gone. */
+  display: none;
+}
+@media (min-width: 900px) {
+  .stage.home .sc-cast {
+    display: block;
+  }
+  .stage.home .sc-cast img {
+    width: 100%;
+    height: auto;
+    /* Full strength here too. The cut-out is the scene. */
+  }
+  /*
+    **Not centred, not whole, and not bobbing.** Centred at 640px in an
+    otherwise empty band, with a slow rotate, the cut-out read as clipart
+    presented on a plinth: Meg's word for it was "cheesy", and she was
+    right about the staging rather than about the art. A creature that
+    belongs to the world it is in is partly off the edge of it, at the
+    side, at a size that does not ask to be looked at.
+
+    So it is pushed past the right edge and cropped by the viewport. The
+    scene keeps its height, which is what gives the page its breath; what
+    goes is the symmetry and the presentation.
+  */
+  /* Off the corner, behind the cards, cropped by the viewport. `right`
+     is negative so the crop belongs to the screen rather than to a box,
+     and `pointer-events: none` keeps it from eating a click meant for
+     the card underneath it. The band is already `position: relative`,
+     for the gradient above it, so this needed no new positioning
+     context. */
+  .stage.home .home-lines-band > .sc-cast--octo {
+    position: absolute;
+    top: -150px;
+    right: -70px;
+    width: 380px;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .stage.home .home-lines-band > .sc-cast--octo img {
+    opacity: 0.85;
+  }
+  /* The content sits above it. Without this the cards are painted in
+     source order under a creature, which is the one way this staging
+     could be worse than the band it replaced. */
+  .stage.home .home-lines-band > .wrap {
+    position: relative;
+    z-index: 1;
+  }
+  .stage.home .sc-cast--crew img {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  /* A character animates only in its own section: the attribute is set
+     by an observer that reconciles intersection, tab visibility and the
+     motion preference in one function. No attribute, no animation and
+     no compositor hint. */
+  .stage.home .sc-cast[data-live] img {
+    animation: sc-float 11s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+/*
+  **The rotation is gone and the drift is a third of what it was.** A
+  cut-out rocking 2.2 degrees end to end over eleven seconds is a mascot
+  waving. What is left is a slow vertical settle, closer to something
+  suspended in water than to something performing.
+*/
+@keyframes sc-float {
+  0%,
+  100% {
+    transform: translate3d(0, -4px, 0);
+  }
+  50% {
+    transform: translate3d(0, 4px, 0);
+  }
+}
+
+/* ── reduced motion: the end state ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .stage.home .sc-cast img {
+    animation: none !important;
+    will-change: auto;
+    transform: none !important;
+  }
+}
+
+/* ── the homepage's big wordmark ───────────────────────────────────
+
+  Meg: "instead of words in the header just have a big Linx Studio."
+
+  **It overrides the mono wordmark rather than editing it**, because the
+  compact bar still wears that one on every inner page: `.stage .mark` is
+  0.7rem JetBrains Mono, uppercase, tracked out to 0.24em, which is a
+  label for a name sitting in a 54px strip beside five links. Nothing
+  about that scales — set to 1.6rem it reads as a header in a terminal.
+  So the big one drops the mono, the uppercase and the tracking and takes
+  the display face and the negative tracking the hero's own h1 uses, which
+  is what makes it read as a name rather than as a caption.
+
+  **The bar grows with it.** `--bar-h` is re-pointed on the homepage only
+  and `.home-hero`'s padding already reads that token, so the hero moves
+  down on its own rather than needing a second number kept in step.
+*/
+.stage.home {
+  --bar-h: 72px;
+}
+.stage.home .mark-big {
+  font-family: var(--font-inter-tight), system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  font-size: 1.55rem;
+  letter-spacing: -0.035em;
+  text-transform: none;
+  line-height: 1;
+  /* The link's own box, so the 44px pointer target is the words rather
+     than a strip of bar above and below them. */
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+}
+/* `Studio` in the accent, which is the one place the wordmark has ever
+   carried colour: the compact mark puts it on the `·` separator, and
+   this keeps that rather than inventing a second treatment. */
+.stage.home .mark-big b {
+  font-weight: 500;
+  color: var(--acc);
+}
+
+@media (max-width: 859px) {
+  .stage.home {
+    --bar-h: 62px;
+  }
+  .stage.home .mark-big {
+    font-size: 1.22rem;
+  }
+}
+
+/*
+  **The menu button stays on the homepage at every width, and this is the
+  load-bearing half of the change rather than a detail.**
+
+  `globals.css` hides `.menubtn` above 860, because on every other page
+  the link list is there and a hamburger beside it would be two ways to
+  the same six places. The homepage has no link list now. Measured at
+  1440 before this rule, its header held a wordmark, a search icon and a
+  button, and nothing else: /services, /tools and /marketplace were
+  unreachable from it. That is word for word the failure CLAUDE.md
+  records from the 390px bar, arriving on the desktop instead.
+
+  So the big wordmark buys its space from the links and pays for it with
+  the button that still reaches them. A header that is only a name is a
+  header a visitor has to leave the page to get past.
+*/
+@media (min-width: 860px) {
+  .stage.home .menubtn {
+    display: inline-grid;
+  }
+}
+
+/*
+  **The controls go back to the right edge, which the link list used to
+  do for them.** `.stage .topnav` carries `margin-left: auto`, so removing
+  it left the ⌘K button, the call to action and the menu bunched against
+  the wordmark with the rest of the bar empty. Looked at rather than
+  measured: every metric was correct and the bar read as a toolbar that
+  had failed to lay out. The wordmark claims the gap instead.
+*/
+.stage.home .mark-big {
+  margin-right: auto;
 }

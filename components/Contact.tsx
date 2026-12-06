@@ -46,7 +46,7 @@ export default function Contact({
   askIndustry = false,
 }: {
   /** "stage" is the approved homepage; "panel" is every other page. */
-  variant?: "panel" | "stage";
+  variant?: "panel" | "stage" | "studio";
   /**
    * Ask which kind of business this is (see `contactIndustries`).
    *
@@ -172,6 +172,72 @@ export default function Contact({
     }
   }
 
+  /*
+    The ported AI Studio homepage's shell. Third shell, same form: the
+    fields come from `EnquiryBody`, so this cannot drift away from what
+    the other two collect.
+
+    It exists because the port's first cut linked to /contact instead of
+    embedding the form, which read as a small thing and was not: the live
+    homepage converts in place, and three smoke tests about a form
+    submitting had no form to submit. A homepage that sends somebody to
+    another page to say hello is a homepage that loses the ones who do not
+    go.
+
+    The class names are the plain ones `EnquiryBody` uses, styled under
+    `.std` at the foot of `app/studio.css`.
+  */
+  if (variant === "studio") {
+    return (
+      <section className="rule" id="contact">
+        <div className="wrap">
+          <div className="head">
+            <div>
+              <p className="eyebrow">
+                Contact <span className="dot">·</span> Direct to Meg
+              </p>
+              <h2>{founderCta.headline}</h2>
+            </div>
+            <p className="lede">{founderCta.body}</p>
+          </div>
+
+          <div className="std-contact">
+            <div className="card">
+              <div className="card-body">
+                <EnquiryBody
+                  status={status}
+                  setStatus={setStatus}
+                  handleSubmit={handleSubmit}
+                  offer={offer}
+                  message={message}
+                  setMessage={setMessage}
+                  error={error}
+                  challengeNonce={challengeNonce}
+                />
+              </div>
+            </div>
+
+            <aside className="card">
+              <div className="card-body">
+                <p className="mono">REACH THE STUDIO DIRECTLY</p>
+                <p className="std-reach">
+                  <a href="mailto:contact@mlinx.studio">contact@mlinx.studio</a>
+                </p>
+                <p className="lede">
+                  <a href="tel:+12074329492">(207) 432-9492</a>
+                </p>
+                <p className="lede std-where">{homeHero.location}</p>
+                <div className="card-foot">
+                  <span>{homeBands.start.note}</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (variant === "stage") {
     return (
       <section className="start" id="contact">
@@ -293,121 +359,16 @@ export default function Contact({
               scrolls to them.
             */}
             <div className="swap" data-reveal="" style={delay(0.1)}>
-              {status === "success" ? (
-                <div className="sent">
-                  <div className="sent-tick" aria-hidden="true">
-                    ✓
-                  </div>
-                  <h3>Got it.</h3>
-                  <p>Every message is read personally, with a reply within a day.</p>
-                  <button
-                    type="button"
-                    onClick={() => setStatus("idle")}
-                    className="tlink"
-                  >
-                    Send another{" "}
-                    <span className="arw" aria-hidden="true">
-                      →
-                    </span>
-                  </button>
-                </div>
-              ) : (
-                <form
-                  className="form"
-                  onSubmit={handleSubmit}
-                  noValidate
-                >
-                  {/* Honeypot — hidden from humans, catches bots. */}
-                  <div className="hidden" aria-hidden="true">
-                    <label htmlFor="botField">Do not fill this field</label>
-                    <input
-                      id="botField"
-                      name="botField"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                    />
-                  </div>
-
-                  {/* Which CTA produced this enquiry — travels with the email
-                      so an offer can be told from an idle click. */}
-                  {offer && <input type="hidden" name="offer" value={offer} />}
-
-                  <div className="field">
-                    <label htmlFor="name">Name</label>
-                    <input id="name" name="name" type="text" required autoComplete="name" />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="email">Email</label>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="company">Company · optional</label>
-                    <input
-                      id="company"
-                      name="company"
-                      type="text"
-                      autoComplete="organization"
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="phone">Phone · optional</label>
-                    <input id="phone" name="phone" type="tel" autoComplete="tel" />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="message">
-                      What you use now, and where it gets stuck
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      required
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="What tools do you use? What are you entering by hand, tracking in spreadsheets, or wishing your website could do?"
-                    />
-                  </div>
-
-                  {status === "error" && (
-                    <p role="alert" className="form-alert">
-                      {error}
-                    </p>
-                  )}
-
-                  {/* Renders nothing until the Turnstile keys are set. It
-                      writes its token into this form as a hidden input, which
-                      the FormData payload above picks up unchanged. */}
-                  <TurnstileWidget resetSignal={challengeNonce} />
-
-                  <div className="form-foot">
-                    <button
-                      className="btn btn-solid"
-                      type="submit"
-                      disabled={status === "submitting"}
-                    >
-                      {status === "submitting" ? "Sending…" : founderCta.buttonLabel}
-                      {status !== "submitting" && (
-                        <span className="arw" aria-hidden="true">
-                          →
-                        </span>
-                      )}
-                    </button>
-                    <span className="form-note">{homeBands.start.note}</span>
-                  </div>
-
-                  <p className="form-fine">
-                    Your details are used to reply to you, and for nothing else.
-                    They are never sold or shared. See the{" "}
-                    <a href="/privacy">Privacy Policy</a>.
-                  </p>
-                </form>
-              )}
+              <EnquiryBody
+                status={status}
+                setStatus={setStatus}
+                handleSubmit={handleSubmit}
+                offer={offer}
+                message={message}
+                setMessage={setMessage}
+                error={error}
+                challengeNonce={challengeNonce}
+              />
             </div>
           </div>
         </div>
@@ -677,6 +638,163 @@ export default function Contact({
   );
 }
 
+/*
+  The enquiry form itself, shared by every shell.
+
+  **Extracted on 2026-12-05 rather than copied.** The file's own note
+  above defends two SHELLS rather than variant-driven class names, and
+  that still holds: a shell is chrome, and three of them is fine. The
+  fields are not chrome. A third shell with its own copy of the field
+  list is two places that can disagree about what the form collects,
+  and the one that falls behind is the one nobody is looking at.
+
+  The class names are deliberately plain (`form`, `field`, `form-foot`)
+  so each shell styles them in its own scope: `.stage` already does,
+  and `.std` does at the foot of `app/studio.css`.
+
+  The extraction was verified by the suite that already covers this
+  form on the live homepage: submit, failed submit, and the
+  confirmation being visible rather than merely mounted.
+*/
+function EnquiryBody({
+  status,
+  setStatus,
+  handleSubmit,
+  offer,
+  message,
+  setMessage,
+  error,
+  challengeNonce,
+}: {
+  status: Status;
+  setStatus: (s: Status) => void;
+  handleSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+  offer: OfferKey | null;
+  message: string;
+  setMessage: (v: string) => void;
+  error: string | null;
+  challengeNonce: number;
+}) {
+  return (
+    <>
+      {status === "success" ? (
+        <div className="sent">
+          <div className="sent-tick" aria-hidden="true">
+            ✓
+          </div>
+          <h3>Got it.</h3>
+          <p>Every message is read personally, with a reply within a day.</p>
+          <button
+            type="button"
+            onClick={() => setStatus("idle")}
+            className="tlink"
+          >
+            Send another{" "}
+            <span className="arw" aria-hidden="true">
+              →
+            </span>
+          </button>
+        </div>
+      ) : (
+        <form
+          className="form"
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          {/* Honeypot — hidden from humans, catches bots. */}
+          <div className="hidden" aria-hidden="true">
+            <label htmlFor="botField">Do not fill this field</label>
+            <input
+              id="botField"
+              name="botField"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+
+          {/* Which CTA produced this enquiry — travels with the email
+              so an offer can be told from an idle click. */}
+          {offer && <input type="hidden" name="offer" value={offer} />}
+
+          <div className="field">
+            <label htmlFor="name">Name</label>
+            <input id="name" name="name" type="text" required autoComplete="name" />
+          </div>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="company">Company · optional</label>
+            <input
+              id="company"
+              name="company"
+              type="text"
+              autoComplete="organization"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="phone">Phone · optional</label>
+            <input id="phone" name="phone" type="tel" autoComplete="tel" />
+          </div>
+          <div className="field">
+            <label htmlFor="message">
+              What you use now, and where it gets stuck
+            </label>
+            <textarea
+              id="message"
+              name="message"
+              required
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="What tools do you use? What are you entering by hand, tracking in spreadsheets, or wishing your website could do?"
+            />
+          </div>
+
+          {status === "error" && (
+            <p role="alert" className="form-alert">
+              {error}
+            </p>
+          )}
+
+          {/* Renders nothing until the Turnstile keys are set. It
+              writes its token into this form as a hidden input, which
+              the FormData payload above picks up unchanged. */}
+          <TurnstileWidget resetSignal={challengeNonce} />
+
+          <div className="form-foot">
+            <button
+              className="btn btn-solid"
+              type="submit"
+              disabled={status === "submitting"}
+            >
+              {status === "submitting" ? "Sending…" : founderCta.buttonLabel}
+              {status !== "submitting" && (
+                <span className="arw" aria-hidden="true">
+                  →
+                </span>
+              )}
+            </button>
+            <span className="form-note">{homeBands.start.note}</span>
+          </div>
+
+          <p className="form-fine">
+            Your details are used to reply to you, and for nothing else.
+            They are never sold or shared. See the{" "}
+            <a href="/privacy">Privacy Policy</a>.
+          </p>
+        </form>
+      )}
+    </>
+  );
+}
 function SuccessPanel({ onReset }: { onReset: () => void }) {
   return (
     <div className="rounded-2xl border border-signal/30 bg-signal/[0.06] p-8 md:p-10">

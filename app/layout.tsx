@@ -111,6 +111,40 @@ const interTight = localFont({
   adjustFontFallback: "Arial",
 });
 
+/*
+  Bricolage Grotesque — the display face of the design Meg built in Google
+  AI Studio and asked to be ported. The headline look depends on it: it is
+  an optical-size grotesque whose heavy weights tighten far more than Inter
+  Tight's, which is why "Websites, software & systems you truly own." reads
+  as a poster there and as ordinary UI text if substituted.
+
+  Self-hosted like every other face here, and for the comment above's
+  reason rather than by preference: `next/font/google` fetches at BUILD
+  time, which put a network call in the build and failed it twice on
+  unrelated branches. This is the same latin subset Google serves, fetched
+  once by hand and committed. One variable file carries 200 to 800.
+*/
+const bricolage = localFont({
+  src: "./fonts/bricolage-grotesque-latin.woff2",
+  weight: "200 800",
+  style: "normal",
+  variable: "--font-bricolage",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
+
+/* Plus Jakarta Sans — the same design's body face, self-hosted for the
+   same reason. Body text is most of the page, and substituting Inter
+   here is the drift the port is written to avoid. */
+const jakarta = localFont({
+  src: "./fonts/plus-jakarta-sans-latin.woff2",
+  weight: "200 800",
+  style: "normal",
+  variable: "--font-jakarta",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
+
 const DESCRIPTION =
   "Websites, custom CRMs, platform setup, data migration and integrations for small businesses. Improve the tools you use or build what is missing. Based in Maine, clients anywhere.";
 
@@ -197,7 +231,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-fog={fog ? "1" : undefined}
-      className={`${spaceGrotesk.variable} ${inter.variable} ${interTight.variable} ${jetbrainsMono.variable} ${fraunces.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${interTight.variable} ${bricolage.variable} ${jakarta.variable} ${jetbrainsMono.variable} ${fraunces.variable}`}
     >
       <body>
         {/*
