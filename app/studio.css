@@ -865,3 +865,126 @@
   align-items: center;
   min-height: 24px;
 }
+
+/* ---------- site check ---------- */
+
+/*
+  **The site-check band's chrome in this design's own idiom.**
+
+  `components/home/SiteCheckBand.tsx` is reused rather than rebuilt, so
+  everything about what the band may *say* has one author. What is here
+  is only how it looks inside `.std`: the same card, hairline, mono and
+  cyan the rest of this page uses.
+
+  **Written from scratch rather than inherited**, because `app/home.css`
+  styles the same classes for `.stage` against different tokens, and a
+  band half-wearing another design's clothes is the half-converted
+  failure CLAUDE.md records from the `.cp-inner` pass. Seven rules there
+  were unscoped and did exactly that until they were scoped on Dec 5;
+  the note in that file carries the account.
+
+  **The three score colours are deliberately not tokens**, which is the
+  one rule carried over verbatim from the `.stage` block: green, amber
+  and red are Lighthouse's own bands and a visitor reads them against
+  the scores they have seen in Chrome. `SiteCheckBand` sets them inline
+  from `components/SiteCheck.tsx`'s values, so the two readings of one
+  audit cannot disagree.
+*/
+.std .sc-card { padding: 26px; }
+
+.std .sc-label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.std .sc-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.std .sc-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--hair);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  font: inherit;
+}
+.std .sc-input::placeholder { color: var(--muted); }
+.std .sc-input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.std .sc-note { margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+.std .sc-error { margin-top: 12px; font-size: 0.86rem; color: rgb(248, 113, 113); }
+
+/*
+  The rule above the result separates it from the form, and `:first-child`
+  is doing real work: `SiteCheckBand` unmounts the form at `done`, so
+  without it the card opened with a hairline across the top and nothing
+  above it. Only visible by looking, which is why it was.
+*/
+.std .sc-result { margin-top: 24px; border-top: 1px solid var(--hair); padding-top: 22px; }
+.std .sc-result:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+.std .sc-resulturl {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.std .sc-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 30px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.std .sc-score { display: flex; align-items: baseline; gap: 8px; }
+.std .sc-num { font-size: 1.7rem; font-weight: 700; line-height: 1; }
+.std .sc-scorelabel {
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.std .sc-h3 {
+  margin: 26px 0 12px;
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.std .sc-findings { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.std .sc-finding {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.std .sc-tag {
+  flex: none;
+  align-self: flex-start;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+.std .sc-findingbody { flex: 1 1 240px; min-width: 0; }
+.std .sc-findingtitle { display: block; color: var(--ink); font-size: 0.93rem; }
+.std .sc-saving { display: block; margin-top: 3px; font-size: 0.8rem; color: var(--muted); }
+
+.std .sc-clean { margin-top: 14px; color: var(--muted); }
+.std .sc-after { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.std .sc-result .sc-note { margin-top: 16px; }

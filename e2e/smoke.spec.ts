@@ -4603,7 +4603,7 @@ test("the homepage check reports what Lighthouse measured, and opens one door", 
     route.fulfill({ json: LIGHTHOUSE_FIXTURE }),
   );
 
-  await page.goto(STAGE_HOME);
+  await page.goto("/");
 
   const band = page.locator("#check");
   await expect(band, "the band renders when a key is configured").toBeVisible();
@@ -4651,7 +4651,7 @@ test("the check claims no outcome it cannot measure", async ({ page }) => {
   await page.route("**/api/site-check**", (route) =>
     route.fulfill({ json: LIGHTHOUSE_FIXTURE }),
   );
-  await page.goto(STAGE_HOME);
+  await page.goto("/");
   const band = page.locator("#check");
   await band.locator("#sc-url").fill("example.com");
   await band.getByRole("button", { name: /check my site/i }).click();
@@ -4731,17 +4731,13 @@ test("real Lighthouse output is turned into plain English, not developer titles"
       },
     }),
   );
-  /* **`/lab/stage-home`, because the check band moved there with the
-     homepage swap on Dec 5**, the same day this test landed on `main`
-     from #195. The half above is the part that broke in production and
-     it asks `findingsFrom` directly, so it is unaffected; the half
-     below drives `SiteCheckBand`, which the AI Studio homepage does not
-     carry. Re-pointed rather than dropped, for the reason the fifteen
-     other component tests here were: a rename reaching a visitor as
-     "Forced reflow" is a bug wherever the band is mounted. Whether the
-     new homepage should carry a site check at all is a product question
-     for Meg, not one this test gets to answer by failing. */
-  await page.goto(STAGE_HOME);
+  /* Back on `/`. This briefly pointed at `/lab/stage-home`, during the
+     hours between the AI Studio design becoming the homepage (which
+     dropped the band) and Meg asking for the band back. The homepage is
+     where a visitor meets it, so that is where the promise is asserted;
+     `/lab/stage-home` still renders its own copy and is not covered
+     here, which is right for a lab route holding a retired design. */
+  await page.goto("/");
   const band = page.locator("#check");
   await band.locator("#sc-url").fill("example.com");
   await band.getByRole("button", { name: /check my site/i }).click();

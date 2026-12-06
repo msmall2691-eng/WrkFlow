@@ -1,4 +1,5 @@
 import StudioHome from "@/components/studio/StudioHome";
+import { siteCheckConfigured } from "@/lib/siteFindings";
 import "./studio.css";
 
 /*
@@ -39,6 +40,24 @@ import "./studio.css";
   `components/studio/StudioHome.tsx` and `ScopeBuilder.tsx`.
 */
 
+/*
+  **`siteCheckConfigured()` is read here and passed down, and the first
+  attempt read it inside `StudioHome`.** That component is `"use
+  client"`, and `process.env.PAGESPEED_API_KEY` does not exist in a
+  browser bundle (Next inlines only `NEXT_PUBLIC_*`), so the call
+  returned false on every render and the section Meg had just asked for
+  silently never appeared. Nothing errored and the build was clean; it
+  was found by looking at the page.
+
+  It failed closed, which is the lucky direction. The same mistake on a
+  gate that opens on a missing value would have put a form onto a page
+  that cannot answer it, which is the exact failure `siteCheckConfigured`
+  was written to prevent.
+
+  Reading it in this server component also keeps the answer a server
+  fact: the client is handed a boolean about whether the feature is
+  available, and nothing about the key.
+*/
 export default function Home() {
-  return <StudioHome />;
+  return <StudioHome siteCheckOn={siteCheckConfigured()} />;
 }

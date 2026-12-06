@@ -5,10 +5,12 @@ import Contact from "@/components/Contact";
 import { useMemo, useState } from "react";
 import FlipCard from "./FlipCard";
 import ScopeBuilder from "./ScopeBuilder";
+import SiteCheckBand from "@/components/home/SiteCheckBand";
 import StudioBand from "./StudioBand";
 import StudioClip from "./StudioClip";
 import {
   marketItems,
+  siteCheck,
   services,
   siteMenu,
   siteNav,
@@ -135,7 +137,14 @@ const FILTERS: { id: ServiceCategory | "all"; label: string }[] = [
   })),
 ];
 
-export default function StudioHome() {
+export default function StudioHome({
+  /* Whether a site check can run at all. Decided on the server in
+     `app/page.tsx`, which is the only place it can be: see the note
+     there. */
+  siteCheckOn = false,
+}: {
+  siteCheckOn?: boolean;
+}) {
   const [menu, setMenu] = useState(false);
   const [cut, setCut] = useState<string>(CUTS[0].id);
   const [filter, setFilter] = useState<ServiceCategory | "all">("all");
@@ -405,6 +414,54 @@ export default function StudioHome() {
             <ScopeBuilder />
           </div>
         </section>
+
+        {/*
+          **The site check, back on the homepage at Meg's word on Dec 5
+          2026.** The AI Studio design has no equivalent section, so it
+          dropped out when that design became the homepage and lived only
+          at `/lab/stage-home`. It is a working tool a contractor can
+          point at their own site and get a real Lighthouse score from,
+          which is this file's "show the work" rule in its strongest
+          form: not a picture of something built, something the visitor
+          uses.
+
+          It sits after the price list and before the work, because the
+          question it answers ("what is wrong with what I have") is the
+          one somebody has after seeing what things cost and before
+          being shown somebody else's projects.
+
+          **`siteCheckConfigured()` gates it, exactly as on the other
+          page.** Without a PageSpeed key the endpoint cannot answer, and
+          a form that always fails is worse than no form. The whole
+          section is absent rather than disabled, because a disabled
+          control is still a claim that the feature exists.
+
+          **The component is reused, not reimplemented.** Everything
+          about what it may say is in `SiteCheckBand` and
+          `lib/siteFindings.ts`, including that no finding is invented
+          and that Lighthouse's own developer titles never reach a
+          visitor. A second copy styled for this page would be a second
+          author on all of that. What `.std` supplies is the chrome.
+        */}
+        {siteCheckOn && (
+          <section id="check" className="rule">
+            <div className="wrap">
+              <div className="head">
+                <div>
+                  <p className="eyebrow">
+                    {siteCheck.eyebrow} <span className="dot">·</span> Real
+                    Lighthouse audit
+                  </p>
+                  <h2>{siteCheck.heading}</h2>
+                </div>
+                <p className="lede">{siteCheck.intro}</p>
+              </div>
+              <div className="card sc-card">
+                <SiteCheckBand />
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ---------- work ---------- */}
         <section id="work" className="rule">

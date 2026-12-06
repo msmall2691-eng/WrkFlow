@@ -667,6 +667,19 @@ a.home-hit:hover .home-title {
 
 /*
   **Every selector here is scoped `.stage`, and that is not tidiness.**
+
+  **Seven of them were not, until Dec 5 2026**, which is this file's own
+  recurring failure wearing the sentence directly above it: a claim that
+  described the day it was typed. `.sc-input`, `.sc-num`,
+  `.sc-scorelabel`, `.sc-tag`, `.sc-findingbody`, `.sc-findingtitle` and
+  `.sc-saving` were bare. They worked, because the reset below only bites
+  `p` and `h3` and those seven dress spans and an input, so nothing ever
+  failed and nobody looked. It surfaced the moment `SiteCheckBand` was
+  mounted a second time, inside `.std` on the new homepage: seven rules
+  reached into a design they were never written for and the band came up
+  half wearing `.stage`'s clothes. Scoping them is what lets `.std` style
+  the same component from scratch instead of overriding a stylesheet it
+  cannot see.
   `app/globals.css` carries `.stage p { margin: 0 }` and `.stage h3`,
   both one element more specific than a bare class, so `.sc-intro`,
   `.sc-h3` and `.sc-after` set their margins and silently got 0px. This
@@ -726,7 +739,7 @@ a.home-hit:hover .home-title {
   gap: 0.6rem;
   margin-top: 0.55rem;
 }
-.sc-input {
+.stage .sc-input {
   flex: 1 1 18rem;
   min-width: 0;
   padding: 0.75rem 0.9rem;
@@ -737,10 +750,10 @@ a.home-hit:hover .home-title {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.sc-input::placeholder {
+.stage .sc-input::placeholder {
   color: var(--fg-3);
 }
-.sc-input:focus-visible {
+.stage .sc-input:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
@@ -778,12 +791,12 @@ a.home-hit:hover .home-title {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
-.sc-num {
+.stage .sc-num {
   font-size: 1.7rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.sc-scorelabel {
+.stage .sc-scorelabel {
   font-size: 0.74rem;
   text-align: center;
   color: var(--fg-3);
@@ -813,7 +826,7 @@ a.home-hit:hover .home-title {
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.sc-tag {
+.stage .sc-tag {
   flex: none;
   /* The labels are different lengths, so without a floor the finding
      text starts at a different x on every row and the list reads as
@@ -824,17 +837,17 @@ a.home-hit:hover .home-title {
   text-transform: uppercase;
   color: var(--fg-3);
 }
-.sc-findingbody {
+.stage .sc-findingbody {
   flex: 1 1 16rem;
   min-width: 0;
 }
-.sc-findingtitle {
+.stage .sc-findingtitle {
   display: block;
   font-size: 0.93rem;
   line-height: 1.5;
   color: var(--fg-1);
 }
-.sc-saving {
+.stage .sc-saving {
   display: block;
   margin-top: 0.2rem;
   font-size: 0.8rem;
