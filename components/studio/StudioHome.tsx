@@ -172,6 +172,9 @@ export default function StudioHome({
 
   return (
     <div className="std">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
       <header className="bar">
         <div className="wrap">
           <Link href="/" className="brand">
@@ -257,7 +260,25 @@ export default function StudioHome({
         )}
       </header>
 
-      <main>
+      {/*
+        **The skip link is not optional chrome, and it was dropped by
+        the swap rather than decided against.** The November homepage
+        carried one (`app/lab/stage-home/page.tsx`) and this design has
+        no equivalent, so a keyboard-only visitor landing on `/` had to
+        tab the whole sticky header — wordmark, four doors, the menu
+        button and the CTA — before reaching any content.
+
+        Two halves, and the second is the one a copy-paste would miss.
+        `<main>` needs the target: without an id the link has nothing to
+        jump to, which is `id="top"`'s failure one element over. And the
+        `.skip` rule in `globals.css` is scoped `.stage`, so the element
+        alone would be positioned `static` here: on screen, at the top
+        of the page, reading "Skip to content" above the hero. Visible
+        chrome nobody asked for is worse than the bug. `.std .skip` is
+        written in `studio.css` against this design's own tokens, for
+        the reason the site-check band's chrome was.
+      */}
+      <main id="main">
         {/* ---------- hero ---------- */}
         {/*
           **`id="top"` is load-bearing, not decoration, and this is the

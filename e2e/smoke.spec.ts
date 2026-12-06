@@ -2171,6 +2171,35 @@ test("a closed flip card has nothing behind it to tab into", async ({ page }) =>
   advertises it, so the loss is silent. Asserted by pressing the keys and
   looking for the dialog rather than for the component.
 */
+test("a keyboard visitor can skip the header on the homepage", async ({ page }) => {
+  // Asserted as behaviour rather than presence: an element with the
+  // class would pass a presence check while sitting visible above the
+  // hero (the `.stage`-scoped style trap) or jumping nowhere (no
+  // `id="main"`). So this focuses it the way a visitor reaches it,
+  // checks it is off screen until then, follows it, and asserts the
+  // page actually moved past the header.
+  await page.goto("/");
+  const skip = page.locator("a.skip");
+  await expect(skip).toHaveCount(1);
+
+  // Off screen before focus, on screen after. A skip link that is
+  // always visible is clutter; one that never appears cannot be used.
+  const before = await skip.boundingBox();
+  expect(before, "the skip link should be off screen before focus").toBeTruthy();
+  expect(before!.x + before!.width).toBeLessThan(0);
+
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  const after = await skip.boundingBox();
+  expect(after!.x, "focusing the skip link should bring it on screen").toBeGreaterThanOrEqual(0);
+
+  // It has somewhere to go, and going there clears the header.
+  const main = page.locator("main#main");
+  await expect(main).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+});
+
 test("the keyboard shortcut opens the launcher on the homepage", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

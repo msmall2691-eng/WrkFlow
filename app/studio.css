@@ -988,3 +988,25 @@
 .std .sc-clean { margin-top: 14px; color: var(--muted); }
 .std .sc-after { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .std .sc-result .sc-note { margin-top: 16px; }
+
+/* ---------- skip link ----------
+   Written here rather than reusing `.stage .skip`, because that rule is
+   scoped to the other design and reads its tokens (`--paper`, a literal
+   `#111`). Off-screen until focused, which is the whole mechanism: a
+   skip link that is merely transparent or `display: none` is either
+   visible clutter or unreachable, and both defeat it. */
+.std .skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 99;
+  background: var(--ink);
+  color: var(--ground);
+  padding: 10px 16px;
+  border-radius: 0 0 8px 0;
+  font: 600 14px/1 var(--font-jakarta), system-ui, sans-serif;
+  text-decoration: none;
+}
+.std .skip:focus {
+  left: 0;
+}
