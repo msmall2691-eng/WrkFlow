@@ -67,27 +67,89 @@
   padding-inline: var(--gut);
 }
 
-/* ---------- type ---------- */
+/* ---------- type ----------
+
+   **Meg asked for the serif headers to feel more editorial, and there
+   were no serif headers.** The AI Studio design set every heading in
+   Bricolage Grotesque, which is a grotesque: a sans. So this is not a
+   tuning pass on an existing serif, it introduces one, and that is
+   worth knowing before somebody reads the request and goes looking for
+   what changed.
+
+   Fraunces is the face, and it is already self-hosted in `app/fonts/`,
+   so this costs no new fetch and reintroduces none of the
+   `next/font/google` build scars recorded in `app/layout.tsx`.
+
+   **Read out of the file rather than assumed**, because the first
+   version of this block set `font-variation-settings: "SOFT" 0, "WONK"
+   1` under a comment calling them the editorial character of the face.
+   This cut has neither axis. `fvar` carries exactly two: `opsz`
+   9 to 144 and `wght` 100 to 900, default 900. So that declaration was
+   dead code under a false claim, which is this file's own commonest
+   bug committed while writing about typography.
+
+   `opsz` is the axis that actually does what was claimed, and it is
+   the reason this face suits a 60px hero where a text serif would not:
+   at a display optical size the strokes thin and the apertures tighten.
+   `font-optical-sizing: auto` is the whole of it, since the browser
+   maps `font-size` onto that axis itself, so a heading gets the
+   display cut and `h3` gets a sturdier one without a second rule.
+
+   **The contrast is built from five axes at once, because the family
+   alone is not "dramatic".** A serif swapped in at the same size,
+   weight, spacing and colour reads as a different font, not a
+   different hierarchy. So:
+
+     family   Fraunces serif heading  ·  Jakarta sans body
+     size     60px display            ·  15px body, down from 16
+     weight   just 400 on the display ·  400 body
+     tracking -0.035em, tighter       ·  +0.004em, opened up
+     colour   full `--ink`            ·  `--muted`
+
+   The weight move is the one that looks wrong written down and is the
+   point of the face: Bricolage needed 600 to carry a heading, and
+   Fraunces at 600 is a slab that shouts. At 400 its own stroke
+   contrast does the work, which is what "high-end" means here, and the
+   gap against the body is then carried by size and colour rather than
+   by both shouting. Body text going *down* a pixel widens the ratio
+   from 3.8x to 4.0x and makes the paragraph read as text rather than
+   as a smaller headline.
+
+   `letter-spacing` goes the opposite way on each side on purpose: a
+   display line at 60px has too much air between letters at 0, and a
+   15px line has too little. */
 
 .std h1, .std h2, .std h3, .std .display {
-  font-family: var(--font-bricolage), var(--font-inter-tight), system-ui, sans-serif;
-  font-weight: 600;
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  /* The browser drives `opsz` from `font-size`, so each heading gets
+     the cut its size wants. Stated rather than left to the default
+     because the default is only `auto` while nothing sets
+     `font-variation-settings`, and a future rule that does would
+     silently pin every heading to one optical size. */
+  font-optical-sizing: auto;
+  /* Explicit, and against this font's own default of 900. */
+  font-weight: 400;
   margin: 0;
 }
 .std h1 {
-  /* 60.48px measured at 1440; clamped so a phone is not handed a 60px line. */
+  /* Still 60.48px at 1440, clamped so a phone is not handed a 60px
+     line: the drama is in the contrast, not in a bigger number. */
   font-size: clamp(2.3rem, 4.2vw, 3.78rem);
-  line-height: 1.03;
-  letter-spacing: -0.025em;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
 }
 .std h2 {
-  font-size: clamp(1.7rem, 2.5vw, 2.25rem);
-  line-height: 1.11;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.75rem, 2.6vw, 2.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 .std h3 {
-  font-size: 1.22rem;
-  line-height: 1.25;
+  /* 500 rather than 400: at 1.22rem this is near the bottom of the
+     display range, where Fraunces' thin strokes start to disappear
+     against near-black. Looked at rather than derived. */
+  font-size: 1.26rem;
+  font-weight: 500;
+  line-height: 1.22;
   letter-spacing: -0.02em;
 }
 .std p { margin: 0; }
@@ -111,7 +173,16 @@
   letter-spacing: 0.04em;
   color: var(--muted);
 }
-.std .lede { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+/* The body side of that contrast. Smaller, looser and quieter than the
+   heading above it, with the tracking opened rather than tightened:
+   this is the half that makes the serif read as editorial instead of
+   merely large. */
+.std .lede {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.68;
+  letter-spacing: 0.004em;
+}
 
 /* ---------- bar ---------- */
 
@@ -210,7 +281,37 @@
 .std .card-art {
   position: relative;
   aspect-ratio: 4 / 3;
-  background: #0a0d12 center / cover no-repeat;
+  background: #0a0d12;
+  /* The parallax layer is taller than this box; this is what makes the
+     overhang a reveal rather than a picture hanging out of the card. */
+  overflow: hidden;
+}
+/* The picture itself. It lives on its own layer so the parallax can use
+   `transform` (composited, and it does not collide with `std-push`
+   animating `background-size` on the same element).
+
+   **The overhang is on both axes, and the first version was only on
+   one.** `inset: -7% 0` made the layer taller at the same width, so
+   `background-size: cover` scaled the image up to fill it and took
+   roughly another 14% off the sides. Seen in a screenshot rather than
+   reasoned about: "The Way Cleaning" rendered as "he Way Cleaning" and
+   "Built on 50 Years" as "ilt on 50 Years", with every work card
+   losing the left edge of a real capture. That is the one section
+   whose whole job is showing work Meg did, so cropping the proof to
+   buy a few pixels of drift is the wrong trade.
+
+   Insetting both axes by the same percentage grows the box 8% while
+   keeping its aspect ratio, so the crop is exactly what it was before
+   the parallax existed. The vertical slack is what the movement eats
+   into; the horizontal slack is simply never used. 4% of a card's
+   height is about 11px, which is why the travel in `CardArt.tsx` is
+   10: it has to stay inside this, or a scroll position shows the
+   card's own ground where the picture should be. */
+.std .card-art-layer {
+  position: absolute;
+  inset: -4% -4%;
+  background: center / cover no-repeat;
+  will-change: transform;
 }
 .std .card-art img,
 .std .card-art video { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -682,7 +783,10 @@
 
 /* The capture gets a slow push, which reveals detail in a dense UI shot.
    It is the real file: nothing is cropped to flatter it. */
-.std .card-art.shot { background-position: center top; animation: std-push 18s ease-in-out infinite alternate; }
+.std .card-art.shot .card-art-layer {
+  background-position: center top;
+  animation: std-push 18s ease-in-out infinite alternate;
+}
 @keyframes std-push {
   from { background-size: 100% auto; }
   to   { background-size: 124% auto; }
@@ -725,7 +829,7 @@
   .std .flip .flip-back { visibility: hidden; }
   .std .flip.is-open .flip-front { visibility: hidden; }
   .std .flip.is-open .flip-back { visibility: visible; }
-  .std .card-art.shot { animation: none; }
+  .std .card-art.shot .card-art-layer { animation: none; }
 }
 
 /* ---------- the phone menu ----------
@@ -1009,4 +1113,27 @@
 }
 .std .skip:focus {
   left: 0;
+}
+
+/* ---------- scroll reveal ----------
+   `Reveal.tsx` animates these with motion/react. These two rules are
+   the guarantees that cannot depend on JavaScript having run:
+
+   Under `reduce` the section is simply there. This is `!important`
+   because it has to beat the inline `opacity` and `transform` that
+   server rendering bakes in from the component's `initial` state, and
+   it is a media query rather than a hook because the answer has to be
+   known before the first pixel. Doing this in `useReducedMotion()`
+   alone shipped a page of invisible sections. */
+@media (prefers-reduced-motion: reduce) {
+  .std .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* The card parallax, pinned flat for the same reason and in the same
+     place: the hook behind it cannot know the answer at first paint. */
+  .std .card-art-layer {
+    transform: none !important;
+  }
 }

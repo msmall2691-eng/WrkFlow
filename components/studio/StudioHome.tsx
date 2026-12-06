@@ -18,6 +18,8 @@ import {
   work,
   type ServiceCategory,
 } from "@/lib/content";
+import CardArt from "./CardArt";
+import Reveal from "./Reveal";
 
 /*
   The homepage Meg built in Google AI Studio (mlinx-studio.ai.studio),
@@ -398,7 +400,7 @@ export default function StudioHome({
         </div>
 
         {/* ---------- products ---------- */}
-        <section id="products">
+        <Reveal as="section" id="products">
           <div className="wrap">
             <div className="head">
               <div>
@@ -429,12 +431,12 @@ export default function StudioHome({
               ))}
             </div>
           </div>
-        </section>
+        </Reveal>
 
         <StudioBand />
 
         {/* ---------- scope builder ---------- */}
-        <section id="scope">
+        <Reveal as="section" id="scope">
           <div className="wrap">
             <div className="head">
               <div>
@@ -450,7 +452,7 @@ export default function StudioHome({
             </div>
             <ScopeBuilder />
           </div>
-        </section>
+        </Reveal>
 
         {/*
           **The site check, back on the homepage at Meg's word on Dec 5
@@ -481,7 +483,7 @@ export default function StudioHome({
           author on all of that. What `.std` supplies is the chrome.
         */}
         {siteCheckOn && (
-          <section id="check" className="rule">
+          <Reveal as="section" id="check" className="rule">
             <div className="wrap">
               <div className="head">
                 <div>
@@ -497,11 +499,11 @@ export default function StudioHome({
                 <SiteCheckBand />
               </div>
             </div>
-          </section>
+          </Reveal>
         )}
 
         {/* ---------- work ---------- */}
-        <section id="work" className="rule">
+        <Reveal as="section" id="work" className="rule">
           <div className="wrap">
             <div className="head">
               <div>
@@ -527,10 +529,7 @@ export default function StudioHome({
             <div className="grid-3">
               {shown.map((w) => (
                 <article key={w.id} className="card">
-                  <div
-                    className="card-art"
-                    style={{ backgroundImage: `url(${w.shot})` }}
-                  />
+                  <CardArt src={w.shot} />
                   <div className="card-body">
                     {/*
                       **The card says which category it is in, and the
@@ -564,10 +563,10 @@ export default function StudioHome({
               ))}
             </div>
           </div>
-        </section>
+        </Reveal>
 
         {/* ---------- services ---------- */}
-        <section id="services" className="rule">
+        <Reveal as="section" id="services" className="rule">
           <div className="wrap">
             <div className="head">
               <div>
@@ -606,7 +605,7 @@ export default function StudioHome({
               ))}
             </div>
           </div>
-        </section>
+        </Reveal>
 
         {/* ---------- contact ----------
             The real form, not a link to one. The port's first cut linked

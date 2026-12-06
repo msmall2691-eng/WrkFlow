@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useReducedMotion } from "./StudioClip";
+import CardArt from "./CardArt";
 
 /*
   A product card with brand art on the front and the real product behind it.
@@ -96,9 +97,9 @@ export default function FlipCard({
   if (!canFlip) {
     return (
       <article className="card">
-        <div className="card-art" style={{ backgroundImage: `url(${art})` }}>
+        <CardArt src={art}>
           <span className="art-note">Cover art</span>
-        </div>
+        </CardArt>
         <div className="card-body">
           <p className="tag">
             <span className="num">{num}</span>
@@ -129,9 +130,9 @@ export default function FlipCard({
       <div className="flip-inner">
         {/* ---- front: the cover ---- */}
         <div className="flip-face flip-front" aria-hidden={open} inert={open}>
-          <div className="card-art" style={{ backgroundImage: `url(${art})` }}>
+          <CardArt src={art}>
             <span className="art-note">Cover art</span>
-          </div>
+          </CardArt>
           <div className="card-body">
             <p className="tag">
               <span className="num">{num}</span>
@@ -168,12 +169,15 @@ export default function FlipCard({
           aria-hidden={!open}
           inert={!open}
         >
-          <div
-            className="card-art shot"
-            style={{ backgroundImage: `url(${product.shot})` }}
-          >
+          {/* `parallax={false}`: this is a screenshot a visitor flipped the
+              card to read, not atmosphere behind a heading. Moving it
+              would be motion applied to the one picture on the card
+              somebody is actually studying. `std-push` stays, because
+              that slow push is what makes a static capture readable at
+              this size. */}
+          <CardArt className="shot" src={product.shot} parallax={false}>
             <span className="art-note art-real">Real screen</span>
-          </div>
+          </CardArt>
           <div className="card-body">
             <h3>{product.name}</h3>
             <ul className="flip-list">

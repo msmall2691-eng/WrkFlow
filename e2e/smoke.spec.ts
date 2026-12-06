@@ -2171,6 +2171,136 @@ test("a closed flip card has nothing behind it to tab into", async ({ page }) =>
   advertises it, so the loss is silent. Asserted by pressing the keys and
   looking for the dialog rather than for the component.
 */
+test("each homepage section arrives as it comes into view", async ({ page }) => {
+  // Asserted on the screen rather than on the code, which is the rule
+  // CLAUDE.md records after the drift canvas shipped twice as an
+  // animation nobody could see: the instrumentation said it worked both
+  // times. So this reads the rendered opacity of a section that starts
+  // below the fold, checks it is genuinely hidden there, scrolls to it,
+  // and checks it ended up visible.
+  await page.goto("/");
+
+  const later = page.locator("#services");
+  const opacity = () =>
+    later.evaluate((el) => Number(getComputedStyle(el).opacity));
+
+  // Before it is reached: hidden. A reveal that is already finished at
+  // scroll 0 is the "measures as working, reads as nothing" failure.
+  await expect(later).toBeAttached();
+  expect(
+    await opacity(),
+    "a section far below the fold should not be painted yet",
+  ).toBeLessThan(0.5);
+
+  await later.scrollIntoViewIfNeeded();
+  // It arrives, rather than merely being in the DOM.
+  await expect
+    .poll(opacity, { message: "the section should fade in once it is on screen" })
+    .toBeGreaterThan(0.95);
+
+  // And it stays: `once: true`, so scrolling back up the page must not
+  // put it back to hidden and make ordinary scrolling flicker.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await later.scrollIntoViewIfNeeded();
+  expect(await opacity()).toBeGreaterThan(0.95);
+});
+
+test("without animation every homepage section is simply there", async ({ page }) => {
+  // The failure this guards is specific and silent: `initial={{ opacity:
+  // 0 }}` with animation switched off is a blank page for the one
+  // visitor who cannot have motion. Under `reduce` the component renders
+  // the plain tag, so there is no transform and no opacity at all.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  for (const id of ["products", "scope", "work", "services"]) {
+    const sec = page.locator(`#${id}`);
+    const seen = await sec.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { opacity: Number(cs.opacity), transform: cs.transform };
+    });
+    expect(seen.opacity, `#${id} should be fully painted under reduce`).toBe(1);
+    expect(
+      ["none", "matrix(1, 0, 0, 1, 0, 0)"],
+      `#${id} should carry no transform under reduce`,
+    ).toContain(seen.transform);
+  }
+});
+
+test("a card's picture drifts inside its frame as it crosses the screen", async ({ page }) => {
+  // On the screen, not in the code. The specific thing that could be
+  // wrong here and look right: the layer moving while the frame does
+  // not clip it, so the picture hangs out of the card. So this reads
+  // the layer's own translate and the frame's box, and asserts the
+  // layer stays taller than the frame it moves inside.
+  await page.goto("/");
+  const frame = page.locator("#work .card-art").first();
+  const layer = frame.locator(".card-art-layer");
+  await frame.scrollIntoViewIfNeeded();
+
+  const shift = () =>
+    layer.evaluate((el) => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return m.m42;
+    });
+
+  /* Driven to two positions worked out from the card itself, rather
+     than a `scrollBy` of some number of pixels. That version failed
+     once in a full run and passed alone, which is not a flake: a
+     relative scroll does nothing when the card already sits at the
+     bottom of the scroll range, and how far down the page `#work`
+     starts changes every time a section is added above it. A test
+     whose result depends on the page's total height is a test about
+     the runner's window, which is the lesson the scene clips already
+     taught this file. */
+  const place = async (fraction: number) => {
+    await page.evaluate(
+      ([sel, f]) => {
+        const el = document.querySelector(sel as string)!;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo(0, Math.max(0, top - window.innerHeight * (f as number)));
+      },
+      ["#work .card-art", fraction],
+    );
+  };
+
+  /* Card low on the screen, then high on it: both are inside the
+     crossing the parallax is mapped to, whatever the page height. */
+  await place(0.9);
+  const low = await shift();
+  await place(0.1);
+  await expect
+    .poll(async () => Math.abs((await shift()) - low), {
+      message: "the picture should move as the card crosses the screen",
+    })
+    .toBeGreaterThan(1);
+
+  // Subtle, per the ask: a few pixels inside a 4:3 frame, never a
+  // picture sliding across the card.
+  expect(Math.abs(await shift()), "the drift should stay subtle").toBeLessThan(40);
+
+  // And the overhang always covers the frame, so no scroll position
+  // shows the card's own ground where the picture should be.
+  const box = await frame.boundingBox();
+  const lay = await layer.boundingBox();
+  expect(lay!.height, "the layer must overhang its frame").toBeGreaterThan(box!.height);
+  expect(lay!.y, "the picture must still cover the top of the frame").toBeLessThanOrEqual(box!.y + 1);
+  expect(
+    lay!.y + lay!.height,
+    "the picture must still cover the bottom of the frame",
+  ).toBeGreaterThanOrEqual(box!.y + box!.height - 1);
+});
+
+test("the card pictures are pinned flat without animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const layer = page.locator("#work .card-art .card-art-layer").first();
+  await layer.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 400));
+  const tr = await layer.evaluate((el) => getComputedStyle(el).transform);
+  expect(["none", "matrix(1, 0, 0, 1, 0, 0)"]).toContain(tr);
+});
+
 test("a keyboard visitor can skip the header on the homepage", async ({ page }) => {
   // Asserted as behaviour rather than presence: an element with the
   // class would pass a presence check while sitting visible above the
@@ -2292,7 +2422,19 @@ test("every generated picture on the homepage says it is cover art", async ({
           /* The class list is how rule 2 and 3 below find a card's own
              art frame; `.art-note` is the words printed on it. */
           where: el.className?.toString() ?? el.tagName,
-          note: (el.querySelector(".art-note")?.textContent ?? "").trim(),
+          /* The note is looked up on the nearest `.card-art` frame
+             rather than inside the element carrying the picture, and
+             that is not defensive: the picture now lives on
+             `.card-art-layer`, an absolutely positioned child, so
+             `.art-note` is its *sibling*. Scoped to the painted
+             element this guard went on finding every image and
+             stopped finding a single label, which would have reported
+             the cover-art rule broken everywhere. The one surface
+             whose label this protects is the one a tidy-up deletes. */
+          note: (
+            (el.closest(".card-art") ?? el).querySelector(".art-note")
+              ?.textContent ?? ""
+          ).trim(),
         });
     });
     return out;
