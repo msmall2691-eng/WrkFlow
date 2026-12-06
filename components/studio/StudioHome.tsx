@@ -259,7 +259,23 @@ export default function StudioHome({
 
       <main>
         {/* ---------- hero ---------- */}
-        <section className="hero">
+        {/*
+          **`id="top"` is load-bearing, not decoration, and this is the
+          second time it has been dropped.** `CommandPalette`'s first
+          entry is "Home", which runs `scrollToId("top")`; with no
+          element of that id it falls back to `/#top`, which matches
+          nothing either, so ⌘K's Home command does nothing for a
+          visitor scrolled down the page.
+
+          Codex caught it on #182 when the November homepage replaced
+          `StageHero`, and again here on #196. The shape is identical
+          both times and it is worth naming: mounting the palette so its
+          ⌘K is not a dead control, and then not carrying the anchor its
+          first command targets, is one failure in two steps. Adding a
+          caller to a component means reading what that component's
+          commands depend on.
+        */}
+        <section id="top" className="hero">
           <div className="wrap">
             <div className="hero-grid">
               <div>

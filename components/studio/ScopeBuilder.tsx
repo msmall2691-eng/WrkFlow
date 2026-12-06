@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { services, smallProjects } from "@/lib/content";
+import { requestOffer } from "@/lib/offer";
 
 /*
   The scope builder. This is the one part of the AI Studio homepage that is
@@ -35,6 +36,22 @@ import { services, smallProjects } from "@/lib/content";
   that retypes a price is one that can disagree with the price list. If
   `smallProjects` is edited this moves with it, and if a price stops being a
   parseable range it falls back to being quoted rather than guessing.
+
+  **The brief button hands the selection over, and until Dec 6 it did
+  not.** It was an `<a href="#contact">` labelled "Send this as a brief",
+  which scrolled to the form and dropped everything the visitor had just
+  picked: they arrived at an empty box and had to retype their own scope,
+  under a control whose label promised the opposite. A label that claims
+  something the control does not do is the same failure as an invented
+  number, one surface over.
+
+  It uses the channel the site already has rather than a second one.
+  `lib/offer.ts` carries a `quote` offer whose text reads "I built a
+  quote on your calculator and I'd like to talk it through", and whose
+  `text` field is documented there as the place "the quote calculator
+  sends its actual estimate". That mechanism was built for this exact
+  handover and this component simply was not using it. Found by a review
+  bot on #196.
 
   There is deliberately **no timeline output**. The live page prints
   "~5 WEEKS", which is an outcome number about work nobody has scoped. What
@@ -86,6 +103,22 @@ export default function ScopeBuilder() {
   const lo = chosenFixed.reduce((a, f) => a + (f.range?.[0] ?? 0), 0);
   const hi = chosenFixed.reduce((a, f) => a + (f.range?.[1] ?? 0), 0);
   const nothing = chosenFixed.length === 0 && chosenQuoted.length === 0;
+
+  /*
+    What travels to the contact form. Built from the same strings the
+    panel renders rather than re-derived, so the brief and the screen
+    cannot disagree about what was picked, and every figure in it is a
+    `smallProjects` price for the reason the whole component exists.
+  */
+  const brief = [
+    ...chosenFixed.map((f) => `- ${f.title} (${f.price})`),
+    ...chosenQuoted.map((q) => `- ${q.title} (quoted to scope)`),
+    chosenFixed.length > 0
+      ? `\nFixed-price items come to ${lo === hi ? money(lo) : `${money(lo)} to ${money(hi)}`}.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return (
     <div className="card sb">
@@ -164,7 +197,24 @@ export default function ScopeBuilder() {
           up. A written scope comes back within one business day.
         </p>
 
-        <a className="btn btn-solid" href="#contact">
+        {/*
+          The anchor still does the scrolling; `requestOffer` is what
+          makes the form arrive filled in. Disabled with nothing picked,
+          because "send this as a brief" with an empty selection is a
+          button that promises to carry something that does not exist.
+        */}
+        <a
+          className="btn btn-solid"
+          href="#contact"
+          aria-disabled={nothing || undefined}
+          onClick={(e) => {
+            if (nothing) {
+              e.preventDefault();
+              return;
+            }
+            requestOffer("quote", brief);
+          }}
+        >
           Send this as a brief
         </a>
       </div>

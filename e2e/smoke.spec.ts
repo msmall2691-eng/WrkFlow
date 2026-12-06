@@ -2023,6 +2023,93 @@ test("every integration shown is running in a named project", async () => {
   Whether it painted is the work-section test above.
 */
 /*
+  **⌘K's Home command has to land somewhere**, and this is the second
+  homepage to drop the anchor it targets. `CommandPalette` runs
+  `scrollToId("top")` and falls back to `/#top`, which matches nothing
+  either, so with no `id="top"` the command silently does nothing.
+
+  Asserted on the **scroll position** rather than on the element's
+  presence, because an `id` that exists on something zero pixels from
+  the wrong place would pass an attribute check and strand the visitor
+  exactly as before.
+*/
+test("the launcher's Home command returns a scrolled visitor to the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  await page.mouse.wheel(0, 4000);
+  await page.waitForTimeout(400);
+  expect(
+    await page.evaluate(() => window.scrollY),
+    "the test needs to actually be scrolled down for this to mean anything",
+  ).toBeGreaterThan(1200);
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  /* The palette's items are plain buttons rather than listbox options,
+     so they are found the way a visitor finds them: by their label. */
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Home", exact: true })
+    .first()
+    .click();
+
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY), {
+      message: "choosing Home should take the visitor back to the top",
+      timeout: 5000,
+    })
+    .toBeLessThan(200);
+});
+
+/*
+  **"Send this as a brief" has to send the brief.**
+
+  The control used to be a bare `href="#contact"`: it scrolled to the
+  form and dropped everything the visitor had picked, so they met an
+  empty box under a label promising the opposite. A label that claims
+  something the control does not do is an invented claim one surface
+  over, which is the first rule on this page.
+
+  Asserted on what reaches the textarea, because that is the thing the
+  visitor would otherwise have to retype.
+*/
+test("the scope builder hands what was picked to the contact form", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const sb = page.locator("#scope");
+  await sb.scrollIntoViewIfNeeded();
+
+  /* Pick the first fixed-price item and read back the exact words the
+     panel shows for it, so the test never writes its own price. */
+  const first = sb.locator(".sb-pick .sb-opts button").first();
+  const title = (await first.locator("span").first().innerText()).trim();
+  const price = (await first.locator("em").first().innerText()).trim();
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+
+  await sb.getByRole("link", { name: /send this as a brief/i }).click();
+
+  const box = page.locator("#contact textarea").first();
+  await expect(box, "the contact box should be on the homepage").toBeVisible();
+  await expect
+    .poll(() => box.inputValue(), {
+      message: "the brief should arrive carrying what was selected",
+      timeout: 5000,
+    })
+    .toContain(title);
+  expect(
+    await box.inputValue(),
+    "and the price the panel showed, so the two cannot disagree",
+  ).toContain(price);
+});
+
+/*
   **A card that is turned away must not still be tabbable**, which is the
   half `aria-hidden` does not cover.
 
