@@ -1,3 +1,4 @@
+import CommandPalette from "@/components/CommandPalette";
 import StudioHome from "@/components/studio/StudioHome";
 import { siteCheckConfigured } from "@/lib/siteFindings";
 import "./studio.css";
@@ -59,5 +60,28 @@ import "./studio.css";
   available, and nothing about the key.
 */
 export default function Home() {
-  return <StudioHome siteCheckOn={siteCheckConfigured()} />;
+  return (
+    <>
+      <StudioHome siteCheckOn={siteCheckConfigured()} />
+      {/*
+        **⌘K, which this page lost and ten other routes still have.**
+        `CommandPalette` is mounted per route rather than in the layout,
+        so replacing the homepage silently took the shortcut off `/`
+        while `/services`, `/catalog`, `/industries`, `/turnover`,
+        `/contact`, `/work/[slug]` and the rest kept it. A shortcut that
+        works everywhere except the page most people land on is worse
+        than one that works nowhere, because nobody learns it is gone.
+
+        The page it replaced carries a note saying the palette is
+        mounted there deliberately, after a candidate shipped without it
+        and left the bar advertising a shortcut that did nothing. This
+        is the same seam reached from the other side: nothing here
+        advertises ⌘K, so it failed silently rather than visibly. A
+        review bot found it on #196; `seam-check-before-removal` is the
+        rule it belongs to, and the grep that would have caught it is
+        for the component rather than for the feature.
+      */}
+      <CommandPalette />
+    </>
+  );
 }

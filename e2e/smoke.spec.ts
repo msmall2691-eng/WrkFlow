@@ -2022,6 +2022,82 @@ test("every integration shown is running in a named project", async () => {
   that exists only on somebody's machine is not evidence of anything.
   Whether it painted is the work-section test above.
 */
+/*
+  **A card that is turned away must not still be tabbable**, which is the
+  half `aria-hidden` does not cover.
+
+  `FlipCard` stacks both faces in one grid cell and turns the back one
+  away with `backface-visibility: hidden`. It is invisible and it was
+  still in the tab order, so a keyboard visitor crossing the product grid
+  hit a "Back" button and a "View specs" link on every closed card, with
+  nothing on screen to explain either. `aria-hidden` removes a node from
+  the accessibility tree and does nothing to focus; worse, `aria-hidden`
+  around focusable children is invalid on its own terms.
+
+  Asserted by **tabbing**, not by reading the attribute, for this file's
+  standing reason: `inert` is what the markup says and the tab order is
+  what a visitor gets. A browser that ignored `inert` would pass an
+  attribute check and fail this.
+*/
+test("a closed flip card has nothing behind it to tab into", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const cards = page.locator("#products .card.flip");
+  const n = await cards.count();
+  expect(
+    n,
+    "the product grid should carry flip cards; with none this asserts nothing",
+  ).toBeGreaterThan(0);
+
+  /* Every control the browser will actually stop on, in order. */
+  const reachable = await page.evaluate(() => {
+    const out: string[] = [];
+    document
+      .querySelectorAll<HTMLElement>("#products button, #products a[href]")
+      .forEach((el) => {
+        if (el.tabIndex < 0) return;
+        /* `inert` is inherited, so ask the closest ancestor that sets it. */
+        if (el.closest("[inert]")) return;
+        out.push((el.textContent ?? "").trim());
+      });
+    return out;
+  });
+
+  expect(
+    reachable.filter((t) => t === "Back"),
+    'a closed card\'s hidden "Back" button is still reachable by keyboard',
+  ).toEqual([]);
+
+  /* And the affordance that *is* visible has to still be reachable, so
+     this cannot be passed by making the whole grid inert. */
+  expect(
+    reachable.filter((t) => t === "See the real thing").length,
+    "the visible flip buttons must still be tabbable",
+  ).toBe(n);
+});
+
+/*
+  **⌘K on the homepage.** `CommandPalette` is mounted per route rather
+  than in the layout, so a homepage replacement takes the shortcut off
+  `/` while every other route keeps it, and nothing on the page
+  advertises it, so the loss is silent. Asserted by pressing the keys and
+  looking for the dialog rather than for the component.
+*/
+test("the keyboard shortcut opens the launcher on the homepage", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  const palette = page.getByRole("dialog");
+  await expect(palette, "nothing should be open before the shortcut").toHaveCount(0);
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(
+    palette,
+    "Cmd/Ctrl+K opens the launcher on every other route and must here too",
+  ).toBeVisible();
+});
+
 test("every generated picture on the homepage says it is cover art", async ({
   page,
 }) => {

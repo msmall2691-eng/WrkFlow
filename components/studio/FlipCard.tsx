@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useReducedMotion } from "./StudioClip";
 
 /*
@@ -33,6 +33,20 @@ import { useReducedMotion } from "./StudioClip";
     a desktop it fires when the cursor crosses the card on its way
     somewhere else. It is a real `<button>`, so it is keyboard-operable and
     announces its state.
+  - **The hidden face is `inert`, and `aria-hidden` was not enough.** Both
+    faces are stacked in one grid cell and the back one is turned away with
+    `backface-visibility: hidden`, so it is invisible and still in the tab
+    order: a keyboard visitor tabbing the product grid hit a "Back" button
+    and a "View specs" link on every closed card, neither of which they
+    could see. `aria-hidden` removes a node from the accessibility tree and
+    does nothing to focus, and `aria-hidden` wrapped around focusable
+    children is itself invalid. Found by a review bot on #196 and verified
+    against the stylesheet.
+  - **Focus follows the flip.** Pressing "See the real thing" used to leave
+    focus on a button that had just rotated out of sight, so the next Tab
+    came from nowhere the visitor could see. The face that arrives takes
+    focus, and only when the visitor flipped it rather than on first
+    render.
   - **Under `reduce` there is no 3D transform**, just a swap. The rotation
     is the thing somebody with vestibular sensitivity asked not to be sent.
   - **The back's capture is never cropped to a lie.** It is the real file,
@@ -63,6 +77,16 @@ export default function FlipCard({
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const panelId = useId();
+
+  /* `flipped` is false until the visitor presses something, so a card
+     that renders closed never steals focus on page load. */
+  const flipped = useRef(false);
+  const toFront = useRef<HTMLButtonElement>(null);
+  const toBack = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!flipped.current) return;
+    (open ? toFront : toBack).current?.focus();
+  }, [open]);
 
   const num = String(index + 1).padStart(2, "0");
   const canFlip = Boolean(product.shot);
@@ -104,7 +128,7 @@ export default function FlipCard({
     <article className={`card flip${open ? " is-open" : ""}`} data-reduced={reduced ? "1" : undefined}>
       <div className="flip-inner">
         {/* ---- front: the cover ---- */}
-        <div className="flip-face flip-front" aria-hidden={open}>
+        <div className="flip-face flip-front" aria-hidden={open} inert={open}>
           <div className="card-art" style={{ backgroundImage: `url(${art})` }}>
             <span className="art-note">Cover art</span>
           </div>
@@ -121,11 +145,15 @@ export default function FlipCard({
             <div className="card-foot">
               <span>{product.includes[0]}</span>
               <button
+                ref={toBack}
                 type="button"
                 className="flip-btn"
                 aria-expanded={open}
                 aria-controls={panelId}
-                onClick={() => setOpen(true)}
+                onClick={() => {
+                  flipped.current = true;
+                  setOpen(true);
+                }}
               >
                 See the real thing
               </button>
@@ -138,6 +166,7 @@ export default function FlipCard({
           className="flip-face flip-back"
           id={panelId}
           aria-hidden={!open}
+          inert={!open}
         >
           <div
             className="card-art shot"
@@ -154,11 +183,15 @@ export default function FlipCard({
             </ul>
             <div className="card-foot">
               <button
+                ref={toFront}
                 type="button"
                 className="flip-btn"
                 aria-expanded={open}
                 aria-controls={panelId}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  flipped.current = true;
+                  setOpen(false);
+                }}
               >
                 Back
               </button>
