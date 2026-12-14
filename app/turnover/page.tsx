@@ -45,6 +45,10 @@ const FAQ: { q: string; a: string }[] = [
     a: "Not for this planner, and not with Turn Board either: a cleaner gets a private schedule link that works on any phone, no app and no password.",
   },
   {
+    q: "I clean for several hosts. Does Turn Board work for me?",
+    a: "Yes. The account does not have to be the host's. Ask each client for the calendar export link from Airbnb or Vrbo, add their rentals under their name, and the schedule shows every client's turnovers together, with a filter for one client at a time. More than one rental needs Pro.",
+  },
+  {
     q: "Who made this?",
     a: "A Maine cleaning company owner who got tired of planning turnovers by text. It is one piece of the system that company runs on.",
   },
@@ -137,6 +141,12 @@ export default function TurnoverPage() {
                 {turnBoard.textAlertsLive
                   ? " Text alerts go to cleaners who opt in."
                   : " Text alerts are built and waiting on carrier approval for the number."}
+              </p>
+              <p className="mt-3 text-[15px] leading-relaxed text-muted">
+                <span className="font-semibold text-ink">Cleaning for several hosts?</span>{" "}
+                It works from that side too. Ask each client for their calendar link, file
+                their rentals under their name, and see every client&apos;s turnovers on one
+                schedule.
               </p>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {turnBoard.plans.map((p) => (
