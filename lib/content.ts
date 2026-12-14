@@ -202,6 +202,36 @@ export const EARLY_CLIENT_LIMIT = 10;
 */
 export const earlyClientRateOpen = true;
 
+/*
+  Turn Board, the hosted turnover app at turn-board.app. **One author for its
+  plans and prices**: these mirror the app's own limits (FREE_PROPERTY_LIMIT,
+  PLAN_QUOTAS and the $19 Stripe price in the CleanLinx repo), so a change
+  there is a change here, never a number typed into a page.
+
+  `textAlertsLive` stays false until the toll-free number is approved by the
+  carriers. Until then the page says texts are pending rather than selling a
+  feature that cannot send.
+*/
+export const turnBoard = {
+  name: "Turn Board",
+  url: "https://turn-board.app",
+  textAlertsLive: false,
+  plans: [
+    {
+      name: "Free",
+      price: "$0",
+      cadence: "forever",
+      points: ["1 property", "Live cleaner schedule link", "25 email alerts a month"],
+    },
+    {
+      name: "Pro",
+      price: "$19",
+      cadence: "per month",
+      points: ["Unlimited properties", "500 email alerts a month", "250 text alerts a month"],
+    },
+  ],
+} as const;
+
 export const appOffer = {
   price: 1500,
   fullPrice: 2500,
