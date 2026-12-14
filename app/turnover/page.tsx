@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMeta } from "@/lib/seo";
 import StageTopBar from "@/components/stage/StageTopBar";
-import { siteNav } from "@/lib/content";
+import { siteNav, turnBoard } from "@/lib/content";
 import Footer from "@/components/Footer";
 import CommandPalette from "@/components/CommandPalette";
 import TurnoverPlanner from "@/components/TurnoverPlanner";
@@ -34,7 +34,7 @@ export const metadata: Metadata = pageMeta({
 const FAQ: { q: string; a: string }[] = [
   {
     q: "Is it really free?",
-    a: "Yes. No card, no account, and no limit on how many times you use it. There is nothing to upgrade to yet.",
+    a: "Yes. No card, no account, and no limit on how many times you use it. If you want the schedule to keep itself up to date and alert your cleaner, that is Turn Board, below.",
   },
   {
     q: "Which calendars work?",
@@ -42,7 +42,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Do my cleaners need an account?",
-    a: "No. Nobody needs an account, including you. Download the calendar file and send it to whoever does the work, or email yourself the schedule and forward it.",
+    a: "Not for this planner, and not with Turn Board either: a cleaner gets a private schedule link that works on any phone, no app and no password.",
   },
   {
     q: "Who made this?",
@@ -118,18 +118,60 @@ export default function TurnoverPage() {
             </p>
 
             {/*
+              **The brand plan's fifth section, now that it is true.** It
+              said sync and cleaner alerts had to actually work before this
+              could be sold. They do, in Turn Board at turn-board.app: stored
+              calendars re-read automatically, email alerts to the cleaner,
+              a live schedule link. Plans and prices come from `turnBoard`
+              in lib/content.ts, which mirrors the app's own limits, and
+              text alerts say "pending" until `textAlertsLive` is flipped,
+              because the carrier approval is not in yet.
+            */}
+            <section aria-labelledby="tb-h" className="mt-14 max-w-3xl rounded-2xl border border-[var(--cp-line)] p-6 md:p-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">The hosted version</p>
+              <h2 id="tb-h" className="display mt-2 text-2xl text-ink">{turnBoard.name}: the schedule keeps itself up to date</h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-muted">
+                Connect each rental&apos;s calendar once. {turnBoard.name} re-reads it on its own,
+                puts every checkout on one schedule with same-day turns first, gives each
+                cleaner a private link for their phone, and emails them when a new booking lands.
+                {turnBoard.textAlertsLive
+                  ? " Text alerts go to cleaners who opt in."
+                  : " Text alerts are built and waiting on carrier approval for the number."}
+              </p>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {turnBoard.plans.map((p) => (
+                  <div key={p.name} className="rounded-xl border border-[var(--cp-line)] p-5">
+                    <p className="text-sm font-semibold text-ink">{p.name}</p>
+                    <p className="mt-1 text-ink">
+                      <span className="display text-3xl">{p.price}</span>{" "}
+                      <span className="text-sm text-muted">{p.cadence}</span>
+                    </p>
+                    <ul className="mt-3 space-y-1.5 text-sm text-muted">
+                      {p.points.map((pt) => {
+                        const pending = !turnBoard.textAlertsLive && /text alert/i.test(pt);
+                        return <li key={pt}>{pt}{pending ? " (once approved)" : ""}</li>;
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <a
+                href={turnBoard.url}
+                className="mt-6 inline-flex items-center rounded-full bg-[var(--cp-ink)] px-5 py-2.5 text-sm font-semibold text-[var(--cp-on-ink)] transition-opacity hover:opacity-90"
+              >
+                Start free on {turnBoard.name}
+              </a>
+            </section>
+
+            {/*
               The four questions the brand plan asks for, answered from
               how the planner actually behaves rather than from how it is
               meant to one day.
 
-              **The plan's fifth section is deliberately missing.** It
-              offers calendar sync and cleaner alerts at $8 per property
-              per month, and its own checklist says "Sync and cleaner
-              alerts actually work, or Section 5 stays hidden". They do
-              not: the planner reads a calendar once and hands back a
-              file. There is no stored sync, no re-read and no alert, so
-              there is nothing to sell yet and the answer below says the
-              true thing instead.
+              The plan's fifth section is the Turn Board block above. It
+              was held back until sync and cleaner alerts really worked;
+              they do now, in the hosted app, at $19 a month flat rather
+              than the plan's $8 per property.
             */}
             <div className="mt-14 max-w-2xl">
               <h2 className="display text-xl text-ink">Questions</h2>
